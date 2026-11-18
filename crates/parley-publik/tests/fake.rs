@@ -13,12 +13,12 @@
 //! The other test files reuse it with `#[path = ".../crates/parley-publik/tests/fake.rs"] mod
 //! fake;`. Cargo also builds this file as a test target of its own, which holds no tests.
 
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::{BTreeMap, HashSet, VecDeque};
 use std::fs;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{Shutdown, SocketAddr, TcpListener, TcpStream};
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::thread;
 use std::time::Duration;
 
@@ -235,7 +235,7 @@ pub struct Fake {
 impl Fake {
     /// Starts a server on 127.0.0.1 on a free port.
     pub fn start() -> Fake {
-        let listener = TcpListener::bind("127.0.0.1:0").expect("a free port on 127.0.0.1");
+        let listener = open_listener();
         let addr = listener.local_addr().expect("the listener's address");
         let script = Arc::new(Mutex::new(Script::default()));
         let shared = Arc::clone(&script);
@@ -305,12 +305,47 @@ impl Fake {
     }
 }
 
-/// An address where nothing listens: a port that was free a moment ago.
+/// An address where nothing listens: a port that was free a moment ago, which no fake server of
+/// these tests will take.
 pub fn closed_url() -> String {
     let listener = TcpListener::bind("127.0.0.1:0").expect("a free port on 127.0.0.1");
     let addr = listener.local_addr().expect("the listener's address");
+    // Recorded while the port is still held, so no fake server can be given it in between.
+    closed_ports()
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .insert(addr.port());
     drop(listener);
     format!("http://{addr}")
+}
+
+/// The ports `closed_url` has handed out. Tests run in parallel, and a port `closed_url` lets go
+/// of is free again, so another test's fake server could be given it and answer a request meant
+/// to find nothing; `Fake::start` never listens on one of these.
+fn closed_ports() -> &'static Mutex<HashSet<u16>> {
+    static PORTS: OnceLock<Mutex<HashSet<u16>>> = OnceLock::new();
+    PORTS.get_or_init(|| Mutex::new(HashSet::new()))
+}
+
+/// A listener on a free port of 127.0.0.1 that `closed_url` has not handed out. A port it has is
+/// held while another is asked for, so the system cannot give the same one back.
+fn open_listener() -> TcpListener {
+    let mut refused = Vec::new();
+    loop {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("a free port on 127.0.0.1");
+        let port = listener
+            .local_addr()
+            .expect("the listener's address")
+            .port();
+        let taken = closed_ports()
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .contains(&port);
+        if !taken {
+            return listener;
+        }
+        refused.push(listener);
+    }
 }
 
 /// The repository root: the first ancestor of the crate under test holding the workspace

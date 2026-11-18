@@ -331,10 +331,36 @@ pub(crate) mod test_server {
     //! A tiny HTTP/1.1 server on 127.0.0.1 for the unit tests: it answers each connection with the
     //! next scripted response (after an optional delay) and records every request.
 
+    use std::collections::HashSet;
     use std::io::{BufRead, BufReader, Read, Write};
     use std::net::{SocketAddr, TcpListener, TcpStream};
-    use std::sync::{Arc, Mutex};
+    use std::sync::{Arc, Mutex, OnceLock, PoisonError};
     use std::time::Duration;
+
+    /// The ports `closed_url` has handed out. Tests run in parallel, and a port `closed_url` lets
+    /// go of is free again, so another test's `serve` could be given it and answer a request
+    /// meant to find nothing; `serve` never listens on one of these.
+    fn closed_ports() -> std::sync::MutexGuard<'static, HashSet<u16>> {
+        static PORTS: OnceLock<Mutex<HashSet<u16>>> = OnceLock::new();
+        PORTS
+            .get_or_init(|| Mutex::new(HashSet::new()))
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// A listener on a free port of 127.0.0.1 that `closed_url` has not handed out. A port it
+    /// has is held while another is asked for, so the system cannot give the same one back.
+    fn open_listener() -> TcpListener {
+        let mut refused = Vec::new();
+        loop {
+            let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+            let port = listener.local_addr().unwrap().port();
+            if !closed_ports().contains(&port) {
+                return listener;
+            }
+            refused.push(listener);
+        }
+    }
 
     #[derive(Debug, Clone)]
     pub struct Reply {
@@ -426,7 +452,7 @@ pub(crate) mod test_server {
     /// Serves `replies` in order, one per connection; then stops listening. `{BASE}` in a reply
     /// body becomes the server's own `http://127.0.0.1:<port>`.
     pub fn serve(replies: Vec<Reply>) -> Server {
-        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let listener = open_listener();
         let addr = listener.local_addr().unwrap();
         let own = format!("http://{addr}");
         let replies: Vec<Reply> = replies
@@ -466,10 +492,13 @@ pub(crate) mod test_server {
         Server { addr, seen }
     }
 
-    /// An address nothing listens on.
+    /// An address nothing listens on: a port that was free a moment ago, which no `serve` of
+    /// these tests will take.
     pub fn closed_url(path: &str) -> String {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let addr = listener.local_addr().unwrap();
+        // Recorded while the port is still held, so no server can be given it in between.
+        closed_ports().insert(addr.port());
         drop(listener);
         format!("http://{addr}{path}")
     }
