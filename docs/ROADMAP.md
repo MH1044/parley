@@ -13,6 +13,7 @@
 | 08 | judging-and-explanations | AI judge for free translations, cached and learned; Explain my answer | load-bearing (grading) | 03, 06 | Done (2026-11-11) |
 | 09 | listening-and-voices | OS voices, natural voices with cache, slow mode, listen-and-type | load-bearing (audio cost) | 04, 06 | Done (2026-11-12) |
 | 10 | speaking-and-pronunciation | Microphone capture, trimming, transcription (provider or local Whisper), word scoring, speak exercise | load-bearing (audio path, privacy) | 09 | Done (2026-11-14) |
+| 21 | publik-sign-in | Sign in with publik on the first screen of the first launch with Use Parley without signing in (also offline), sign-in in Settings > AI, usage counting for signed-in installs with a switch, the module file and self-test brought to publik's current reference | load-bearing (I3, I9, I12; ADR-0016) | 04, 06 | Planned |
 | 15 | lesson-flow | The skill's page before its first lesson, a lesson header with the skill and progress, a lesson end with words learned, words to watch and Next lesson, the daily goal ring and goal moment, the Next card, CEFR unit labels, a mastered badge, XP explained | interface (lesson summary figures in the core) | 03, 04 | Planned |
 | 16 | quiet-without-voice-or-ai | No play buttons or autoplay without a voice and one calm note on the path; a short AI panel before the consent dialog; Explain from the skill's notes without AI; AI marks | interface (the consent order, I12) | 06, 08, 09, 10, 15 | Planned |
 | 17 | variety-and-recall | Interleaved exercise types, an old word at most twice a lesson, earlier skills' words in later lessons, fill the gap with the sentence's English and a first-letter hint, tiles for every typed exercise | load-bearing (composer, templates) | 03, 04, 07 | Planned |
@@ -37,6 +38,8 @@ their free translations. Listening (09) comes before speaking (10) because the s
 replays the voice next to the learner's take, and both come before conversation (11), which uses
 them for every turn. Photo and media (12) reuse the transcription and image paths. Android (13)
 waits until the desktop feature set is stable, and packaging (14) is last.
+
+Module 21 comes first among the planned modules. In November 2026 publik began holding the listing of any app that does not open with Sign in with publik and count its signed-in users, and Parley's listing is held until a release has both. ADR-0016 records the form Parley takes: the sign-in on the first screen of the first launch, with a way past it that also works offline, and counting only for learners who sign in.
 
 Modules 15 to 20 come before conversation (11): the table's order is the build order, and their
 numbers only record when they were planned. In testing, a first-time learner of French with no AI
