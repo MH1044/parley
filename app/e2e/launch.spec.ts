@@ -17,8 +17,14 @@ const DRIVER = 'http://127.0.0.1:4444'
 const WELCOME = 'Learn by speaking'
 /** The way past the first-launch Sign in with publik screen (module 21). */
 const SKIP_SIGN_IN = 'Use Parley without signing in'
-/** The key of an element reference in a W3C WebDriver reply. */
-const ELEMENT = 'element-6066-11e4-a07e-4abe41b9eaa1'
+/**
+ * Presses the button whose text is `arguments[0]` from within the page, as a press runs its click
+ * handler, and says whether there was one. A WebDriver element reference to the button did not
+ * resolve on either runner's driver, so the test does not depend on one.
+ */
+const PRESS =
+  'const button = Array.from(document.querySelectorAll("button")).find((b) => b.textContent.trim() === arguments[0]);' +
+  ' if (!button) return false; button.click(); return true'
 const DRIVER_READY_MS = 30_000
 const WELCOME_WITHIN_MS = 20_000
 // Creating the session starts the app. The platform driver waits up to about 60 s for the web
@@ -75,14 +81,6 @@ function valueOf(text: string): Record<string, unknown> | null {
   }
 }
 
-/** The reference of the first element `xpath` finds in the session, or null when there is none. */
-async function find(session: string, xpath: string): Promise<string | null> {
-  const element = await webdriver('POST', `/session/${session}/element`, { using: 'xpath', value: xpath })
-  if (element.status !== 200) return null
-  const reference = element.value?.[ELEMENT]
-  return typeof reference === 'string' ? reference : null
-}
-
 async function waitForDriver() {
   const deadline = Date.now() + DRIVER_READY_MS
   for (;;) {
@@ -136,29 +134,19 @@ describe('launch smoke (acceptance test 16)', () => {
     const session = sessionId as string
     let found = false
     let skipped = false
-    let skipState = `"${SKIP_SIGN_IN}" not seen`
     while (!found && Date.now() - started <= WELCOME_WITHIN_MS) {
-      found = (await find(session, `//*[contains(normalize-space(.), '${WELCOME}')]`)) !== null
+      const welcome = await webdriver('POST', `/session/${session}/element`, {
+        using: 'xpath',
+        value: `//*[contains(normalize-space(.), '${WELCOME}')]`,
+      })
+      found = welcome.status === 200
       if (!found && !skipped) {
-        const skip = await find(session, `//button[normalize-space(.)='${SKIP_SIGN_IN}']`)
-        if (skip !== null) {
-          const clicked = await webdriver('POST', `/session/${session}/element/${skip}/click`, {})
-          if (clicked.status === 200) {
-            skipped = true
-            console.log(`pressed "${SKIP_SIGN_IN}"`)
-          } else {
-            // Some drivers refuse a click on a web view they consider not interactable; the
-            // button's own click is what a press does, so the test presses it that way instead.
-            skipState = `the driver's click answered ${clicked.status}: ${JSON.stringify(clicked.value).slice(0, 300)}`
-            console.log(skipState)
-            const pressed = await webdriver('POST', `/session/${session}/execute/sync`, {
-              script: 'arguments[0].click(); return true',
-              args: [{ [ELEMENT]: skip }],
-            })
-            skipped = pressed.status === 200
-            if (skipped) console.log(`pressed "${SKIP_SIGN_IN}" through the page`)
-          }
-        }
+        const pressed = await webdriver('POST', `/session/${session}/execute/sync`, {
+          script: PRESS,
+          args: [SKIP_SIGN_IN],
+        })
+        skipped = pressed.status === 200 && (pressed.value as unknown) === true
+        if (skipped) console.log(`pressed "${SKIP_SIGN_IN}"`)
       }
       if (!found) await sleep(250)
     }
@@ -168,7 +156,7 @@ describe('launch smoke (acceptance test 16)', () => {
         script: 'return document.body ? document.body.innerText : document.documentElement.outerHTML',
         args: [],
       })
-      console.log(`${skipState}; the window shows: ${JSON.stringify(shown.value).slice(0, 1200)}`)
+      console.log(`${skipped ? 'pressed' : 'not pressed'} "${SKIP_SIGN_IN}"; the window shows: ${JSON.stringify(shown.value).slice(0, 1200)}`)
     }
     expect(found, `"${WELCOME}" appeared`).toBe(true)
     expect(elapsed).toBeLessThanOrEqual(WELCOME_WITHIN_MS)
