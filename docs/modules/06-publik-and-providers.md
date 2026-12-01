@@ -7,6 +7,12 @@ balance line and account link), the learner's own OpenAI-compatible key, or a lo
 The consent dialog appears at the first AI action; Settings shows all three providers and a
 **Check connection** button (feature P0). Every later AI module calls this client and nothing else.
 
+Since module 21 (`docs/modules/21-publik-sign-in.md`; ADR-0016), Parley also offers **Sign in with
+publik** on the first screen of the first launch and in Settings > AI, counts the use of signed-in
+installs (`POST /api/v1/telemetry`), and the built-app self-test reads `GET /wallet` after
+provisioning. Signing in chooses no provider: this module's consent dialog still comes at the first
+AI action. Adaptations 10 onwards of `publik.rs` are listed in that module's Design notes.
+
 ## Depends on
 
 04. The live Publik path needs the app token, which the maintainer's one-time Publik setup run

@@ -219,6 +219,11 @@ pub struct AiStatus {
     pub week_resets_at: Option<String>,
     pub own_key_stored: bool,
     pub local_model: Option<String>,
+    /// The install is signed in with publik (module 21): the credential file's `claim_state` is
+    /// `claimed`, read locally, whatever `ai.provider` is. A status saved before module 21 has
+    /// none and reads as false.
+    #[serde(default)]
+    pub signed_in: bool,
 }
 
 /// One OpenAI-compatible client for the three providers.
@@ -585,8 +590,15 @@ mod tests {
             );
         }
         let status = AiStatus::default();
-        let value = serde_json::to_value(&status).unwrap();
+        let mut value = serde_json::to_value(&status).unwrap();
         assert_eq!(value["claim_state"], Value::Null);
+        assert_eq!(value["signed_in"], json!(false));
+        assert_eq!(
+            serde_json::from_value::<AiStatus>(value.clone()).unwrap(),
+            AiStatus::default()
+        );
+        // A status file written before module 21 still reads.
+        value.as_object_mut().unwrap().remove("signed_in");
         assert_eq!(
             serde_json::from_value::<AiStatus>(value).unwrap(),
             AiStatus::default()

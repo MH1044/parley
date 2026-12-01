@@ -70,6 +70,8 @@ pub struct StatusState {
     pub week_used_micros: Option<i64>,
     pub week_budget_micros: Option<i64>,
     pub week_resets_at: Option<String>,
+    /// The credential file's `claim_state` is `claimed` (module 21), read locally.
+    pub signed_in: bool,
 }
 
 impl Default for StatusState {
@@ -93,6 +95,7 @@ impl Default for StatusState {
             week_used_micros: None,
             week_budget_micros: None,
             week_resets_at: None,
+            signed_in: false,
         }
     }
 }
@@ -143,6 +146,7 @@ impl StatusState {
             week_resets_at: self.week_resets_at.clone(),
             own_key_stored: self.own_key_stored,
             local_model: self.local_model.clone(),
+            signed_in: self.signed_in,
         }
     }
 

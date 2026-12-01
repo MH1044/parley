@@ -24,6 +24,7 @@ import AiBanner from '../../components/AiBanner'
 import AiSetupDialog from '../../components/AiSetupDialog'
 import BalanceLine from '../../components/BalanceLine'
 import { t, type StringKey } from '../../strings'
+import { SignInDialog } from '../SignIn/SignIn'
 
 /** The AI lesson settings Settings > AI switches, with their labels (module 07). */
 type LessonSwitch = 'fresh_lessons' | 'prepare_next_lesson' | 'stories'
@@ -73,9 +74,10 @@ function Field(props: {
 }
 
 /**
- * Settings > AI: the three providers, always all three and in this order (docs/PUBLIK-INTEGRATION.md
- * §3), the chosen one marked In use, and Check connection. The key field is never filled back:
- * the interface never receives a key.
+ * Settings > AI: the publik account first (Sign in with publik, or Count my use for publik once
+ * signed in; module 21), then the three providers, always all three and in this order
+ * (docs/PUBLIK-INTEGRATION.md §3), the chosen one marked In use, and Check connection. The key
+ * field is never filled back: the interface never receives a key.
  */
 export default function AiSection() {
   const [status, setStatus] = useState<AiStatus | null>(null)
@@ -84,6 +86,10 @@ export default function AiSection() {
   const [note, setNote] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [dialog, setDialog] = useState(false)
+  // Sign in with publik as a dialog, and the switch Count my use for publik (module 21).
+  const [signIn, setSignIn] = useState(false)
+  const [countUse, setCountUse] = useState<boolean | null>(null)
+  const countHelp = useId()
 
   const [baseUrl, setBaseUrl] = useState('')
   const [key, setKey] = useState('')
@@ -128,6 +134,8 @@ export default function AiSection() {
           prepare_next_lesson: settings.ai.prepare_next_lesson,
           stories: settings.ai.stories,
         })
+        // Settings without the publik section count as on, the default.
+        setCountUse(settings.publik?.count_use ?? true)
       },
       () => {},
     )
@@ -155,6 +163,23 @@ export default function AiSection() {
       setSwitches((all) => (all ? { ...all, [which]: !on } : all))
       setError(toError(reason))
     }
+  }
+
+  /** Count my use for publik; on a refusal it goes back. The next event reads the new value. */
+  async function flipCountUse(on: boolean) {
+    setCountUse(on)
+    try {
+      await settingsSet({ publik: { count_use: on } })
+    } catch (reason) {
+      setCountUse(!on)
+      setError(toError(reason))
+    }
+  }
+
+  /** Signed in from the dialog: it closes, and the status says so. */
+  function signedIn() {
+    setSignIn(false)
+    aiStatus(false).then(keep, () => {})
   }
 
   /** Runs one action; a failure shows its banner (or the setup dialog when consent is needed). */
@@ -239,6 +264,42 @@ export default function AiSection() {
 
   return (
     <section className="ai-settings" aria-label={t('ai.settings.tab')}>
+      {status && (
+        <section className="provider publik-account">
+          {status.signed_in ? (
+            <>
+              <p>{t('ai.settings.signed_in')}</p>
+              {countUse !== null && (
+                <>
+                  <label className="switch">
+                    <input
+                      type="checkbox"
+                      role="switch"
+                      checked={countUse}
+                      aria-describedby={countHelp}
+                      onChange={(event) => void flipCountUse(event.target.checked)}
+                    />
+                    {t('ai.settings.count_use')}
+                  </label>
+                  <p id={countHelp} className="hint">
+                    {t('ai.settings.count_use_help')}
+                  </p>
+                </>
+              )}
+            </>
+          ) : (
+            <>
+              <p>{t('ai.settings.not_signed_in')}</p>
+              <div className="actions">
+                <button type="button" className="primary" onClick={() => setSignIn(true)}>
+                  {t('sign_in.title')}
+                </button>
+              </div>
+            </>
+          )}
+        </section>
+      )}
+
       <section className="provider" aria-labelledby={titles.publik}>
         <div className="provider-head">
           <h2 id={titles.publik}>{t('ai.settings.publik')}</h2>
@@ -246,16 +307,12 @@ export default function AiSection() {
         </div>
         <BalanceLine line={status?.balance_line} />
         <div className="actions">
-          {(provider === 'publik' || status?.claim_url || status?.add_credit_url) &&
-            (claimed ? (
-              <button type="button" disabled={busy} onClick={() => void openLink('add_credit')}>
-                {t('ai.link.add_credit')}
-              </button>
-            ) : (
-              <button type="button" disabled={busy} onClick={() => void openLink('claim')}>
-                {t('ai.link.sign_in')}
-              </button>
-            ))}
+          {/* While the install is not signed in, Sign in with publik is the account block's. */}
+          {(provider === 'publik' || status?.claim_url || status?.add_credit_url) && claimed && (
+            <button type="button" disabled={busy} onClick={() => void openLink('add_credit')}>
+              {t('ai.link.add_credit')}
+            </button>
+          )}
           {provider !== 'publik' && (
             <button type="button" disabled={busy} onClick={usePublik}>
               {t('ai.settings.use_publik')}
@@ -394,6 +451,7 @@ export default function AiSection() {
           onChooseOther={() => setDialog(false)}
         />
       )}
+      {signIn && <SignInDialog onDone={signedIn} onClose={() => setSignIn(false)} />}
     </section>
   )
 }

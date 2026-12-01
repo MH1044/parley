@@ -66,6 +66,14 @@
         }
       }
     },
+    "publik": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sign_in_offered": { "type": "boolean" },
+        "count_use": { "type": "boolean" }
+      }
+    },
     "update_check": { "type": "boolean" }
   },
   "$defs": {

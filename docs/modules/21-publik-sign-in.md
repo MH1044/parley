@@ -102,7 +102,10 @@ built-app self-test), ADR-0016. `docs/PUBLIK-CONTRACT.md` stays an unchanged cop
 - Docs as scope 11.
 - Tests: `crates/parley-core/tests/m21_publik_sign_in.rs`,
   `crates/parley-publik/tests/m21_publik_sign_in.rs` (with `tests/fake.rs`),
-  `app/src/test/m21/*.test.tsx`. No golden cases: the module adds no CLI output.
+  `app/src/test/m21/*.test.tsx`, and `app/src-tauri/tests/m21_publik_sign_in.rs` for the desktop
+  half (the launch clearing the screen for a signed-in install, and what signing in changes),
+  through `commands::app::launch` and `commands::ai::answer_signed_in` over an `AppState` built
+  without a window. No golden cases: the module adds no CLI output.
 
 ## Interfaces
 
@@ -205,7 +208,85 @@ All in `app/src/strings/en.json`, except the Rust messages marked (core):
   suffix, which contract test 18 names; publik's setup skill reads the line by its prefix.
 - The reference provisions with `device_name` from `hostname`; Parley keeps adaptation 2.
 
-Further adaptations are numbered from 10 in the code during implementation and listed here.
+**Adaptations of `publik.rs`, 10 onwards** (1 to 9 are module 06's):
+
+- **10 Endpoint URLs.** `url_in` builds the installs, wallet and telemetry URLs from `ORIGIN`
+  (`https://publikhq.com`) and the literal paths `"/api/v1/installs"`, `"/api/v1/wallet"` and
+  `"/api/v1/telemetry"`. The reference reads `PUBLIK_ORIGIN` for its tests; Parley keeps
+  adaptation 6 instead: with `PUBLIK_API_BASE_URL` (`PublikEnv.base_url`) set, the part of the path
+  after `/api/v1` goes under that base, so the fake server stands in for publik, and
+  `PUBLIK_TELEMETRY_URL` (`PublikEnv.telemetry_url`) overrides the telemetry URL alone. `origin_in`
+  gives publik's page origin the same way.
+- **11 Self-test.** After provisioning, `self_test_in` reads `GET /wallet` with the new key; the ok
+  line follows a wallet answer (200 with a `claim_state`) and keeps the `(install <8 characters>)`
+  suffix that contract test 18 names. Otherwise the failed line carries the wallet's
+  `error.message`, or "GET /wallet answered <code>", or, with no answer, "publik is not reachable.
+  Check your connection."
+- **12 Provisioning failures.** `provision_answer_in` returns a `SetupError`: module 06's message,
+  and publik's status and `error.message` when publik answered, so the sign-in screen can say
+  "publik answered {code}. Try again later." while the consent dialog keeps module 06's messages.
+  The provisioning body is module 06's, unchanged (`arch` as Rust names the processor, contract
+  test 2); only usage counting uses publik's `x64` and `arm64`.
+- **13 Usage counting.** The reference's `send_event`, `telemetry_install_id`, `usage_off`,
+  `start_telemetry` and the interval are in the file as `_in` twins (adaptation 6). Parley counts
+  only a signed-in install (`signed_in_in`: the credential file holds a key and its `claim_state`
+  is `claimed`, read locally) and adds the learner's switch to the opt-outs, read before each
+  event. The key sent is the credential file's only (`PUBLIK_API_KEY` is not this install's key).
+  `send_event_in` returns the status instead of printing it, and nothing is logged (the reference's
+  debug line is left out). The shared ID file is created with create-new, so another app's file is
+  never written over, with mode 0600 on Unix; a file whose ID is not a UUID v4 is neither used nor
+  replaced, and an ID that cannot be saved lasts for this run. The thread is started by
+  `AiService::start_usage_counting` and ends when the service is dropped.
+- **14 The gate left out.** The reference's `ensure_signed_in`, its gate screen and terminal
+  interface, `set_choice` and the stored choice are not copied: Parley's screen is the web view's
+  `SignIn`, with a way past it, its checks run one command at a time (`sign_in_start`,
+  `sign_in_check`), and signing in chooses no AI provider (ADR-0016; I12).
+
+**Decisions made during implementation:**
+
+- **Signing in chooses no provider.** With `ai.provider = unset`, module 06 resolves through the
+  contract's order, so any credential on disk would make consent unnecessary. A credential that
+  signing in had to create therefore carries `"ai_consent": false` in Parley's own credential file
+  (`apps/parley.json`); while it does and the provider is `unset`, `needs_consent` stays true and
+  no client is handed out, so the first AI action still opens **Set up AI features** (I12).
+  **Continue with publik API** removes the field and uses the credential as it is, with no second
+  `POST /installs`. A credential made by module 06's consent never carries the field. **Use
+  publik API** in Settings while another provider is in use follows module 06 (no dialog when a key
+  resolves) and also removes it.
+- **Signed in** means the credential file holds a key and says `claimed`. **Disconnect** forgets
+  the key, so a disconnected install counts as signed out, as Out of scope says.
+- **Signing in through the first-run card's link.** Module 06's wallet refresh (at launch and when
+  Settings opens, only while `ai.provider = publik`) writes `claim_state: claimed` into the
+  credential when the wallet says so. `ai_status` and the start-up refresh then start usage
+  counting (once per run), as signing in on the screen does.
+- **The URL opened** is the wallet's `claim_url`, else the credential's, else publik's wallet page
+  (`<origin>/wallet`), so a press always opens a page; every one of them is the core's, opened from
+  Rust with the opener, never from the web view.
+- **Messages.** A wallet error's `error.message` has the install key removed before it reaches the
+  interface (I1); an empty message counts as none. `sign_in_check` without a key answers `failed`
+  with no message, and the screen just stops checking.
+- **Once per process** is once per `AiService`: the desktop app has one per process, and each test
+  builds its own.
+- **`app_start`** now runs on a blocking thread, since it reads the credential through the AI
+  service's lock; the window never waits on an AI request holding it.
+- **Restore** keeps `publik.sign_in_offered` true when it was already true on this computer, so a
+  backup made before the screen was answered does not bring it back; `count_use` comes from the
+  backup.
+- **Settings > AI.** While the install is not signed in, **Sign in with publik** is the account
+  block's only; module 06's provider section shows **Add a plan or pack** once claimed and no
+  sign-in button of its own, so the page never has two buttons with that name. The first-run card
+  shows the counting line only under **Sign in with publik**, not under **Add a plan or pack**.
+- **The screen.** Unreachable renames the primary button **Retry**; a build without a token hides
+  it. The next check is scheduled 3 seconds after each answer, on the one timer, so checks never
+  overlap, and the 200th "waiting" answer shows the timeout note. A **Use Parley without signing
+  in** whose setting could not be saved still opens onboarding; the screen then returns at the next
+  launch. The screen is outside the history, so back and forward do nothing there; in the Settings
+  dialog Esc is **Not now**. publik's disclosure reuses the consent dialog's string, which a module
+  06 test holds to `DISCLOSURE`.
+- **Documents.** Besides the sections scope 11 names, `docs/PUBLIK-INTEGRATION.md` §3 (the local
+  provider now reads the credential's `claim_state`, never its key), §9 (the calls to publikhq.com
+  apart from AI), §11 (the self-test's wallet read) and the copy of the `CONTRIBUTING.md` block in
+  §12 were brought in line.
 
 ## Acceptance tests
 
@@ -283,4 +364,4 @@ dialog text test keep passing; module 06's self-test tests gain a `GET /wallet` 
 
 ## Status
 
-Planned
+Done (2026-12-01)

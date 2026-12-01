@@ -183,6 +183,7 @@ mod tests {
             base_url: Some(base_url.into()),
             app_token: None,
             credential_path: dir.join("parley.json"),
+            ..PublikEnv::default()
         }
     }
 

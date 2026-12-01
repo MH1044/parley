@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   asAppError,
   errorMessage,
@@ -172,9 +172,10 @@ export default function SpeakExercise({
     }
   }
 
-  // The latest press and release, for the listeners registered once.
+  // The latest press and release, for the listeners registered once, kept up to date as the
+  // exercise is drawn (a layout effect), like the listeners below.
   const actions = useRef({ begin, end, disabled })
-  useEffect(() => {
+  useLayoutEffect(() => {
     actions.current = { begin, end, disabled }
   })
 
@@ -192,8 +193,10 @@ export default function SpeakExercise({
     }
   }, [])
 
-  // Space: held, it records; released, it stops. Not a repeat, not in a text field.
-  useEffect(() => {
+  // Space: held, it records; released, it stops. Not a repeat, not in a text field. The listeners
+  // are in place as soon as the exercise is drawn (a layout effect), so a Space pressed the moment
+  // Hold to talk shows is never missed.
+  useLayoutEffect(() => {
     if (!keyboard) return
     function down(event: KeyboardEvent) {
       if (event.key !== ' ' || inTextField(event.target)) return

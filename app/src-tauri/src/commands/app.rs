@@ -1,6 +1,6 @@
-//! App-level commands: `app_start`, `app_info`, `file_pick`, `data_delete_all` and
-//! `cache_clear`; `session_skip` is with the audio commands, and `update_check` follows in a later
-//! module.
+//! App-level commands: `app_start`, `app_info`, `file_pick`, `data_delete_all`, `cache_clear` and
+//! `publik_sign_in_skip`; `session_skip` is with the audio commands, and `update_check` follows in
+//! a later module.
 
 use parley_core::api::{AppInfo, CacheCleared, Launch};
 use parley_core::app::nothing_was_deleted;
@@ -10,14 +10,42 @@ use tauri_plugin_dialog::DialogExt;
 
 use crate::state::AppState;
 
-/// The first command of a launch. It also starts the AI service in the background (one
-/// `GET /wallet` while publik API is the chosen provider, nothing otherwise), whose status arrives
-/// as `ai://status`.
+/// The first command of a launch. For an install signed in with publik (read from the credential
+/// file on this computer, module 21) the first-launch screen is not shown and usage counting
+/// starts. It also starts the AI service in the background (one `GET /wallet` while publik API is
+/// the chosen provider, nothing otherwise), whose status arrives as `ai://status`. Async, with the
+/// work on a blocking thread, so the window never waits for a lock an AI request holds.
 #[tauri::command(rename_all = "snake_case")]
-pub fn app_start(app: tauri::AppHandle, state: State<'_, AppState>) -> Result<Launch, AppError> {
-    let launch = state.with(|p| p.app_start())?;
-    super::ai::start(app);
-    Ok(launch)
+pub async fn app_start(app: tauri::AppHandle) -> Result<Launch, AppError> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let (launch, signed_in) = launch(&app.state::<AppState>())?;
+        if signed_in {
+            super::ai::start_usage_counting(&app);
+        }
+        super::ai::start(app.clone());
+        Ok(launch)
+    })
+    .await
+    .map_err(|_| AppError::new(ErrorCode::Storage, "Parley could not open its data file."))?
+}
+
+/// The launch the window gets (module 21): the core's, with the first-launch screen not offered
+/// to an install signed in with publik (read from the credential file on this computer, so it
+/// sends nothing). The `bool` says whether the install is signed in, so usage counting starts.
+pub fn launch(state: &AppState) -> Result<(Launch, bool), AppError> {
+    let mut launch = state.with(|p| p.app_start())?;
+    let signed_in = state.with_ai(|service| service.signed_in());
+    if signed_in {
+        launch.sign_in = false;
+    }
+    Ok((launch, signed_in))
+}
+
+/// **Use Parley without signing in** (module 21): the first-launch screen is answered and does not
+/// return. Sends nothing, so it works offline (invariant I3).
+#[tauri::command(rename_all = "snake_case")]
+pub fn publik_sign_in_skip(state: State<'_, AppState>) -> Result<(), AppError> {
+    state.with(|p| p.publik_sign_in_offered())
 }
 
 #[tauri::command(rename_all = "snake_case")]

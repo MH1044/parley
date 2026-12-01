@@ -1,5 +1,7 @@
 // Module 04 acceptance test 16, the launch smoke test: the debug build starts and shows the
-// Welcome text within 20 s. It drives tauri-driver over the W3C WebDriver protocol with fetch, so
+// Welcome text within 20 s. A fresh profile opens on Sign in with publik first (module 21): the
+// test presses Use Parley without signing in, which sends nothing, and the Welcome text follows
+// within the same 20 s. It drives tauri-driver over the W3C WebDriver protocol with fetch, so
 // no WebDriver client package is needed. Run with `npm --prefix app run e2e` after building the
 // front end and the debug app; tauri-driver and the platform's WebDriver must be on the PATH.
 //
@@ -13,6 +15,10 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 const DRIVER = 'http://127.0.0.1:4444'
 const WELCOME = 'Learn by speaking'
+/** The way past the first-launch Sign in with publik screen (module 21). */
+const SKIP_SIGN_IN = 'Use Parley without signing in'
+/** The key of an element reference in a W3C WebDriver reply. */
+const ELEMENT = 'element-6066-11e4-a07e-4abe41b9eaa1'
 const DRIVER_READY_MS = 30_000
 const WELCOME_WITHIN_MS = 20_000
 // Creating the session starts the app. The platform driver waits up to about 60 s for the web
@@ -69,6 +75,14 @@ function valueOf(text: string): Record<string, unknown> | null {
   }
 }
 
+/** The reference of the first element `xpath` finds in the session, or null when there is none. */
+async function find(session: string, xpath: string): Promise<string | null> {
+  const element = await webdriver('POST', `/session/${session}/element`, { using: 'xpath', value: xpath })
+  if (element.status !== 200) return null
+  const reference = element.value?.[ELEMENT]
+  return typeof reference === 'string' ? reference : null
+}
+
 async function waitForDriver() {
   const deadline = Date.now() + DRIVER_READY_MS
   for (;;) {
@@ -119,13 +133,19 @@ describe('launch smoke (acceptance test 16)', () => {
     expect(sessionId, 'a WebDriver session id').toBeTypeOf('string')
     const started = Date.now()
 
+    const session = sessionId as string
     let found = false
+    let skipped = false
     while (!found && Date.now() - started <= WELCOME_WITHIN_MS) {
-      const element = await webdriver('POST', `/session/${sessionId}/element`, {
-        using: 'xpath',
-        value: `//*[contains(normalize-space(.), '${WELCOME}')]`,
-      })
-      found = element.status === 200
+      found = (await find(session, `//*[contains(normalize-space(.), '${WELCOME}')]`)) !== null
+      if (!found && !skipped) {
+        const skip = await find(session, `//button[normalize-space(.)='${SKIP_SIGN_IN}']`)
+        if (skip !== null) {
+          const clicked = await webdriver('POST', `/session/${session}/element/${skip}/click`, {})
+          skipped = clicked.status === 200
+          if (skipped) console.log(`pressed "${SKIP_SIGN_IN}"`)
+        }
+      }
       if (!found) await sleep(250)
     }
     const elapsed = Date.now() - started

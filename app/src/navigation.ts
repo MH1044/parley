@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useLayoutEffect } from 'react'
 import type { LessonStarted } from './api/commands'
 import type { SettingsTab } from './screens/Settings/Settings'
 
@@ -7,6 +7,8 @@ export type Screen =
   | { name: 'loading' }
   | { name: 'failed'; message: string }
   | { name: 'data_error'; details: string }
+  /** Sign in with publik, first at the first launch; then the path of `lang`, or onboarding. */
+  | { name: 'sign_in'; lang: string | null }
   | { name: 'onboarding' }
   | { name: 'path'; lang: string }
   | { name: 'lesson'; lang: string; started: LessonStarted }
@@ -47,7 +49,10 @@ export function isSecondary(screen: Screen): screen is Secondary {
   return isVisit(screen) && screen.name !== 'path'
 }
 
-/** A screen outside the history (loading, an error, onboarding): the history starts again. */
+/**
+ * A screen outside the history (loading, an error, the sign-in screen, onboarding): the history
+ * starts again.
+ */
 export function outside(screen: Exclude<Screen, Visit | Activity>): Navigation {
   return { screen, visits: [], at: -1 }
 }
@@ -92,10 +97,11 @@ export function dialogOpen(): boolean {
 /**
  * Esc for an open dialog: `onEscape` runs and the key is taken, so the screen under the dialog
  * does not see it. It listens on the document, which hears a key before the window, where the
- * app and the lesson player listen. `null` while the dialog is closed.
+ * app and the lesson player listen. `null` while the dialog is closed. The listener is in place as
+ * soon as the dialog is drawn (a layout effect), so an Esc pressed at once is never missed.
  */
 export function useEscape(onEscape: (() => void) | null) {
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!onEscape) return
     const run = onEscape
     function onKey(event: KeyboardEvent) {

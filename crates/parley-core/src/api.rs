@@ -78,6 +78,10 @@ pub const COMMANDS: &[&str] = &[
     "whisper_models",
     "whisper_download",
     "speaking_status",
+    // Module 21: Sign in with publik.
+    "publik_sign_in_start",
+    "publik_sign_in_check",
+    "publik_sign_in_skip",
 ];
 
 /// The event every AI command that changes the status emits it on, with the [`crate::ai::AiStatus`].
@@ -181,6 +185,66 @@ pub struct Launch {
     pub active_course: Option<String>,
     /// A notice to show as a banner, such as the settings notice.
     pub notice: Option<String>,
+    /// The first screen is **Sign in with publik** (module 21): the learner has not answered it
+    /// (`publik.sign_in_offered` is false) and, as the desktop app adds, the install is not signed
+    /// in.
+    pub sign_in: bool,
+}
+
+/// The message of a sign-in step publik did not answer (module 21; the reference's own words).
+pub const SIGN_IN_UNREACHABLE: &str = "publik is not reachable. Check your connection.";
+
+/// The message of a sign-in step in a build without a `pat_` app token (module 21).
+pub const SIGN_IN_NO_TOKEN: &str = "This build has no publik API app token.";
+
+/// The message of a sign-in step publik answered with an error that has no `error.message`.
+pub fn sign_in_answered(code: u16) -> String {
+    format!("publik answered {code}. Try again later.")
+}
+
+/// Result of `publik_sign_in_start` and `publik_sign_in_check` (module 21): `state` is `waiting`
+/// (the learner signs in in the browser; checks go on), `signed_in`, `unreachable` (publik did not
+/// answer; `message` says so) or `failed` (publik answered with an error, or the build has no app
+/// token; `message` says which).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SignInStep {
+    pub state: String,
+    pub message: Option<String>,
+}
+
+impl SignInStep {
+    pub fn waiting() -> SignInStep {
+        SignInStep {
+            state: "waiting".into(),
+            message: None,
+        }
+    }
+
+    pub fn signed_in() -> SignInStep {
+        SignInStep {
+            state: "signed_in".into(),
+            message: None,
+        }
+    }
+
+    pub fn unreachable() -> SignInStep {
+        SignInStep {
+            state: "unreachable".into(),
+            message: Some(SIGN_IN_UNREACHABLE.into()),
+        }
+    }
+
+    pub fn failed(message: Option<String>) -> SignInStep {
+        SignInStep {
+            state: "failed".into(),
+            message,
+        }
+    }
+
+    /// The learner is signed in.
+    pub fn is_signed_in(&self) -> bool {
+        self.state == "signed_in"
+    }
 }
 
 /// Result of `cache_clear`.
@@ -587,7 +651,7 @@ mod tests {
             serde_json::to_string(&status).unwrap(),
             r#"{"lang":"es","state":"not_published","version":null,"bytes":null,"size":null}"#
         );
-        assert_eq!(COMMANDS.len(), 53);
+        assert_eq!(COMMANDS.len(), 56);
         assert_eq!(COMMANDS[0], "app_start");
         assert_eq!(COMMANDS[22], "backup_import");
         assert_eq!(COMMANDS[23], "ai_status");
@@ -607,7 +671,7 @@ mod tests {
             ]
         );
         assert_eq!(
-            &COMMANDS[46..],
+            &COMMANDS[46..53],
             [
                 "mic_start",
                 "mic_stop",
@@ -616,6 +680,14 @@ mod tests {
                 "whisper_models",
                 "whisper_download",
                 "speaking_status"
+            ]
+        );
+        assert_eq!(
+            &COMMANDS[53..],
+            [
+                "publik_sign_in_start",
+                "publik_sign_in_check",
+                "publik_sign_in_skip"
             ]
         );
         assert_eq!(
@@ -633,5 +705,39 @@ mod tests {
             r#"{"source":"os","cached":false,"notice":null,"ai_error":null}"#
         );
         assert_eq!(AUDIO_ENDED_EVENT, "audio://ended");
+    }
+
+    #[test]
+    fn sign_in_steps_serialise_with_their_state_names_and_messages() {
+        let json = |step: SignInStep| serde_json::to_string(&step).unwrap();
+        assert_eq!(
+            json(SignInStep::waiting()),
+            r#"{"state":"waiting","message":null}"#
+        );
+        assert_eq!(
+            json(SignInStep::signed_in()),
+            r#"{"state":"signed_in","message":null}"#
+        );
+        assert_eq!(
+            json(SignInStep::unreachable()),
+            r#"{"state":"unreachable","message":"publik is not reachable. Check your connection."}"#
+        );
+        assert_eq!(
+            json(SignInStep::failed(Some(sign_in_answered(500)))),
+            r#"{"state":"failed","message":"publik answered 500. Try again later."}"#
+        );
+        assert_eq!(SIGN_IN_NO_TOKEN, "This build has no publik API app token.");
+        assert!(SignInStep::signed_in().is_signed_in());
+        assert!(!SignInStep::waiting().is_signed_in());
+        let launch = Launch {
+            onboarded: false,
+            active_course: None,
+            notice: None,
+            sign_in: true,
+        };
+        assert_eq!(
+            serde_json::to_string(&launch).unwrap(),
+            r#"{"onboarded":false,"active_course":null,"notice":null,"sign_in":true}"#
+        );
     }
 }

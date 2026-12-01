@@ -561,6 +561,13 @@ button.matched .match-key {
   flex: 1 1 10rem;
 }
 
+/* Sign in with publik (module 21): publik's disclosure and the notes under the buttons in the
+   smaller note style. */
+.note {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
 .ai-settings {
   display: flex;
   flex-direction: column;

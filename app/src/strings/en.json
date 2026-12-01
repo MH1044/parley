@@ -304,5 +304,19 @@
   "speaking.pass_mark": "Pass mark",
   "speaking.pass_mark_value": "{percent}%",
   "speaking.keep": "Keep my recordings",
-  "speaking.keep_hint": "Recordings stay on this computer."
+  "speaking.keep_hint": "Recordings stay on this computer.",
+
+  "sign_in.title": "Sign in with publik",
+  "sign_in.lead": "Sign in with your publik account to use publik API for Parley's AI features whenever you want them. Parley works without an account, also offline.",
+  "sign_in.counting": "While you are signed in, Parley tells publik when you open it and every 30 minutes while you use it, with no computer name. You can turn this off in Settings > AI.",
+  "sign_in.skip": "Use Parley without signing in",
+  "sign_in.waiting": "Waiting for you to sign in in your browser.",
+  "sign_in.timeout": "No sign-in after 10 minutes. Press Sign in with publik to try again.",
+  "sign_in.retry": "Retry",
+  "sign_in.no_token": "This build has no publik API app token.",
+  "sign_in.not_now": "Not now",
+  "ai.settings.not_signed_in": "Not signed in.",
+  "ai.settings.signed_in": "Signed in with publik.",
+  "ai.settings.count_use": "Count my use for publik",
+  "ai.settings.count_use_help": "Tells publik when you open Parley and every 30 minutes while you use it. No computer name is sent."
 }

@@ -30,6 +30,13 @@ this file and the contract seem to differ, the contract wins and this file gets 
   provider for chat, transcription and speech (listed first, and the provider `ai.provider = unset`
   resolves to through the contract's order), while the own key and the local model stay equally
   visible.
+- **Sign in with publik and usage counting** (publik's listing rule since November 2026; ADR-0016;
+  `docs/modules/21-publik-sign-in.md`): every listed app opens with **Sign in with publik** and
+  counts its signed-in users (`POST /api/v1/telemetry`), and a listing without both is held.
+  publik's scan reads `publik.rs` for `/api/v1/installs`, `/api/v1/telemetry`, `app_opened` and
+  `APP_SLUG`. Parley offers the sign-in on the first screen of the first launch with **Use Parley
+  without signing in** beside it (§4), and counts use only while the install is signed in and
+  **Count my use for publik** is on (§10).
 - **The maintainer's one-time step: list, wire and prove**: the live Publik path needs the app
   token; until then module 06 is completed and tested against the fake server. Once module 06 is
   done and a release build works (`cargo tauri build`), the maintainer runs Publik's setup skill,
@@ -48,13 +55,16 @@ this file and the contract seem to differ, the contract wins and this file gets 
      ("Claim it with GitHub" on the listing page).
   4. It builds the release artifact and runs the built desktop app once with `PUBLIK_SELF_TEST=1`
      (module 06's startup hook, contract §3). The line `publik self-test: ok parley <version>` is the
-     proof Publik counts.
+     proof Publik counts. Since module 21 the self-test provisions and then reads `GET /wallet`,
+     and prints the ok line only after a wallet answer, as publik's 2026-11-26 reference does.
 
   The module and the UI already exist, so the skill only adds what is missing. Nothing is listed or
   published without the maintainer's yes.
 - **Reference module**: `publik.rs.md` copied verbatim to `crates/parley-publik/src/publik.rs`.
   Only `APP_SLUG` (`"parley"`), `APP_VERSION` (from `CARGO_PKG_VERSION`) and the adaptations below
-  change, each marked `// ADAPTATION n` in the code and listed in the module 06 Design notes.
+  change, each marked `// ADAPTATION n` in the code and listed in the module 06 Design notes (1 to
+  9) and the module 21 Design notes (10 onwards, from the 2026-11-26 reading: the literal endpoint
+  paths, the self-test's wallet read, the sign-in steps and usage counting).
 - **Token file**: `crates/parley-publik/publik-app-token.txt`, committed, next to the `Cargo.toml` of
   the crate that holds `publik.rs` (contract §2: the reference compiles it in with
   `include_str!("../publik-app-token.txt")`). `PUBLIK_APP_TOKEN` at build time overrides it.
@@ -86,7 +96,8 @@ provider is ever contacted (invariant I9):
 - `publik` or `unset`: `resolve_provider(None)`, so the contract's order runs without the own key:
   `PUBLIK_API_KEY`/`PUBLIK_API_BASE_URL`, then the credential file, then `NeedsConsent`. A stored own
   key is never used while another provider is chosen.
-- `local`: the resolver is not called and the Publik credential is never read.
+- `local`: the resolver is not called and the Publik key is never used. Only the credential's
+  `claim_state` is read, locally, to show whether the install is signed in (module 21).
 
 | Feature | publik API | Your own key | Local |
 |---|---|---|---|
@@ -103,6 +114,23 @@ local calls retry twice with backoff (after 1 s and 4 s) on connection errors, t
 Publik calls never retry.
 
 ## 4. First run and consent
+
+**Sign in with publik at the first launch** (module 21; ADR-0016). The first screen of the first
+launch, before onboarding, is **Sign in with publik**: a lead, `publik::DISCLOSURE` verbatim, the
+counting line ("While you are signed in, Parley tells publik when you open it and every 30 minutes
+while you use it, with no computer name. You can turn this off in Settings > AI."), and **Sign in
+with publik** with **Use Parley without signing in** beside it. The screen makes no network call
+until a button is pressed. **Use Parley without signing in** sends nothing and opens onboarding,
+also offline (invariant I3). **Sign in with publik** provisions this install when it has no key
+(the press is the learner's acceptance of `DISCLOSURE`; `device_name` only as below), reads
+`GET /wallet`, opens the wallet's `claim_url` in the browser from Rust, and checks `GET /wallet`
+every 3 seconds, at most 200 times, stopping at the first answer that is not "waiting"; a failed
+check shows **Retry** and is never retried by itself (I4). Either answer is remembered
+(`publik.sign_in_offered`), so the screen does not return, and Settings > AI keeps **Sign in with
+publik** for later. This screen is not the consent dialog: signing in chooses no AI provider,
+`ai.provider` stays as it was, and with `unset` the dialog below still appears at the first AI
+action (I12); **Continue with publik API** then uses the credential signing in made, with no second
+`POST /installs`. The exact strings are in `docs/modules/21-publik-sign-in.md`, Messages.
 
 The consent dialog appears the first time the learner **triggers** an AI action: tapping "Set up
 AI" on the path card, "Check with AI" or "Explain" on a result sheet, the Conversation, Photo or Your
@@ -128,8 +156,9 @@ card replaces the dialog body:
 - `balance_line(balance_micros, claim_state)`, for a fresh install "$0.00 · link this computer for
   $0.05 of free use";
 - `cost_sentence`, verbatim;
-- primary button **Sign in with publik** (opens `claim_url` through `ai_open_link`);
-  once `claim_state` is `claimed` it reads **Add a plan or pack** and opens `add_credit_url`;
+- primary button **Sign in with publik** (opens `claim_url` through `ai_open_link`), with the
+  counting line under it (module 21); once `claim_state` is `claimed` it reads **Add a plan or
+  pack** and opens `add_credit_url`;
 - secondary buttons **Use my own key** and **Use a local model**, and **Continue**.
 
 **Continue** runs the action that opened the dialog. At $0.00 that action most likely returns 402
@@ -778,7 +807,8 @@ The balance line (`balance_line(...)`, then "$3.12 of publik balance" from `x-pu
 appears in Settings > AI and under the AI chip on the path screen; the conversation header shows
 "This conversation: $0.021" summed from `x-publik-charge-micros`. `GET /wallet` refreshes the status
 on start and when Settings opens, only while `ai.provider = publik` (with any other provider, or
-before a choice, Parley makes no call to publik API at all). A 402 sets `needs_credit`: automatic AI calls (lesson generation,
+before a choice, Parley makes no AI call to publik API; the sign-in and usage counting of module 21
+are the only other calls to publikhq.com). A 402 sets `needs_credit`: automatic AI calls (lesson generation,
 auto-judging, prefetched natural audio) stop until a success, a wallet refresh showing a positive
 balance, or a provider change; learner-triggered calls still go out once each.
 
@@ -808,10 +838,20 @@ Publik: "publik API did not answer in time." with **Try again**.
 | P7, P8 role-play | scenario, goals, known words, this conversation's turns | other conversations, reviews |
 | P9 photo | the resized JPEG with all metadata removed | the original file, its location and camera data |
 | P10, P11 media | audio chunks of the chosen file; the tapped sentence and the one before | the file itself, its name and path, video frames |
+| Sign in with publik (module 21) | after the press only: the provisioning body of §2 when this computer has no key (no `device_name` unless the learner opted in, and then the generic label), and the install key in the `Authorization` header of each `GET /wallet` | anything about the learner, their courses or their progress |
+| Usage counting (module 21; signed-in installs only, switchable) | `POST /api/v1/telemetry` with exactly `v`, `app` (`parley`), `install_id` (a random UUID shared by publik apps on this computer account, in publik's `telemetry.json`), `event` (`app_opened` or `active_session`), `app_version`, `os` and `arch` (`x64` or `arm64`, when the processor is one of those); the install key in the `Authorization` header | the computer name, progress, settings, answers, anything learned |
 
 Requests go through Publik's servers to a shared model account; Publik does not train on them and
 keeps no bodies beyond a 24-hour idempotency fingerprint; the model provider's abuse-monitoring
 retention applies. Own-key calls go to the learner's provider; local calls stay on the machine.
+
+Usage counting sends nothing, and creates no `telemetry.json`, while the install is not signed in,
+while **Count my use for publik** (Settings > AI, `publik.count_use`, on by default) is off, while
+`DO_NOT_TRACK` is set to anything but empty, `0` or `false`, while `PUBLIK_TELEMETRY` is `0`,
+`false` or `off`, or while publik's shared `consent.json` says `"usage": false`. Each condition is
+read again before every event, so turning the switch off stops the next one. Each event is one
+request with a 5-second limit on a background thread, never retried, and never blocks or fails
+anything in Parley.
 
 ## 11. Tests
 
@@ -825,7 +865,9 @@ except the part of contract test 18 that starts the desktop binary, which is in
 `PUBLIK_SELF_TEST` set and the fake server, start-up prints exactly one line,
 `publik self-test: ok parley <version> (install <first 8 characters>)`, and exits before any window,
 database, log file or `AppState` exists; with a failing server it prints
-`publik self-test: failed: <message>` and exits; without the variable it never runs. It is a desktop
+`publik self-test: failed: <message>` and exits; without the variable it never runs. Since module
+21 it reads `GET /wallet` after provisioning: the ok line follows a wallet answer, and a wallet
+error prints the failed line with the wallet's `error.message`, or "GET /wallet answered <code>". It is a desktop
 startup hook only: the Android build starts through Tauri's mobile entry point and has no self-test.
 Module 06 test 32 gives the cases.
 
@@ -874,6 +916,7 @@ the self-test is always called contract test 18.
 - 402: show error.message plus error.top_up_url only
 - Never print or log a key
 - Self-test: PUBLIK_SELF_TEST=1 makes the built app print one `publik self-test:` line and exit
+- Sign in with publik: offered on the first screen of the first launch, with a way past it (ADR-0016); usage counting (`/api/v1/telemetry`) only while signed in, switchable
 - Docs: https://publikhq.com/llms.txt, https://publikhq.com/developers, https://publikhq.com/skills/setup.md
 
 ### Parley's tiers

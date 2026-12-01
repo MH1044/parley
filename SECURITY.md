@@ -8,7 +8,7 @@ account and no network. The things worth protecting, and what protects them:
 
 | Asset | Protection |
 |---|---|
-| Progress and settings | Local files only; a backup is an explicit export; no server, no sync, no telemetry (ADR-0011) |
+| Progress and settings | Local files only; a backup is an explicit export; no server and no sync (ADR-0011); no telemetry except publik's usage count while the learner is signed in with publik, which carries no progress, no settings and no computer name (ADR-0016) |
 | Recordings, photos and media files | Never leave the machine except inside the one request the learner triggered, after consent (invariant I13); photos are resized and stripped of every metadata block first; recordings are deleted at the end of the session unless the learner keeps them |
 | The publik API key | Minted per install, stored at the publik credential path outside the app data directory with mode 0600; never reaches the web view, a log line, a status file, a backup or a command result (invariant I1) |
 | The learner's own key | The OS keychain on desktop, app-private storage on Android; never in `settings.json` or a backup |
@@ -19,14 +19,18 @@ Untrusted input is treated as such: course packs and backups from other people, 
 and every file the learner imports are validated against a schema before use. The web view has no
 filesystem, shell, dialog or HTTP permission of its own (`app/src-tauri/capabilities/default.json`);
 it sends intents to commands, and the core decides what happens. The web view never opens a URL it
-made up: the only links it can open are the claim, top-up and add-credit URLs the core holds.
+made up: the only links it can have opened are the claim, top-up and add-credit URLs the core
+holds, and publik's sign-in page, which the core opens itself when **Sign in with publik** is
+pressed.
 
 Out of scope: a compromised operating-system account, which can read any local file.
 
 ## Every network call the app can make
 
 This is the complete list (`docs/ARCHITECTURE.md` §8). Nothing else contacts the network, and a
-test proves that only the chosen provider is ever contacted (invariant I9). At version 0.1.0 the
+test proves that AI requests go only to the chosen provider (invariant I9); apart from AI
+requests, publikhq.com is contacted only after the learner presses **Sign in with publik**, and for
+usage counting while the install is signed in and counting is on. At version 0.1.0 the
 course pack download and the AI calls exist; the others arrive with the module named. Every request
 goes through one transport (reqwest with rustls, the operating system's certificate store); a
 request to `localhost` never goes through a proxy, and no request body of 4,000,000 bytes or more is
@@ -44,14 +48,34 @@ ever sent (invariant I10).
      disconnect), `GET /wallet` on start and when Settings opens while publik API is the chosen
      provider, `POST /chat/completions`, `POST /audio/transcriptions`, `POST /audio/speech`.
      `GET /models` is made only by developers during implementation and by the maintainer's
-     `scripts/publik-proof`. The built-app self-test makes one `POST /installs` only when the desktop
-     app is started with `PUBLIK_SELF_TEST` set, and then exits.
+     `scripts/publik-proof`. The built-app self-test makes one `POST /installs` and one
+     `GET /wallet` only when the desktop app is started with `PUBLIK_SELF_TEST` set, and then exits.
    - The learner's own OpenAI-compatible base URL, with their key: `/chat/completions`, and
      `/audio/transcriptions` and `/audio/speech` once a transcription or speech model is set.
      Own-key and local calls are retried twice (after 1 s and 4 s) on a connection error, a
      timeout or a 5xx; publik API calls are never retried.
    - A local model server on `localhost` (`/v1/models`, Ollama's `/api/tags`,
      `/v1/chat/completions`), which never contacts publikhq.com.
+5. **Sign in with publik** (module 21; ADR-0016): nothing until the learner presses **Sign in with
+   publik**, on the first screen of the first launch or in Settings > AI. Then `POST /installs`
+   when this computer has no publik key yet (the press is the learner's acceptance of publik's
+   disclosure; the body is the one below), one `GET /wallet`, and, while the learner signs in in
+   the browser, one `GET /wallet` every 3 seconds for at most 10 minutes, stopping at the first
+   answer that is not "waiting" and when the screen is left. A failed check is never retried.
+   Signing in chooses no AI provider.
+6. **Usage counting** (module 21; ADR-0016), only while the install is signed in with publik:
+   `POST /api/v1/telemetry` with `app_opened` at each launch and right after signing in, then
+   `active_session` every 30 minutes while Parley runs, each on a background thread with a 5-second
+   limit, never retried. The body is exactly `v` (1), `app` (`parley`), `install_id`, `event`,
+   `app_version`, `os` and, on an x64 or arm64 processor, `arch` (`x64` or `arm64`); the install's
+   publik key rides in the `Authorization` header. `install_id` is a random ID shared by the publik
+   apps of this computer account, kept in publik's own folder as `telemetry.json` (created only
+   when an event is about to be sent, never written over another app's file). No computer name, no
+   progress, no settings and no other field is sent. Nothing is sent, and no `telemetry.json` is
+   created, while the install is not signed in, while **Count my use for publik** (Settings > AI,
+   on by default) is off, while `DO_NOT_TRACK` is set to anything but empty, `0` or `false`, while
+   `PUBLIK_TELEMETRY` is `0`, `false` or `off`, or while publik's shared `consent.json` says
+   `"usage": false`.
 
 What each AI feature sends, and what never leaves the machine, is listed feature by feature in
 `docs/PUBLIK-INTEGRATION.md` §10, and the consent screen says it in one sentence before the first

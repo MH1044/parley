@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import {
   asAppError,
   errorMessage,
@@ -428,8 +428,10 @@ export default function Lesson({ started, lang, onExit }: Props) {
   }
 
   // The keyboard, while an exercise is on screen. Enter is taken from any focused element, and
-  // its default action prevented, so a focused button is never pressed twice.
-  useEffect(() => {
+  // its default action prevented, so a focused button is never pressed twice. The listener follows
+  // the screen as it is drawn (a layout effect), so a key pressed as soon as an exercise or its
+  // result shows is read against what is shown, never against the screen before it.
+  useLayoutEffect(() => {
     if (summary) return
     function onKey(event: KeyboardEvent) {
       // The AI setup dialog takes the keyboard while it is open.

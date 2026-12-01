@@ -67,6 +67,10 @@ export const COMMANDS = [
   'whisper_models',
   'whisper_download',
   'speaking_status',
+  // Module 21: Sign in with publik.
+  'publik_sign_in_start',
+  'publik_sign_in_check',
+  'publik_sign_in_skip',
 ] as const
 
 export type Command = (typeof COMMANDS)[number]
@@ -122,6 +126,11 @@ export interface Launch {
   onboarded: boolean
   active_course: string | null
   notice: string | null
+  /**
+   * The first screen is Sign in with publik (module 21): the learner has not answered it and the
+   * install is not signed in. A launch without the field counts as false.
+   */
+  sign_in?: boolean
 }
 
 export interface AppInfo {
@@ -178,6 +187,11 @@ export interface Settings {
     }
     local: { base_url: string; chat_model: string | null }
   }
+  /**
+   * Sign in with publik (module 21): whether the first-launch screen was answered, and the switch
+   * Count my use for publik. Settings without the section count as false and true.
+   */
+  publik?: { sign_in_offered: boolean; count_use: boolean }
   update_check: boolean
 }
 
@@ -485,6 +499,24 @@ export interface AiStatus {
   week_resets_at: string | null
   own_key_stored: boolean
   local_model: string | null
+  /**
+   * The install is signed in with publik (module 21), whatever the provider. A status without the
+   * field counts as false.
+   */
+  signed_in?: boolean
+}
+
+/** Where Sign in with publik stands (module 21). */
+export type SignInState = 'waiting' | 'signed_in' | 'unreachable' | 'failed'
+
+/**
+ * The result of `publik_sign_in_start` and `publik_sign_in_check`: `waiting` while the learner
+ * signs in in the browser, `signed_in`, `unreachable` (publik did not answer) or `failed` (an error
+ * answer, or a build without an app token), with the core's message for the last two.
+ */
+export interface SignInStep {
+  state: SignInState
+  message: string | null
 }
 
 /** A model a local server offers, with its size in bytes when the server says. */
@@ -900,6 +932,25 @@ export function whisperDownload(name: string): Promise<ModelInfo[]> {
 
 export function speakingStatus(): Promise<SpeakingStatus> {
   return call<SpeakingStatus>('speaking_status', {})
+}
+
+/**
+ * Sign in with publik: sets this computer up with publik when it has no key, reads the wallet once,
+ * and while the learner signs in opens publik's sign-in page in the browser from the core (the web
+ * view opens no URL). Chooses no AI provider.
+ */
+export function publikSignInStart(): Promise<SignInStep> {
+  return call<SignInStep>('publik_sign_in_start')
+}
+
+/** One sign-in check: one wallet read. Called every 3 seconds while the learner signs in. */
+export function publikSignInCheck(): Promise<SignInStep> {
+  return call<SignInStep>('publik_sign_in_check')
+}
+
+/** Use Parley without signing in: the first-launch screen is answered. Sends nothing. */
+export function publikSignInSkip(): Promise<null> {
+  return call<null>('publik_sign_in_skip')
 }
 
 // Events -----------------------------------------------------------------------------------------

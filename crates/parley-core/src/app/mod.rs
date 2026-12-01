@@ -318,7 +318,10 @@ impl Parley {
 
     /// The first command of a launch: removes the takes a previous run left behind (unless **Keep
     /// my recordings** is on; module 10), brings every started course up to date with the bundled
-    /// syllabus and says whether onboarding is done (a course is active and started).
+    /// syllabus and says whether onboarding is done (a course is active and started) and whether
+    /// the first screen is **Sign in with publik** (module 21: the learner has not answered it; the
+    /// desktop app also clears it for an install that is signed in). Nothing here reaches the
+    /// network.
     pub fn app_start(&mut self) -> Result<Launch, AppError> {
         // Removing every take at launch means a crash leaves none behind.
         self.remove_takes_unless_kept();
@@ -342,7 +345,19 @@ impl Parley {
             onboarded,
             active_course: self.settings.active_course.clone(),
             notice: self.settings_notice.then(|| SETTINGS_NOTICE.to_string()),
+            sign_in: !self.settings.publik.sign_in_offered,
         })
+    }
+
+    /// The learner answered the first-launch screen (**Use Parley without signing in**, or signed
+    /// in): `publik.sign_in_offered` becomes true and is saved, so the screen does not return.
+    /// Sends nothing (module 21; invariant I3).
+    pub fn publik_sign_in_offered(&mut self) -> Result<(), AppError> {
+        if self.settings.publik.sign_in_offered {
+            return Ok(());
+        }
+        self.settings_set(&json!({ "publik": { "sign_in_offered": true } }))?;
+        Ok(())
     }
 
     /// The version and the data directory.
@@ -578,10 +593,14 @@ impl Parley {
         self.placements.clear();
         open_store(&mut self.store)?;
         // The backup's settings apply now; a settings file that cannot be written is reported,
-        // with the progress already restored.
-        self.settings = backup.settings.clone();
+        // with the progress already restored. A first-launch screen already answered on this
+        // computer stays answered (module 21): a backup made before it, or before it was answered,
+        // does not bring it back.
+        let mut restored = backup.settings.clone();
+        restored.publik.sign_in_offered |= self.settings.publik.sign_in_offered;
+        self.settings = restored.clone();
         self.settings_notice = false;
-        self.save_settings(backup.settings.clone())?;
+        self.save_settings(restored)?;
         Ok(ImportReport {
             courses: backup.courses.len(),
             items: report.items,
@@ -766,7 +785,8 @@ mod tests {
             Launch {
                 onboarded: false,
                 active_course: None,
-                notice: None
+                notice: None,
+                sign_in: true
             }
         );
         assert_eq!(app.settings_get(), Settings::default());
@@ -1211,6 +1231,46 @@ mod tests {
         app.backup_import(&backup).unwrap();
         assert_eq!(app.settings_get().daily_goal_xp, 30);
         assert_eq!(app.path_get("es").unwrap().today_xp, 0);
+    }
+
+    #[test]
+    fn the_sign_in_screen_shows_until_answered_and_comes_back_after_delete_everything() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut app = parley(dir.path());
+        assert!(app.app_start().unwrap().sign_in);
+        app.publik_sign_in_offered().unwrap();
+        assert!(!app.app_start().unwrap().sign_in);
+        assert!(app.settings_get().publik.sign_in_offered);
+        assert!(app.settings_get().publik.count_use);
+        // Remembered across launches.
+        drop(app);
+        let mut app = parley(dir.path());
+        assert!(!app.app_start().unwrap().sign_in);
+        app.data_delete_all("delete").unwrap();
+        assert!(app.app_start().unwrap().sign_in);
+    }
+
+    #[test]
+    fn a_restore_keeps_an_answered_sign_in_screen_answered() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut app = parley(dir.path());
+        app.course_start("es").unwrap();
+        app.settings_set(&json!({"publik": {"count_use": false}}))
+            .unwrap();
+        let backup = dir.path().join("backup.json");
+        app.backup_export(&backup).unwrap();
+        app.publik_sign_in_offered().unwrap();
+        app.backup_import(&backup).unwrap();
+        let settings = app.settings_get();
+        assert!(
+            settings.publik.sign_in_offered,
+            "answered here, so it stays answered"
+        );
+        assert!(
+            !settings.publik.count_use,
+            "the backup's switch is restored"
+        );
+        assert!(!app.app_start().unwrap().sign_in);
     }
 
     #[test]

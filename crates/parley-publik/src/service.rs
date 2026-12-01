@@ -1,31 +1,50 @@
 //! Everything the `ai_*` commands do (docs/modules/06-publik-and-providers.md, Interfaces): provider
 //! choice, consent and provisioning, the own key in the keychain, the local model probe, the
-//! connection check, disconnecting and reconnecting publik API, and the status.
+//! connection check, disconnecting and reconnecting publik API, and the status; and what the
+//! `publik_sign_in_*` commands do (docs/modules/21-publik-sign-in.md): Sign in with publik and
+//! usage counting for a signed-in install.
 //!
-//! Only the chosen provider is ever contacted (invariant I9; docs/PUBLIK-INTEGRATION.md §3):
+//! Only the chosen provider gets AI requests (invariant I9; docs/PUBLIK-INTEGRATION.md §3):
 //! `own_key` passes the keychain's key to the resolver; `publik` and `unset` resolve without it, so
-//! a stored own key is never used while another provider is chosen; `local` calls no resolver and
-//! reads no credential. Settings stay in `parley-core`: a method that changes the provider takes
-//! the AI settings by `&mut`, and the command saves them.
+//! a stored own key is never used while another provider is chosen; `local` calls no resolver.
+//! Apart from AI requests, publik is contacted only after the learner presses **Sign in with
+//! publik**, and for usage counting while the install is signed in and counting is on. Whether the
+//! install is signed in is read from the credential file on this computer, whatever the provider.
+//! Settings stay in `parley-core`: a method that changes the provider takes the AI settings by
+//! `&mut`, and the command saves them.
+//!
+//! Signing in chooses no provider (invariant I12): a credential that signing in had to create
+//! carries `"ai_consent": false` until the learner accepts the consent dialog, and while it does
+//! and `ai.provider` is `unset`, consent is still needed and no client is handed out.
 
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use parley_core::ai::{AiClient, AiError, AiStatus, ConnectionCheck, LocalModel, check_connection};
+use parley_core::ai::{
+    AiClient, AiError, AiStatus, ConnectionCheck, LocalModel, NO_TOKEN_MESSAGE, check_connection,
+};
+use parley_core::api::{SIGN_IN_NO_TOKEN, SignInStep, sign_in_answered};
 use parley_core::env::{HttpRequest, Rng};
 use parley_core::error::{AppError, ErrorCode};
 use parley_core::settings::AiSettings;
-use serde_json::Value;
+use serde_json::{Value, json};
 
-use crate::errors::{body_json, is_revoked, setup_error};
+use crate::errors::{body_json, is_revoked, redact, setup_error};
 use crate::http::{self, is_loopback};
 use crate::keychain::Keychain;
 use crate::providers::{ProviderClient, trim_base};
 use crate::publik::{
-    Provider, PublikEnv, device_label, provision_reply_in, resolve_provider_in, write_credential_in,
+    Provider, PublikEnv, SETUP_UNREACHABLE, SetupError, device_label, has_app_token_in, origin_in,
+    provision_answer_in, read_credential_in, read_wallet_in, resolve_provider_in, signed_in_in,
+    start_telemetry_in, write_credential_in,
 };
 use crate::status::{CredentialView, StatusHandle};
+
+/// The credential field a credential made by signing in carries until the learner accepts the
+/// consent dialog.
+const AI_CONSENT: &str = "ai_consent";
 
 /// How long a wallet refresh, a revoke or a probe may take.
 const QUICK_TIMEOUT: Duration = Duration::from_secs(15);
@@ -80,6 +99,15 @@ pub struct AiService {
     probed: Vec<LocalModel>,
     /// Whether the keychain held an own key when it was last read; false until it is read.
     own_key_stored: bool,
+    /// Usage counting was started (once per service, and the app has one service).
+    counting: AtomicBool,
+    /// The counting thread runs while this lives.
+    alive: Arc<()>,
+}
+
+/// No consent was given for this credential's AI use: signing in made it (module 21).
+fn sign_in_only(credential: &Value) -> bool {
+    credential[AI_CONSENT] == json!(false)
 }
 
 fn invalid(message: &str) -> AppError {
@@ -120,6 +148,8 @@ impl AiService {
             status,
             probed: Vec::new(),
             own_key_stored: false,
+            counting: AtomicBool::new(false),
+            alive: Arc::new(()),
         }
     }
 
@@ -166,9 +196,11 @@ impl AiService {
     }
 
     /// Brings the status up to date with the settings and, for `publik` and `unset`, the resolver
-    /// (which reads the credential file; `local` and `own_key` read none). The keychain is read
-    /// with `own_key` chosen or when `read_keychain` is set; otherwise `own_key_stored` is the last
-    /// value read.
+    /// (which reads the credential file; `local` and `own_key` use no publik key). Whether the
+    /// install is signed in is read from the credential file whatever the provider (module 21).
+    /// The keychain is read with `own_key` chosen or when `read_keychain` is set; otherwise
+    /// `own_key_stored` is the last value read. With `unset` and a credential that signing in
+    /// made, consent is still needed (module 21; invariant I12).
     fn refresh_context(
         &mut self,
         ai: &AiSettings,
@@ -184,14 +216,17 @@ impl AiService {
             "publik" | "unset" => Some(self.publik_resolved()),
             _ => None,
         };
+        let signed_in = signed_in_in(&self.publik);
+        let unset = ai.provider == "unset";
         let provider = ai.provider.clone();
         self.status.update(|s| {
             s.provider = provider;
             s.own_key_stored = own_key_stored;
             s.local_model = local_model;
+            s.signed_in = signed_in;
             match &resolved {
                 Some(Some((_, _, credential))) => {
-                    s.needs_consent = false;
+                    s.needs_consent = unset && credential.as_ref().is_some_and(sign_in_only);
                     s.credential = credential.as_ref().map(CredentialView::of);
                 }
                 Some(None) => {
@@ -204,7 +239,26 @@ impl AiService {
         resolved.flatten().map(|(base, key, _)| (base, key))
     }
 
-    /// One `GET /wallet`; a failure leaves the status as it was.
+    /// Writes `claim_state: claimed` into the credential file (publik said so) and the status.
+    fn mark_signed_in(&mut self) {
+        let Some(mut credential) = read_credential_in(&self.publik) else {
+            return;
+        };
+        if credential["claim_state"] != "claimed" {
+            credential["claim_state"] = json!("claimed");
+            let _ = write_credential_in(&self.publik, &credential);
+        }
+        self.status.update(|s| {
+            if s.credential.is_some() {
+                s.credential = Some(CredentialView::of(&credential));
+            }
+            s.claim_state = Some("claimed".into());
+            s.signed_in = true;
+        });
+    }
+
+    /// One `GET /wallet`; a failure leaves the status as it was. A wallet that says `claimed`
+    /// marks the credential signed in (the learner may have signed in through the claim link).
     fn refresh_wallet(&mut self, base_url: &str, key: &str) {
         let request = HttpRequest {
             method: "GET".into(),
@@ -224,6 +278,14 @@ impl AiService {
                 s.connected = false;
             }
         });
+        let wallet = if body["wallet"].is_object() {
+            &body["wallet"]
+        } else {
+            &body
+        };
+        if response.status == 200 && wallet["claim_state"] == "claimed" {
+            self.mark_signed_in();
+        }
     }
 
     /// Start-up: one GET /wallet when ai.provider = publik and a key resolves; nothing otherwise.
@@ -257,19 +319,33 @@ impl AiService {
         }
     }
 
-    /// Provisions this install (the learner said yes, or asked to reconnect).
-    fn provision(&mut self, ai: &AiSettings) -> Result<(), AppError> {
+    /// Provisions this install and keeps the new credential in the status; the credential.
+    fn provision_answer(&mut self, ai: &AiSettings) -> Result<Value, SetupError> {
         let device = ai.share_device_name.then(device_label);
-        let (credential, reply) = provision_reply_in(&self.publik, &self.app_version, device)
-            .map_err(|message| AppError::from(setup_error(message)))?;
+        let (credential, reply) = provision_answer_in(&self.publik, &self.app_version, device)?;
         self.status.update(|s| s.provisioned(&credential, &reply));
-        Ok(())
+        Ok(credential)
     }
 
-    /// ai_consent_accept: provisions (no request when a key already resolves); sets ai.provider = publik.
+    /// Provisions this install (the learner said yes, or asked to reconnect).
+    fn provision(&mut self, ai: &AiSettings) -> Result<(), AppError> {
+        self.provision_answer(ai)
+            .map(|_| ())
+            .map_err(|e| AppError::from(setup_error(e.message)))
+    }
+
+    /// ai_consent_accept: provisions (no request when a key already resolves); sets ai.provider =
+    /// publik. A credential that signing in made is now consented to, and is used as it is.
     pub fn consent_accept(&mut self, ai: &mut AiSettings) -> Result<AiStatus, AppError> {
-        if self.publik_resolved().is_none() {
-            self.provision(ai)?;
+        match self.publik_resolved() {
+            None => self.provision(ai)?,
+            Some((_, _, Some(mut credential))) if sign_in_only(&credential) => {
+                if let Some(map) = credential.as_object_mut() {
+                    map.remove(AI_CONSENT);
+                }
+                let _ = write_credential_in(&self.publik, &credential);
+            }
+            Some(_) => {}
         }
         self.choose(ai, "publik");
         Ok(self.status(ai, false))
@@ -484,6 +560,116 @@ impl AiService {
             .ok_or_else(|| AppError::new(ErrorCode::NotFound, "This link is not available yet."))
     }
 
+    /// The install is signed in with publik: the credential file's `claim_state` is `claimed`,
+    /// read locally (module 21).
+    pub fn signed_in(&self) -> bool {
+        signed_in_in(&self.publik)
+    }
+
+    /// The step of a provisioning failure: no answer is `unreachable`; an answer shows publik's
+    /// `error.message`, or "publik answered {code}. Try again later." without one.
+    fn setup_step(error: SetupError) -> SignInStep {
+        match error.answered {
+            Some((code, message)) => SignInStep::failed(Some(
+                message
+                    .filter(|m| !m.trim().is_empty())
+                    .unwrap_or_else(|| sign_in_answered(code)),
+            )),
+            None if error.message == NO_TOKEN_MESSAGE => {
+                SignInStep::failed(Some(SIGN_IN_NO_TOKEN.into()))
+            }
+            None if error.message == SETUP_UNREACHABLE => SignInStep::unreachable(),
+            None => SignInStep::failed(Some(error.message)),
+        }
+    }
+
+    /// One `GET /wallet` with the install key: `signed_in` (and the credential marked so),
+    /// `waiting` with the wallet, `unreachable`, or `failed` with publik's message.
+    fn wallet_step(&mut self, key: &str) -> (SignInStep, Option<Value>) {
+        match read_wallet_in(&self.publik, key) {
+            Err(_) => (SignInStep::unreachable(), None),
+            Ok((code, None, message)) => {
+                let message = message
+                    .filter(|m| !m.trim().is_empty())
+                    .map(|m| redact(&m, Some(key)))
+                    .unwrap_or_else(|| sign_in_answered(code));
+                (SignInStep::failed(Some(message)), None)
+            }
+            Ok((_, Some(wallet), _)) => {
+                self.status.update(|s| s.apply_wallet(&wallet));
+                if wallet["claim_state"] == "claimed" {
+                    self.mark_signed_in();
+                    (SignInStep::signed_in(), Some(wallet))
+                } else {
+                    (SignInStep::waiting(), Some(wallet))
+                }
+            }
+        }
+    }
+
+    /// **Sign in with publik** (module 21, scope 3): provisions this install when the credential
+    /// file has no key (the press is the learner's acceptance of `DISCLOSURE`), then reads
+    /// `GET /wallet` once. The URL to open in the browser comes with `waiting`: the wallet's
+    /// `claim_url`, else the credential's, else publik's wallet page. Never changes `ai.provider`.
+    /// One attempt per call, nothing retried (invariant I4).
+    pub fn sign_in_start(&mut self, ai: &AiSettings) -> (SignInStep, Option<String>) {
+        let credential = match read_credential_in(&self.publik) {
+            Some(credential) => credential,
+            None => {
+                if !has_app_token_in(&self.publik) {
+                    return (SignInStep::failed(Some(SIGN_IN_NO_TOKEN.into())), None);
+                }
+                match self.provision_answer(ai) {
+                    Ok(mut credential) => {
+                        // No AI consent was given: the consent dialog still comes first (I12).
+                        credential[AI_CONSENT] = json!(false);
+                        let _ = write_credential_in(&self.publik, &credential);
+                        credential
+                    }
+                    Err(error) => return (Self::setup_step(error), None),
+                }
+            }
+        };
+        let key = credential["key"].as_str().unwrap_or_default().to_string();
+        let (step, wallet) = self.wallet_step(&key);
+        if step.state != "waiting" {
+            return (step, None);
+        }
+        let text = |v: &Value| {
+            v.as_str()
+                .map(str::trim)
+                .filter(|u| !u.is_empty())
+                .map(str::to_string)
+        };
+        let url = wallet
+            .as_ref()
+            .and_then(|w| text(&w["claim_url"]))
+            .or_else(|| text(&credential["claim_url"]))
+            .unwrap_or_else(|| format!("{}/wallet", origin_in(&self.publik)));
+        (step, Some(url))
+    }
+
+    /// One sign-in check: one `GET /wallet` (module 21, scope 3). Without a key there is nothing
+    /// to check, and the step is `failed` with no message.
+    pub fn sign_in_check(&mut self) -> SignInStep {
+        let Some(credential) = read_credential_in(&self.publik) else {
+            return SignInStep::failed(None);
+        };
+        let key = credential["key"].as_str().unwrap_or_default().to_string();
+        self.wallet_step(&key).0
+    }
+
+    /// Starts usage counting (module 21, scope 7): `app_opened` now, then `active_session` every
+    /// 30 minutes, on a background thread, each event only while the install is signed in,
+    /// `count_use()` is true and no publik opt-out is set. Once per service: a second call does
+    /// nothing. The thread ends when the service is dropped.
+    pub fn start_usage_counting(&self, count_use: Arc<dyn Fn() -> bool + Send + Sync>) {
+        if self.counting.swap(true, Ordering::SeqCst) {
+            return;
+        }
+        start_telemetry_in(self.publik.clone(), count_use, Arc::downgrade(&self.alive));
+    }
+
     /// The client of the chosen provider; modules 07 to 12 make their calls through it.
     pub fn client(&mut self, ai: &AiSettings) -> Result<Arc<dyn AiClient>, AiError> {
         match ai.provider.as_str() {
@@ -533,6 +719,10 @@ impl AiService {
                 let (base, key) = self
                     .refresh_context(ai, false)
                     .ok_or(AiError::NeedsConsent)?;
+                // `unset` with a credential that signing in made: no consent yet (I12).
+                if self.status.read(|s| s.needs_consent) {
+                    return Err(AiError::NeedsConsent);
+                }
                 if !self.status.read(|s| s.connected) {
                     return Err(AiError::Disconnected);
                 }
@@ -570,6 +760,7 @@ mod tests {
                 base_url,
                 app_token: Some("pat_parley_test".into()),
                 credential_path: dir.path().join("publik").join("parley.json"),
+                ..PublikEnv::default()
             },
             keychain: Box::new(keychain.clone()),
             rng: Box::new(SplitMix64::new(5)),
@@ -591,6 +782,218 @@ mod tests {
 
     fn base_of(server: &Server) -> String {
         server.url("/api/v1")
+    }
+
+    const ANONYMOUS_WALLET: &str = r#"{"balance_micros":0,"claim_state":"anonymous","claim_url":"https://example.invalid/wallet-claim"}"#;
+    const CLAIMED_WALLET: &str = r#"{"balance_micros":50000,"claim_state":"claimed"}"#;
+
+    fn credential_on_disk(f: &Fixture) -> Value {
+        let path = f.dir.path().join("publik").join("parley.json");
+        serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn signing_in_provisions_reads_the_wallet_once_and_chooses_no_provider() {
+        let server = serve(vec![created(), Reply::json(200, ANONYMOUS_WALLET)]);
+        let mut f = fixture(None, Some(base_of(&server)));
+        let ai = AiSettings::default();
+        assert!(f.service.status(&ai, false).needs_consent);
+        let (step, url) = f.service.sign_in_start(&ai);
+        assert_eq!(step, SignInStep::waiting());
+        assert_eq!(url.as_deref(), Some("https://example.invalid/wallet-claim"));
+        let seen = server.requests();
+        assert_eq!(seen.len(), 2);
+        assert_eq!(
+            (seen[0].method.as_str(), seen[0].path.as_str()),
+            ("POST", "/api/v1/installs")
+        );
+        let body: Value = serde_json::from_slice(&seen[0].body).unwrap();
+        assert!(body.get("device_name").is_none());
+        assert_eq!(
+            (seen[1].method.as_str(), seen[1].path.as_str()),
+            ("GET", "/api/v1/wallet")
+        );
+        assert_eq!(seen[1].header("authorization"), Some("Bearer pk_live_a"));
+        let credential = credential_on_disk(&f);
+        assert_eq!(credential["key"], "pk_live_a");
+        assert_eq!(credential[AI_CONSENT], json!(false));
+        // Signing in chose nothing: consent is still needed, and no client is handed out.
+        let status = f.service.status(&ai, false);
+        assert_eq!(status.provider, "unset");
+        assert!(status.needs_consent && !status.signed_in);
+        assert_eq!(f.service.client(&ai).err(), Some(AiError::NeedsConsent));
+        assert!(
+            !serde_json::to_string(&status)
+                .unwrap()
+                .contains("pk_live_a")
+        );
+        // Accepting the consent dialog then uses the credential as it is: no second POST /installs.
+        let mut ai = ai;
+        let accepted = f.service.consent_accept(&mut ai).unwrap();
+        assert_eq!(ai.provider, "publik");
+        assert!(!accepted.needs_consent);
+        assert_eq!(server.requests().len(), 2);
+        assert!(credential_on_disk(&f).get(AI_CONSENT).is_none());
+    }
+
+    #[test]
+    fn a_wallet_without_a_claim_url_sends_the_credential_s() {
+        let server = serve(vec![
+            created(),
+            Reply::json(200, r#"{"claim_state":"anonymous"}"#),
+            Reply::json(200, r#"{"claim_state":"anonymous"}"#),
+        ]);
+        let mut f = fixture(None, Some(base_of(&server)));
+        let (step, url) = f.service.sign_in_start(&AiSettings::default());
+        assert_eq!(step, SignInStep::waiting());
+        assert_eq!(url.as_deref(), Some("https://example.invalid/claim"));
+        // A credential with no claim_url either: publik's wallet page.
+        let mut credential = credential_on_disk(&f);
+        credential["claim_url"] = Value::Null;
+        write_credential_in(&f.service.publik, &credential).unwrap();
+        let (_, url) = f.service.sign_in_start(&AiSettings::default());
+        assert_eq!(url, Some(format!("{}/wallet", server.url(""))));
+        assert_eq!(server.requests().len(), 3, "no second POST /installs");
+    }
+
+    #[test]
+    fn a_claimed_wallet_signs_in_without_provisioning_and_keeps_the_provider() {
+        let server = serve(vec![
+            Reply::json(200, ANONYMOUS_WALLET),
+            Reply::json(200, CLAIMED_WALLET),
+        ]);
+        let mut f = fixture(None, Some(base_of(&server)));
+        write_credential_in(
+            &f.service.publik,
+            &json!({"key": "pk_live_b", "install_id": "i-1", "claim_state": "anonymous"}),
+        )
+        .unwrap();
+        for provider in ["own_key", "local"] {
+            let ai = AiSettings {
+                provider: provider.into(),
+                ..AiSettings::default()
+            };
+            assert!(!f.service.status(&ai, false).needs_consent);
+        }
+        assert!(!f.service.signed_in());
+        assert_eq!(f.service.sign_in_check(), SignInStep::waiting());
+        assert_eq!(f.service.sign_in_check(), SignInStep::signed_in());
+        assert!(f.service.signed_in());
+        assert_eq!(credential_on_disk(&f)["claim_state"], "claimed");
+        let local = AiSettings {
+            provider: "local".into(),
+            ..AiSettings::default()
+        };
+        let status = f.service.status(&local, false);
+        assert!(status.signed_in && !status.needs_consent);
+        assert_eq!(status.provider, "local");
+        let seen = server.requests();
+        assert_eq!(seen.len(), 2);
+        assert!(seen.iter().all(|r| r.path == "/api/v1/wallet"));
+        assert_eq!(seen[0].header("authorization"), Some("Bearer pk_live_b"));
+    }
+
+    #[test]
+    fn sign_in_failures_say_what_happened_and_try_once() {
+        let down = closed_url("/api/v1");
+        let mut f = fixture(None, Some(down.clone()));
+        let (step, url) = f.service.sign_in_start(&AiSettings::default());
+        assert_eq!(step, SignInStep::unreachable());
+        assert_eq!(
+            step.message.as_deref(),
+            Some("publik is not reachable. Check your connection.")
+        );
+        assert_eq!(url, None);
+        assert_eq!(f.service.sign_in_check(), SignInStep::failed(None));
+
+        let server = serve(vec![
+            Reply::json(500, r#"{"error":{"message":"Setup is paused."}}"#),
+            Reply::json(500, "{}"),
+            created(),
+            Reply::json(500, r#"{"error":{"message":"Wallet is down."}}"#),
+            Reply::json(503, ""),
+        ]);
+        let mut f = fixture(None, Some(base_of(&server)));
+        let ai = AiSettings::default();
+        let failed = |m: &str| (SignInStep::failed(Some(m.into())), None);
+        assert_eq!(f.service.sign_in_start(&ai), failed("Setup is paused."));
+        assert_eq!(
+            f.service.sign_in_start(&ai),
+            failed("publik answered 500. Try again later.")
+        );
+        assert_eq!(f.service.sign_in_start(&ai), failed("Wallet is down."));
+        assert_eq!(
+            f.service.sign_in_check(),
+            SignInStep::failed(Some("publik answered 503. Try again later.".into()))
+        );
+        assert_eq!(server.requests().len(), 5, "one attempt per call");
+
+        let mut no_token = fixture(None, Some(base_of(&server)));
+        no_token.service.publik.app_token = Some("none".into());
+        assert_eq!(
+            no_token.service.sign_in_start(&ai),
+            failed("This build has no publik API app token.")
+        );
+        assert_eq!(server.requests().len(), 5, "no request without a token");
+    }
+
+    #[test]
+    fn a_wallet_refresh_that_says_claimed_marks_the_install_signed_in() {
+        let server = serve(vec![Reply::json(200, CLAIMED_WALLET)]);
+        let mut f = fixture(None, Some(base_of(&server)));
+        write_credential_in(
+            &f.service.publik,
+            &json!({"key": "pk_live_a", "base_url": base_of(&server), "claim_state": "anonymous"}),
+        )
+        .unwrap();
+        let ai = AiSettings {
+            provider: "publik".into(),
+            ..AiSettings::default()
+        };
+        assert!(!f.service.status(&ai, false).signed_in);
+        assert!(f.service.on_start(&ai).signed_in);
+        assert_eq!(credential_on_disk(&f)["claim_state"], "claimed");
+    }
+
+    #[test]
+    fn usage_counting_starts_once_and_sends_app_opened_with_the_install_key() {
+        let server = serve(vec![Reply::json(202, "{}"), Reply::json(202, "{}")]);
+        let mut f = fixture(None, Some(base_of(&server)));
+        f.service.publik.publik_dir = f.dir.path().join("publik-shared");
+        write_credential_in(
+            &f.service.publik,
+            &json!({"key": "pk_live_a", "claim_state": "claimed"}),
+        )
+        .unwrap();
+        let on: Arc<dyn Fn() -> bool + Send + Sync> = Arc::new(|| true);
+        f.service.start_usage_counting(on.clone());
+        f.service.start_usage_counting(on);
+        let started = std::time::Instant::now();
+        while server.requests().is_empty() && started.elapsed() < Duration::from_secs(10) {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        std::thread::sleep(Duration::from_millis(300));
+        let seen = server.requests();
+        assert_eq!(
+            seen.len(),
+            1,
+            "one app_opened; the 30-minute event is far off"
+        );
+        assert_eq!(
+            (seen[0].method.as_str(), seen[0].path.as_str()),
+            ("POST", "/api/v1/telemetry")
+        );
+        assert_eq!(seen[0].header("authorization"), Some("Bearer pk_live_a"));
+        let body: Value = serde_json::from_slice(&seen[0].body).unwrap();
+        assert_eq!(body["event"], "app_opened");
+        assert_eq!(body["app"], "parley");
+        assert!(
+            f.dir
+                .path()
+                .join("publik-shared")
+                .join("telemetry.json")
+                .is_file()
+        );
     }
 
     #[test]
@@ -878,6 +1281,7 @@ mod tests {
                 base_url: Some(closed_url("/api/v1")),
                 app_token: None,
                 credential_path: dir.path().join("cred.json"),
+                ..PublikEnv::default()
             },
             keychain: Box::new(keychain.clone()),
             rng: Box::new(SplitMix64::new(2)),
@@ -1004,6 +1408,7 @@ mod tests {
                 base_url: Some(closed_url("/api/v1")),
                 app_token: Some("none".into()),
                 credential_path: dir.path().join("cred.json"),
+                ..PublikEnv::default()
             },
             keychain: Box::new(MemoryKeychain::default()),
             rng: Box::new(SplitMix64::new(1)),

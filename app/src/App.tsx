@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { appStart, asAppError, errorMessage } from './api/commands'
 import {
   back,
@@ -19,6 +19,7 @@ import Onboarding from './screens/Onboarding/Onboarding'
 import Path from './screens/Path/Path'
 import Review from './screens/Review/Review'
 import Settings from './screens/Settings/Settings'
+import SignIn from './screens/SignIn/SignIn'
 import Stats from './screens/Stats/Stats'
 import Story from './screens/Story/Story'
 import { t } from './strings'
@@ -36,8 +37,12 @@ export default function App() {
       (launch) => {
         if (cancelled) return
         setNotice(launch?.notice ?? null)
-        if (launch?.onboarded && launch.active_course) {
-          setNavigation(open(outside({ name: 'loading' }), { name: 'path', lang: launch.active_course }))
+        const lang = launch?.onboarded && launch.active_course ? launch.active_course : null
+        if (launch?.sign_in) {
+          // Sign in with publik comes first (module 21); a launch without the field skips it.
+          setNavigation(outside({ name: 'sign_in', lang }))
+        } else if (lang) {
+          setNavigation(open(outside({ name: 'loading' }), { name: 'path', lang }))
         } else {
           setNavigation(outside({ name: 'onboarding' }))
         }
@@ -62,8 +67,10 @@ export default function App() {
   // forward buttons and Alt+Left and Alt+Right walk the history. The web view's own history
   // navigation, which those buttons and keys would start, is always cancelled, so the page is
   // never left or reloaded. A lesson takes Esc itself (it asks to quit), a dialog takes Esc first
-  // (it closes), and nothing leaves a screen while a dialog is open.
-  useEffect(() => {
+  // (it closes), and nothing leaves a screen while a dialog is open. The listeners follow the
+  // screen as it is drawn (a layout effect), so a key pressed as soon as a screen shows is read
+  // against that screen, never the one before it.
+  useLayoutEffect(() => {
     function step(direction: 'back' | 'forward') {
       if (dialogOpen()) return
       setNavigation((current) => (direction === 'back' ? back(current) : forward(current)))
@@ -134,6 +141,19 @@ export default function App() {
     case 'data_error':
       body = <DataError details={screen.details} onRestart={restart} />
       break
+    case 'sign_in': {
+      const lang = screen.lang
+      body = (
+        <SignIn
+          onDone={() =>
+            setNavigation(
+              lang ? open(outside({ name: 'loading' }), { name: 'path', lang }) : outside({ name: 'onboarding' }),
+            )
+          }
+        />
+      )
+      break
+    }
     case 'onboarding':
       body = <Onboarding onDone={(lang) => setNavigation((current) => open(current, { name: 'path', lang }))} />
       break

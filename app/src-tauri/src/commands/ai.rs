@@ -1,14 +1,18 @@
 //! The AI commands (docs/modules/06-publik-and-providers.md, Commands and events): provider choice,
-//! consent, the own key, the local model, the connection check, publik API's links, and the status.
+//! consent, the own key, the local model, the connection check, publik API's links, and the status;
+//! and Sign in with publik (docs/modules/21-publik-sign-in.md): `publik_sign_in_start` and
+//! `publik_sign_in_check`, with usage counting for a signed-in install.
 //!
 //! Each command marshals into `parley_publik::service::AiService` and nothing more. The work runs
 //! on a blocking thread, never on the window's main thread or the async runtime, because most of it
 //! reaches the network. Every command that changes the status emits it as `ai://status`. Nothing
-//! returned or emitted holds a key: the interface receives `AiStatus`, which has no key field
-//! (invariant I1).
+//! returned or emitted holds a key: the interface receives `AiStatus` and `SignInStep`, which have
+//! no key field (invariant I1).
+
+use std::sync::Arc;
 
 use parley_core::ai::{AiStatus, ConnectionCheck, LocalModel};
-use parley_core::api::AI_STATUS_EVENT;
+use parley_core::api::{AI_STATUS_EVENT, SignInStep};
 use parley_core::error::{AppError, ErrorCode};
 use parley_core::settings::AiSettings;
 use parley_publik::service::{AiService, OwnKeyInput};
@@ -90,6 +94,10 @@ pub fn start(app: AppHandle) {
             let ai = state.with(|p| p.settings_get().ai);
             service.on_start(&ai)
         });
+        // The wallet read may have found the install signed in (module 21).
+        if status.signed_in {
+            start_usage_counting(&app);
+        }
         let _ = app.emit(AI_STATUS_EVENT, &status);
     });
 }
@@ -101,15 +109,23 @@ pub fn forget(state: &AppState) {
 }
 
 /// The status; with `refresh` (Settings > AI opening), one wallet refresh while publik API is the
-/// chosen provider. The status is also emitted, so every view showing it stays current.
+/// chosen provider. The status is also emitted, so every view showing it stays current. An install
+/// found signed in (the learner may have signed in through the first-run card's link) starts usage
+/// counting, once per run (module 21).
 #[tauri::command(rename_all = "snake_case")]
 pub async fn ai_status(app: AppHandle, refresh: bool) -> Result<AiStatus, AppError> {
-    with_ai(
-        app,
-        true,
-        move |service, ai| Ok(service.status(ai, refresh)),
-    )
-    .await
+    let status = with_ai(app.clone(), true, move |service, ai| {
+        Ok(service.status(ai, refresh))
+    })
+    .await?;
+    if status.signed_in {
+        run_blocking(app, |app| {
+            start_usage_counting(app);
+            Ok(())
+        })
+        .await?;
+    }
+    Ok(status)
 }
 
 #[tauri::command(rename_all = "snake_case")]
@@ -194,6 +210,11 @@ pub async fn ai_open_link(app: AppHandle, kind: String) -> Result<(), AppError> 
         service.link_url(&kind)
     })
     .await?;
+    open_in_browser(&url)
+}
+
+/// Opens a URL the core holds (never one from the interface) in the browser, from Rust.
+fn open_in_browser(url: &str) -> Result<(), AppError> {
     let lower = url.to_ascii_lowercase();
     if !(lower.starts_with("https://") || lower.starts_with("http://")) {
         return Err(AppError::new(
@@ -201,7 +222,76 @@ pub async fn ai_open_link(app: AppHandle, kind: String) -> Result<(), AppError> 
             "This link is not available yet.",
         ));
     }
-    tauri_plugin_opener::open_url(&url, None::<&str>).map_err(|_| link_not_opened())
+    tauri_plugin_opener::open_url(url, None::<&str>).map_err(|_| link_not_opened())
+}
+
+/// Starts usage counting for a signed-in install (module 21), once per run: the switch **Count
+/// my use for publik** is read from the settings before each event. The AI service is locked only
+/// while the thread starts; the counting thread takes the settings lock briefly, on its own.
+pub fn start_usage_counting(app: &AppHandle) {
+    let handle = app.clone();
+    let count_use: Arc<dyn Fn() -> bool + Send + Sync> = Arc::new(move || {
+        handle
+            .try_state::<AppState>()
+            .is_some_and(|state| state.with(|p| p.settings_get().publik.count_use))
+    });
+    app.state::<AppState>()
+        .with_ai(|service| service.start_usage_counting(count_use));
+}
+
+/// What signing in changes once publik says the install is claimed (module 21): the first-launch
+/// screen is answered and does not return, and the status to emit. No AI provider is chosen and
+/// nothing is sent. Called with no lock held.
+pub fn answer_signed_in(state: &AppState) -> Result<AiStatus, AppError> {
+    state.with(|p| p.publik_sign_in_offered())?;
+    let ai = state.with(|p| p.settings_get().ai);
+    Ok(state.with_ai(|service| service.status(&ai, false)))
+}
+
+/// What signing in does once publik says the install is claimed: the first-launch screen is
+/// answered, usage counting starts, and the status is emitted. Called with no lock held.
+fn after_signed_in(app: &AppHandle) -> Result<(), AppError> {
+    let status = answer_signed_in(&app.state::<AppState>())?;
+    start_usage_counting(app);
+    let _ = app.emit(AI_STATUS_EVENT, &status);
+    Ok(())
+}
+
+/// **Sign in with publik** (module 21): provisions this install when it has no key, reads the
+/// wallet once, and while the learner signs in opens publik's sign-in page in the browser from
+/// Rust (the web view never opens a URL). Chooses no AI provider.
+#[tauri::command(rename_all = "snake_case")]
+pub async fn publik_sign_in_start(app: AppHandle) -> Result<SignInStep, AppError> {
+    let (step, url) = with_ai(app.clone(), true, |service, ai| {
+        Ok(service.sign_in_start(ai))
+    })
+    .await?;
+    if step.is_signed_in() {
+        run_blocking(app, after_signed_in).await?;
+    } else if let Some(url) = url {
+        open_in_browser(&url)?;
+    }
+    Ok(step)
+}
+
+/// One sign-in check: one `GET /wallet`. The interface calls it every 3 seconds while it waits.
+#[tauri::command(rename_all = "snake_case")]
+pub async fn publik_sign_in_check(app: AppHandle) -> Result<SignInStep, AppError> {
+    let step = with_ai(app.clone(), false, |service, _| Ok(service.sign_in_check())).await?;
+    if step.is_signed_in() {
+        run_blocking(app, after_signed_in).await?;
+    }
+    Ok(step)
+}
+
+/// Runs `f` on a blocking thread.
+async fn run_blocking(
+    app: AppHandle,
+    f: fn(&AppHandle) -> Result<(), AppError>,
+) -> Result<(), AppError> {
+    tauri::async_runtime::spawn_blocking(move || f(&app))
+        .await
+        .map_err(|_| unfinished())?
 }
 
 #[cfg(test)]

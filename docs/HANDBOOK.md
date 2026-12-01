@@ -34,13 +34,33 @@ cargo run -p parley-app
 ```
 
 Everything below works with no network and no AI. Parley asks about AI only when you choose
-**Set up AI** (see *AI* below), never at launch or during onboarding.
+**Set up AI** (see *AI* below), never at launch or during onboarding. The first launch offers
+**Sign in with publik** once (see *First launch*), with **Use Parley without signing in** beside
+it; that screen is not the AI setup and sends nothing until you press a button.
 
 Only one copy of Parley runs at a time: starting it again, from a shortcut or another
 `cargo run`, brings the open window to the front (restored if it was minimised) instead of
 opening a second one.
 
-**First launch.** One step at a time: *Welcome to Parley* ("Learn by speaking. No hearts, no ads,
+**First launch.** The first screen is *Sign in with publik*: "Sign in with your publik account to
+use publik API for Parley's AI features whenever you want them. Parley works without an account,
+also offline.", publik's own disclosure word for word, and "While you are signed in, Parley tells
+publik when you open it and every 30 minutes while you use it, with no computer name. You can turn
+this off in Settings > AI." Nothing is sent until you press a button. **Use Parley without signing
+in** goes straight on, also with no network. **Sign in with publik** sets this computer up with
+publik if it is not yet, opens publik's sign-in page in your browser and says "Waiting for you to
+sign in in your browser." while Parley checks every 3 seconds; once you have signed in, Parley
+goes on by itself. Pressing **Sign in with publik** again opens the page again. After 10 minutes
+without a sign-in it says "No sign-in after 10 minutes. Press Sign in with publik to try again.";
+with no connection, "publik is not reachable. Check your connection." with **Retry**; a build
+without publik's app token says "This build has no publik API app token." and offers only **Use
+Parley without signing in**. Either answer is remembered, so the screen does not come back (after
+**Delete everything** it does, unless this computer is still signed in), and *Settings > AI* keeps
+**Sign in with publik** for later. Signing in
+chooses no AI provider: the AI setup still comes the first time you use an AI feature. Esc does
+nothing on this screen.
+
+Then onboarding, one step at a time: *Welcome to Parley* ("Learn by speaking. No hearts, no ads,
 nothing to buy.", **Start**); *Choose a language* (Spanish, French or German, taught from
 English); *Course pack*, which offers the language's sentence pack with its size first
 ("Download the Spanish course pack (246.8 MB)?"; **Download** shows a bar that fills as the pack
@@ -102,7 +122,7 @@ your first lesson: "Finish a lesson to see your stats."
 
 **Settings.** *Learning*: the daily goal, how accents are graded (an accent slip is almost right,
 wrong, or ignored), typing or word bank, exercises per lesson, new words per lesson and the target
-recall (80% to 95%). *AI*: the three providers (see *AI* below). *Data*: **Export a backup** writes one JSON file (`parley.backup/1`, laid out
+recall (80% to 95%). *AI*: your publik account and the three providers (see *AI* below). *Data*: **Export a backup** writes one JSON file (`parley.backup/1`, laid out
 in `docs/modules/04-app-shell-and-offline-course.md`) with your settings and progress, never a
 key, a cache or a pack; **Restore a backup** replaces all your progress on this computer with a
 backup's, after a warning; **Clear caches**; and **Delete everything**, once you type `delete`,
@@ -132,15 +152,28 @@ computer), publik's own disclosure word for word, "Everything else in Parley wor
 and three equal choices. **Continue with publik API** sets this computer up with publik API (a key
 made for this install, no key to paste) and shows the first-run card: the balance line ("$0.00 ·
 link this computer for $0.05 of free use"), what a use costs, and **Sign in with publik**, which
-opens publik's page in your browser to link this computer (once linked, **Add a plan or pack**).
+opens publik's page in your browser to link this computer, with the line on counting your use
+under it (once linked, **Add a plan or pack**). If you signed in with publik on the first screen,
+**Continue with publik API** uses that same setup and asks publik for nothing new.
 **Use my own key** and **Use a local model** open Settings > AI. **Not now** closes the dialog and
 sends nothing. If publik API cannot set this computer up, the dialog says why ("publik API is
 unreachable right now. Use your own key for now.") and the other two choices stay.
 
-*Settings > AI* always shows **publik API**, **Your own key** and **Local model**, in that order,
-with "In use" on the chosen one. publik API: the balance line, **Sign in with publik** or **Add a
-plan or pack**, **Use publik API** when another provider is chosen, and **Disconnect** (forgets
-this computer's key) or **Reconnect**. Your own key: **Base URL** (any OpenAI-compatible API,
+*Settings > AI* starts with your publik account. Not signed in: "Not signed in." and **Sign in
+with publik**, which opens the same sign-in as the first screen in a dialog (with **Not now**,
+which closes it and stops the checks, in place of **Use Parley without signing in**). Signed in:
+"Signed in with publik." and the switch **Count my use for publik**, on by default ("Tells publik
+when you open Parley and every 30 minutes while you use it. No computer name is sent."); turned
+off, nothing more is counted from the next time on. Counting also stays off when the environment
+variable `DO_NOT_TRACK` is set (to anything but empty, `0` or `false`), when `PUBLIK_TELEMETRY` is
+`0`, `false` or `off`, or when publik's shared `consent.json` says `"usage": false`. Signing in
+does not choose publik API for AI; **Disconnect** (below) signs this computer out.
+
+Then it always shows **publik API**, **Your own key** and **Local model**, in that order,
+with "In use" on the chosen one. publik API: the balance line, **Add a plan or pack** once this
+computer is linked (until then **Sign in with publik** is in the account part above), **Use
+publik API** when another provider is chosen, and **Disconnect** (forgets this computer's key) or
+**Reconnect**. Your own key: **Base URL** (any OpenAI-compatible API,
 starting with `https://` or `http://`), **Key** (kept in the operating system's keychain and never
 shown again), **Chat model**, and optional transcription and speech models and voice; **Save my
 key** chooses it, **Remove my key** deletes it from the keychain. Local model: **Server address**
@@ -152,8 +185,10 @@ with what it cost) or "Connected."; a problem shows one message and one way out:
 balance left, the message and one link (**Sign in with publik** until this computer is linked,
 then **Add a plan or pack**) "or use your own key or a local model in Settings"; a disconnected
 publik API, **Reconnect**; a busy provider or an answer that could not be used, **Try again**.
-Only the provider you chose is ever contacted, and publik API calls are never repeated by
-themselves, so nothing is paid for twice.
+AI requests go only to the provider you chose, and publik API calls are never repeated by
+themselves, so nothing is paid for twice. Apart from AI requests, Parley contacts publik only after
+you press **Sign in with publik**, and, while you are signed in and counting is on, to count your
+use (`app_opened` when Parley opens, `active_session` every 30 minutes).
 
 **Fresh lessons.** With a provider chosen and **Fresh lessons** on (Settings > AI), **Continue**
 shows "Writing a fresh lesson…" while the lesson is written for your skill and the words you

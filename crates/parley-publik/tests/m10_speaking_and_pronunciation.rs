@@ -127,6 +127,7 @@ impl Rig {
                 base_url: Some(base_url.to_string()),
                 app_token: Some(TOKEN.to_string()),
                 credential_path: path,
+                ..PublikEnv::default()
             },
             keychain: Box::new(keychain),
             rng: Box::new(SplitMix64::new(10)),

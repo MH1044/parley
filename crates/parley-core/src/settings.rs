@@ -153,6 +153,26 @@ impl Default for AiSettings {
     }
 }
 
+/// Sign in with publik (docs/modules/21-publik-sign-in.md): whether the first-launch screen was
+/// answered, and the learner's switch **Count my use for publik**.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct PublikSettings {
+    /// The learner answered the first-launch screen (signed in, or went on without signing in).
+    pub sign_in_offered: bool,
+    /// Usage counting for publik while the install is signed in; on by default.
+    pub count_use: bool,
+}
+
+impl Default for PublikSettings {
+    fn default() -> Self {
+        PublikSettings {
+            sign_in_offered: false,
+            count_use: true,
+        }
+    }
+}
+
 /// `settings.json`, field for field and in its key order. Enumerated values are kept as the
 /// strings the file holds; [`apply_patch`] and the schema allow only the listed ones.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -177,6 +197,8 @@ pub struct Settings {
     pub audio: AudioSettings,
     pub speaking: SpeakingSettings,
     pub ai: AiSettings,
+    /// Module 21; a file written before it has none and takes the defaults.
+    pub publik: PublikSettings,
     pub update_check: bool,
 }
 
@@ -195,6 +217,7 @@ impl Default for Settings {
             audio: AudioSettings::default(),
             speaking: SpeakingSettings::default(),
             ai: AiSettings::default(),
+            publik: PublikSettings::default(),
             update_check: true,
         }
     }
@@ -294,6 +317,7 @@ fn rule(path: &str) -> Option<Rule> {
         | "ai.own_key.speech_voice"
         | "ai.local.chat_model" => Rule::TextOrNull,
         "ai.local.base_url" => Rule::Text,
+        "publik.sign_in_offered" | "publik.count_use" => Rule::Bool,
         "update_check" => Rule::Bool,
         _ => return None,
     })
@@ -443,6 +467,7 @@ mod tests {
                         "own_key": { "base_url": null, "chat_model": null, "transcribe_model": null,
                                      "speech_model": null, "speech_voice": null },
                         "local": { "base_url": "http://localhost:11434/v1", "chat_model": null } },
+                "publik": { "sign_in_offered": false, "count_use": true },
                 "update_check": true
             })
         );
@@ -580,6 +605,33 @@ mod tests {
             json!({"desired_retention": 0.8, "lesson_length": 20, "new_items_per_lesson": 10});
         assert!(apply_patch(&s, &edges).is_ok());
         assert!(apply_patch(&s, &json!({"desired_retention": 0.95})).is_ok());
+    }
+
+    #[test]
+    fn the_publik_section_defaults_and_takes_a_patch() {
+        let old =
+            parse_settings(br#"{"schema": "parley.settings/1", "daily_goal_xp": 30}"#).unwrap();
+        assert_eq!(old.publik, PublikSettings::default());
+        assert!(!old.publik.sign_in_offered && old.publik.count_use);
+        let next = apply_patch(
+            &old,
+            &json!({"publik": {"sign_in_offered": true, "count_use": false}}),
+        )
+        .unwrap();
+        assert!(next.publik.sign_in_offered && !next.publik.count_use);
+        assert!(settings_validator().is_valid(&serde_json::to_value(&next).unwrap()));
+        assert_eq!(
+            parse_settings(next.to_file_text().as_bytes()).unwrap(),
+            next
+        );
+        assert_eq!(
+            message(apply_patch(&old, &json!({"publik": {"count_use": "yes"}}))),
+            "Invalid value for publik.count_use."
+        );
+        assert_eq!(
+            message(apply_patch(&old, &json!({"publik": {"signed_in": true}}))),
+            "Unknown setting publik.signed_in."
+        );
     }
 
     #[test]

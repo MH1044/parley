@@ -40,6 +40,7 @@ const answers = vi.hoisted(
       { lang: 'es', name: 'Spanish', started: true, active: true, placement_done: false, cefr_estimate: null, skills: 8 },
     ],
     pack_status: { lang: 'es', state: 'not_published', version: null, bytes: null, size: null },
+    publik_sign_in_skip: null,
     path_get: {
       lang: 'es',
       units: [
@@ -84,8 +85,42 @@ vi.mock('@tauri-apps/api/event', () => ({
 
 import App from './App'
 
+const ONBOARDED = { onboarded: true, active_course: 'es', notice: null }
+
 afterEach(() => {
   cleanup()
+  answers.app_start = ONBOARDED
+})
+
+// Module 21: Sign in with publik is the first screen while app_start says so, and leads on to
+// onboarding, or to the path for a learner who is onboarded already.
+describe('App, Sign in with publik first', () => {
+  it('opens the sign-in screen before onboarding, and onboarding after Use Parley without signing in', async () => {
+    answers.app_start = { onboarded: false, active_course: null, notice: null, sign_in: true }
+    render(<App />)
+    expect(await screen.findByRole('main', { name: 'Sign in with publik' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Welcome to Parley' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Use Parley without signing in' }))
+    expect(await screen.findByRole('heading', { name: 'Welcome to Parley' })).toBeInTheDocument()
+  })
+
+  it('opens the path after it for a learner who is onboarded', async () => {
+    answers.app_start = { ...ONBOARDED, sign_in: true }
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Use Parley without signing in' }))
+    expect(await screen.findByRole('button', { name: 'Settings' })).toBeInTheDocument()
+    expect(screen.queryByRole('main', { name: 'Sign in with publik' })).toBeNull()
+  })
+
+  it('skips it when app_start says false or says nothing', async () => {
+    for (const launch of [{ ...ONBOARDED, sign_in: false }, ONBOARDED]) {
+      answers.app_start = launch
+      render(<App />)
+      expect(await screen.findByRole('button', { name: 'Settings' })).toBeInTheDocument()
+      expect(screen.queryByRole('main', { name: 'Sign in with publik' })).toBeNull()
+      cleanup()
+    }
+  })
 })
 
 describe('App', () => {

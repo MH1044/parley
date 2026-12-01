@@ -105,6 +105,10 @@ export default function AiSetupDialog({ onClose, onChooseOther, onStatus }: Prop
                   {t('ai.link.sign_in')}
                 </button>
               )}
+            </div>
+            {/* Signing in counts use (module 21): the card says so under Sign in with publik. */}
+            {status.claim_state !== 'claimed' && <p className="note">{t('sign_in.counting')}</p>}
+            <div className="actions">
               {others}
               <button type="button" onClick={() => onClose(true)}>
                 {t('ai.setup.continue')}

@@ -482,6 +482,8 @@ fn ai_status_has_the_spec_fields_and_no_key_field() {
             "week_resets_at",
             "own_key_stored",
             "local_model",
+            // Module 21: the install is signed in with publik.
+            "signed_in",
         ])
     );
     assert_eq!(value["claim_state"], Value::Null, "an empty Option is null");

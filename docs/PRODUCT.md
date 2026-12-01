@@ -52,7 +52,9 @@ Each feature names the module that builds it. "Offline" means with networking di
 at once. Given a fresh install and no network, when I finish onboarding, then the path shows Unit 1
 and the first skill's page, then its first exercise, opens within 90 seconds of first launch. Given
 a network, the course pack download shows its size first and verifies its SHA-256; a mismatch shows
-"The download was damaged. Try again." and keeps the app usable without the pack.
+"The download was damaged. Try again." and keeps the app usable without the pack. The first screen,
+**Sign in with publik** (module 21), never stands in the way: **Use Parley without signing in**
+works with no network and no account, and the 90 seconds include it.
 
 **F2 Placement test** (02, 04, 18). As a returning learner I take a 15-question adaptive test (it
 ends sooner for a complete beginner) that shows how far along it is ("Question 4 of 15") and asks
@@ -120,8 +122,9 @@ rejects a file from another app with "This is not a Parley backup."
 it uses AI and what it costs, with **Set it up** and **Not now**; **Set it up** then explains what
 Parley sends and offers publik API, my own key, or a local model, equally. Features that need AI
 are marked as such while AI is not set up. Given publik API at $0.00, I see the balance line
-and **Sign in with publik**. Settings shows all three providers, the balance and a
-**Check connection** button. My key never reaches the interface.
+and **Sign in with publik**. Settings shows my publik account first (**Sign in with publik**, or
+"Signed in with publik." with **Count my use for publik**; module 21), then all three providers,
+the balance and a **Check connection** button. My key never reaches the interface.
 
 **F11 Fresh AI lessons and course packs** (07). Given a provider, lessons are written fresh for my
 skill and known words. Every exercise passes schema, language, vocabulary (90% of words known),
@@ -191,7 +194,15 @@ minimised, and never mentions the streak.
 
 ## 5. Screens and flows
 
-**First run.** (1) Welcome: "Learn by speaking. No hearts, no ads, nothing to buy." [Start]. (2)
+**First run.** (0) Sign in with publik (module 21; ADR-0016), shown once, before onboarding: "Sign
+in with your publik account to use publik API for Parley's AI features whenever you want them.
+Parley works without an account, also offline.", publik's disclosure, the counting line ("While you
+are signed in, Parley tells publik when you open it and every 30 minutes while you use it, with no
+computer name. You can turn this off in Settings > AI.") [Sign in with publik] [Use Parley without
+signing in]. Nothing is sent until a button is pressed; Sign in with publik opens publik's page in
+the browser and waits for the sign-in ("Waiting for you to sign in in your browser."); either
+answer is remembered, and Settings > AI keeps Sign in with publik for later. Signing in chooses no
+AI provider. (1) Welcome: "Learn by speaking. No hearts, no ads, nothing to buy." [Start]. (2)
 Choose a language: three cards, "Parley teaches from English". (3) Course pack: "Download the
 Spanish course pack (8.2 MB)?" [Download] [Skip for now]; offline: "You're offline. Parley works
 without the pack, with fewer example sentences." [Continue]. (4) Daily goal: 10, 20 (selected), 30,
@@ -200,7 +211,8 @@ finish, 5 more with no mistakes. 20 XP is about one lesson, 2 to 3 minutes."). (
 [Take the placement test (about 5 minutes)] [Start from the beginning]. (6) Placement ("Question 4
 of 15"), then "You got 7 of 15. You're around A1. You'll start at Unit 3: Food and drink." [Start
 at Unit 3] [Start at Unit 1].
-No AI setup appears in onboarding.
+No AI setup appears in onboarding: the sign-in screen is not the AI setup, and the AI setup still
+comes at the first AI action.
 
 | Screen | Purpose and main elements | Empty | Loading | Error | Offline |
 |---|---|---|---|---|---|

@@ -564,6 +564,7 @@ fn default_settings() -> Value {
                 "own_key": { "base_url": null, "chat_model": null, "transcribe_model": null,
                              "speech_model": null, "speech_voice": null },
                 "local": { "base_url": "http://localhost:11434/v1", "chat_model": null } },
+        "publik": { "sign_in_offered": false, "count_use": true },
         "update_check": true
     })
 }
@@ -1845,8 +1846,9 @@ fn t08_refused_backups_change_nothing() {
 
     // The learner's data is untouched: an export gives the fixture back, apart from the time of
     // export and the version that wrote it. The fixture predates stories (module 07), which an
-    // export now always writes, here as an empty array, and the local speech model setting
-    // (module 10), which a settings file without it reads as its default.
+    // export now always writes, here as an empty array, the local speech model setting
+    // (module 10) and the publik section (module 21), which a settings file without them reads
+    // as their defaults.
     let after = out.path().join("after.json");
     ok(app.backup_export(&after));
     assert_backup_layout(&after);
@@ -1856,6 +1858,8 @@ fn t08_refused_backups_change_nothing() {
     );
     expected["stories"] = serde_json::json!([]);
     expected["settings"]["speaking"]["whisper_model"] = serde_json::json!("base");
+    expected["settings"]["publik"] =
+        serde_json::json!({ "sign_in_offered": false, "count_use": true });
     assert_json_close(
         &backup_without(&after, &["exported_at", "app_version"]),
         &expected,

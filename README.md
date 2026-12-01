@@ -323,6 +323,14 @@ checks it; it reaches the network (148 MB for `base`).
 
 ## AI providers
 
+The first launch opens with **Sign in with publik**, once, and **Use Parley without signing in**
+right beside it: going on without an account always works, also offline, and nothing is sent until
+you press a button. Signing in opens publik's page in your browser and waits for you there; it
+chooses no AI provider. While you are signed in, Parley tells publik when you open it and every
+30 minutes while you use it, with no computer name; **Count my use for publik** in Settings > AI
+turns that off, and so do `DO_NOT_TRACK` and `PUBLIK_TELEMETRY=0`. Settings > AI keeps **Sign in
+with publik** for later.
+
 Parley works without AI, and never asks about it at launch or during onboarding. When you choose
 **Set up AI** on the path, a dialog says what would leave your computer, shows publik's own
 disclosure, and offers three equal ways: **Continue with publik API** (no key to paste, priced
@@ -330,8 +338,8 @@ per use in dollars from a publik balance that starts at $0.00; linking this comp
 account gives $0.05 of free use, once), **Use my own key** (any OpenAI-compatible API) or **Use a
 local model** (Ollama or another OpenAI-compatible server on this computer). Settings > AI shows
 all three, which one is in use, the publik API balance, and **Check connection**, which makes one
-tiny call and says what it cost ("Connected. This check cost $0.000017."). Only the provider you
-chose is ever contacted. Your own key is kept in the operating system's keychain, never in
+tiny call and says what it cost ("Connected. This check cost $0.000017."). AI requests go only to
+the provider you chose. Your own key is kept in the operating system's keychain, never in
 `settings.json`, a backup or anything the interface receives; `SECURITY.md` lists every network
 call the app can make.
 
@@ -361,8 +369,8 @@ English about the mistake and, often, a tip; an explanation is never paid for tw
 
 For the maintainer only, `scripts/publik-proof` makes one real publik API call and prints the
 reply, the charge and the `x-publik-*` headers; without `PUBLIK_PROOF=1` it sends nothing. A
-built app started with `PUBLIK_SELF_TEST=1` prints one `publik self-test:` line and exits, without
-opening a window.
+built app started with `PUBLIK_SELF_TEST=1` sets itself up with publik, reads its wallet, prints
+one `publik self-test:` line and exits, without opening a window.
 
 ## Repository
 

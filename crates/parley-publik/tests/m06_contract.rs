@@ -155,6 +155,7 @@ fn penv(api_key: Option<&str>, base_url: Option<&str>, credential_path: &Path) -
         base_url: base_url.map(str::to_string),
         app_token: Some(TOKEN.to_string()),
         credential_path: credential_path.to_path_buf(),
+        ..PublikEnv::default()
     }
 }
 
@@ -3229,6 +3230,12 @@ fn t32_the_self_test_prints_one_line_and_runs_only_when_asked() {
         "POST",
         "/installs",
         Reply::fixture("http/201-installs.json", &fake.url()),
+    );
+    // Since module 21 the self-test reads GET /wallet after provisioning.
+    fake.on(
+        "GET",
+        "/wallet",
+        Reply::fixture("http/wallet.json", &fake.url()),
     );
     let dir = tempdir();
     let env = penv(None, Some(&fake.url()), &credential_path(dir.path()));

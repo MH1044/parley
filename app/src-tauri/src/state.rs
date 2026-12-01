@@ -82,8 +82,14 @@ impl AppState {
             backoff: AI_BACKOFF,
             app_version: parley_core::api::VERSION.to_string(),
         });
+        AppState::from_parts(Parley::new(config, env), ai)
+    }
+
+    /// The state of a `Parley` and an `AiService` built elsewhere: the command tests give a
+    /// temporary folder, `FailingNet` and a publik folder of their own, and no window.
+    pub fn from_parts(parley: Parley, ai: AiService) -> AppState {
         AppState {
-            parley: Mutex::new(Parley::new(config, env)),
+            parley: Mutex::new(parley),
             ai: Mutex::new(ai),
         }
     }

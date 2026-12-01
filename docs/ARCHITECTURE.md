@@ -66,8 +66,8 @@ Every licence is checked again at the module that adds the dependency ("verify a
     app/
       package.json, vite.config.ts, tsconfig.json, index.html
       src/api/commands.ts    typed wrappers for every Tauri command and event
-      src/screens/           Onboarding, Path, Lesson, Review, Stats, Conversation, Photo, Media, Settings,
-                             DataError
+      src/screens/           SignIn, Onboarding, Path, Lesson, Review, Stats, Conversation, Photo, Media,
+                             Settings, DataError
       src/components/        exercise views, ResultSheet, AiSetupDialog, BalanceLine, StreakBadge
       src/strings/en.json    every UI string (the copy-rule test reads this file)
       e2e/                   launch.spec.ts and vitest.config.ts: the launch smoke
@@ -237,6 +237,7 @@ even after `cache/ai.sqlite3` was removed; its `audio_cache` row is the record f
           "own_key": { "base_url": null, "chat_model": null, "transcribe_model": null,
                        "speech_model": null, "speech_voice": null },
           "local": { "base_url": "http://localhost:11434/v1", "chat_model": null } },
+  "publik": { "sign_in_offered": false, "count_use": true },
   "update_check": true
 }
 ```
@@ -244,7 +245,11 @@ even after `cache/ai.sqlite3` was removed; its `audio_cache` row is the record f
 Enumerations: `accent_leniency` lenient | strict | ignore; `answer_input` typing | word_bank;
 `voice_source` os | natural; `transcriber` provider | local; `whisper_model` tiny | base | small;
 `ai.provider` unset | publik | own_key | local. The own key itself is in the OS keychain (desktop)
-or app-private storage (Android).
+or app-private storage (Android). `publik` (module 21): `sign_in_offered` is true once the learner
+has answered the first-launch **Sign in with publik** screen (signed in, or went on without
+signing in), and `count_use` is the switch **Count my use for publik**; a file without the section
+reads as false and true. Whether the install is signed in is not a setting: it is the publik
+credential file's `claim_state`, read locally.
 
 Content formats (`syllabus.yaml`, forms table, sentence pack, `packs.lock.toml`, scenarios) are
 specified with complete examples in `docs/modules/01-content-model-and-syllabus.md` and
@@ -262,7 +267,7 @@ Every command returns `Result<T, AppError>`; `AppError` serialises as
 
 | Command | Arguments | Result | Module |
 |---|---|---|---|
-| `app_start` | | `Launch {onboarded, active_course?, notice?}` | 04 |
+| `app_start` | | `Launch {onboarded, active_course?, notice?, sign_in}` (`sign_in`: the first screen is **Sign in with publik**) | 04, 21 |
 | `app_info` | | `{version, data_dir}` | 04 |
 | `file_pick` | `kind: backup_export/backup_import` | the chosen path or null (a native dialog opened from Rust) | 04 |
 | `data_delete_all` | `confirm_text` (must be `delete`) | `()` | 04 |
@@ -288,7 +293,7 @@ Every command returns `Result<T, AppError>`; `AppError` serialises as
 | `backup_export` / `backup_import` | `dest_path` / `src_path` | `ExportSummary` / `ImportReport` | 04 |
 | `course_pack_export` / `course_pack_import` | `lang, dest_path` / `src_path` | `CoursePackSummary` / `CoursePackReport` | 07 |
 | `ai_lesson_checks` | | `LessonChecks` (the local model's validity rate) | 07 |
-| `ai_status` | `refresh` (true when Settings opens) | `AiStatus` (also `ai://status`) | 06 |
+| `ai_status` | `refresh` (true when Settings opens) | `AiStatus` (also `ai://status`; `signed_in` from module 21) | 06, 21 |
 | `ai_consent_accept` / `ai_consent_decline` | | `AiStatus` | 06 |
 | `ai_set_own_key` | `base_url, key, chat_model, transcribe_model?, speech_model?, speech_voice?` | `AiStatus` | 06 |
 | `ai_clear_own_key` | | `AiStatus` | 06 |
@@ -315,6 +320,8 @@ Every command returns `Result<T, AppError>`; `AppError` serialises as
 | `media_import` / `media_transcribe` | `lang, path` / `media_id, confirmed` | `MediaPlan` / `()` (+ `media://progress`) | 12 |
 | `media_get` / `media_translate` / `media_save_sentence` | `media_id` / `media_id, n` / `media_id, n` | `Transcript` / `String` / `Item` | 12 |
 | `media_translate_all` | `media_id, confirmed` | `{translated}` (+ `media://progress`) | 12 |
+| `publik_sign_in_start` / `publik_sign_in_check` | | `SignInStep {state: waiting/signed_in/unreachable/failed, message?}` (start opens publik's sign-in page from Rust; on `signed_in` both answer the first-launch screen, start usage counting and emit `ai://status`) | 21 |
+| `publik_sign_in_skip` | | `()` (**Use Parley without signing in**; sends nothing) | 21 |
 
 Result types are defined in `crates/parley-core/src/api.rs` and mirrored in `app/src/api/commands.ts`
 by hand; a test compares the two lists of command names.
@@ -341,16 +348,21 @@ Each has a test; the module that owns it names the test.
 2. **I2** No AI output is stored or shown before it passes its JSON Schema and validators; a failure
    stores nothing (streamed role-play text is provisional and withdrawn on failure).
 3. **I3** Offline core: placement, template lessons, cached lessons, reviews, exact and typo grading,
-   streaks and stats work with a network fake that fails every call.
+   streaks and stats work with a network fake that fails every call, and so does the first launch,
+   through **Use Parley without signing in**.
 4. **I4** No automatic retry on a Publik call; one user action makes at most one attempt per call.
 5. **I5** Identical AI input never spends twice: a cache hit makes no network call.
 6. **I6** The review log is append-only, and card state equals a replay of the log.
 7. **I7** Freezes are only earned (one per 7 active days, at most 2 banked); no code path buys one.
 8. **I8** No hearts, energy or lesson limit: 100 lessons in one day are all allowed.
-9. **I9** Only the chosen provider is contacted; the local provider never contacts publikhq.com.
+9. **I9** AI requests go only to the chosen provider, and the local provider never contacts
+   publikhq.com. Apart from AI requests, publikhq.com is contacted only after the learner presses
+   **Sign in with publik**, and for usage counting while the install is signed in and counting is on.
 10. **I10** Every request body is under 4,000,000 bytes, base64 included.
 11. **I11** Every AI-generated exercise refers to an item the core supplied, in a skill of the syllabus.
-12. **I12** The consent screen appears at the first AI action, never at launch or in onboarding.
+12. **I12** The AI consent screen appears at the first AI action, never at launch or in onboarding.
+    The first-launch sign-in screen is not a consent screen: it chooses no provider and sends nothing
+    until it is pressed.
 13. **I13** Recordings, photos and media files never leave the machine except in the request the
     learner triggered, after consent.
 
@@ -368,8 +380,17 @@ Settings only while `ai.provider = publik`,
 `/chat/completions`, `/audio/transcriptions`, `/audio/speech`), the learner's own OpenAI-compatible
 base URL, or a localhost server (`/v1/models`, Ollama's `/api/tags`, `/v1/chat/completions`).
 `GET /models` on publik API is made only by developers during implementation and by `scripts/publik-proof`.
-The built-app self-test (module 06) makes one `POST /installs` only when the desktop app is started
-with `PUBLIK_SELF_TEST` set, and then exits.
+The built-app self-test (module 06) makes one `POST /installs` and one `GET /wallet` only when the
+desktop app is started with `PUBLIK_SELF_TEST` set, and then exits.
+(5) **Sign in with publik** (module 21), only after the learner presses it: `POST /installs` when
+this computer has no publik key, one `GET /wallet`, then one `GET /wallet` every 3 seconds for at
+most 10 minutes while the learner signs in in the browser, stopping at the first answer that is
+not "waiting" and when the screen is left; nothing is retried. (6) **Usage counting** (module 21)
+while the install is signed in and counting is on: `POST /api/v1/telemetry` with `app_opened` at
+each launch and right after signing in, then `active_session` every 30 minutes, on a background
+thread with a 5-second limit, never retried; the body is `v`, `app`, `install_id` (the random ID
+in publik's shared `telemetry.json`), `event`, `app_version`, `os` and `arch`, with the install
+key in the `Authorization` header and no computer name.
 `SECURITY.md` repeats this list.
 
 ## 9. Decisions (ADRs written by module 00)
