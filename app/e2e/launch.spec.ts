@@ -136,19 +136,40 @@ describe('launch smoke (acceptance test 16)', () => {
     const session = sessionId as string
     let found = false
     let skipped = false
+    let skipState = `"${SKIP_SIGN_IN}" not seen`
     while (!found && Date.now() - started <= WELCOME_WITHIN_MS) {
       found = (await find(session, `//*[contains(normalize-space(.), '${WELCOME}')]`)) !== null
       if (!found && !skipped) {
         const skip = await find(session, `//button[normalize-space(.)='${SKIP_SIGN_IN}']`)
         if (skip !== null) {
           const clicked = await webdriver('POST', `/session/${session}/element/${skip}/click`, {})
-          skipped = clicked.status === 200
-          if (skipped) console.log(`pressed "${SKIP_SIGN_IN}"`)
+          if (clicked.status === 200) {
+            skipped = true
+            console.log(`pressed "${SKIP_SIGN_IN}"`)
+          } else {
+            // Some drivers refuse a click on a web view they consider not interactable; the
+            // button's own click is what a press does, so the test presses it that way instead.
+            skipState = `the driver's click answered ${clicked.status}: ${JSON.stringify(clicked.value).slice(0, 300)}`
+            console.log(skipState)
+            const pressed = await webdriver('POST', `/session/${session}/execute/sync`, {
+              script: 'arguments[0].click(); return true',
+              args: [{ [ELEMENT]: skip }],
+            })
+            skipped = pressed.status === 200
+            if (skipped) console.log(`pressed "${SKIP_SIGN_IN}" through the page`)
+          }
         }
       }
       if (!found) await sleep(250)
     }
     const elapsed = Date.now() - started
+    if (!found) {
+      const shown = await webdriver('POST', `/session/${session}/execute/sync`, {
+        script: 'return document.body ? document.body.innerText : document.documentElement.outerHTML',
+        args: [],
+      })
+      console.log(`${skipState}; the window shows: ${JSON.stringify(shown.value).slice(0, 1200)}`)
+    }
     expect(found, `"${WELCOME}" appeared`).toBe(true)
     expect(elapsed).toBeLessThanOrEqual(WELCOME_WITHIN_MS)
   }, TEST_MS)
