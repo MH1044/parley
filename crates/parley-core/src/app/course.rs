@@ -2,12 +2,14 @@
 
 use super::{Course, Parley, no_such_skill, not_started, open_store};
 use crate::api::{
-    CourseSummary, PathSkill, PathStory, PathUnit, PathView, SkillDetail, Word, language_name,
+    CourseSummary, NextUp, PathSkill, PathStory, PathUnit, PathView, SkillDetail, Word,
+    language_name,
 };
 use crate::content::{ItemKind, Lang};
 use crate::env::local_date;
 use crate::error::AppError;
-use crate::game::streak;
+use crate::game::{lessons_about, minutes_for, streak};
+use crate::settings::Settings;
 use crate::srs::mastery::first_unmet_prerequisite;
 use crate::srs::{SkillState, skill_mastery, skill_state};
 use crate::store::{CourseRow, Store, StoreError};
@@ -37,6 +39,26 @@ fn progress(store: &Store, skill_id: &str, now: i64) -> Result<(SkillState, f64)
         Err(StoreError::UnknownSkill(_)) => Ok((SkillState::Locked, 0.0)),
         Err(e) => Err(e),
     }
+}
+
+/// A skill's next lesson (module 15): its number (1 + the finished lessons), about how many
+/// lessons the skill takes in all, and about how many minutes a lesson takes.
+fn next_lesson(
+    store: &Store,
+    skill_id: &str,
+    settings: &Settings,
+) -> Result<(u32, u32, u32), StoreError> {
+    let progress = store.lesson_progress(skill_id)?;
+    Ok((
+        progress.finished + 1,
+        lessons_about(
+            progress.items,
+            progress.introduced,
+            settings.new_items_per_lesson,
+            progress.finished,
+        ),
+        minutes_for(settings.lesson_length),
+    ))
 }
 
 impl Parley {
@@ -85,6 +107,7 @@ impl Parley {
         let course = &self.content[&lang];
         let mut units = Vec::new();
         let mut next_skill_id = None;
+        let mut next = None;
         for (index, unit) in course.syllabus.units.iter().enumerate() {
             let mut skills = Vec::new();
             for skill in &unit.skills {
@@ -98,6 +121,17 @@ impl Parley {
                     && matches!(state, SkillState::Available | SkillState::Learning)
                 {
                     next_skill_id = Some(skill.id.clone());
+                    let (lesson_n, lessons_about, minutes) =
+                        next_lesson(store, &skill.id, &self.settings)?;
+                    next = Some(NextUp {
+                        skill_id: skill.id.clone(),
+                        skill_title: skill.title.clone(),
+                        unit_n: index + 1,
+                        lesson_n,
+                        lessons_about,
+                        first_lesson: lesson_n == 1,
+                        minutes,
+                    });
                 }
                 skills.push(PathSkill {
                     id: skill.id.clone(),
@@ -138,6 +172,7 @@ impl Parley {
             lang: lang.as_str().to_string(),
             units,
             next_skill_id,
+            next,
             due: store.due_count(lang, now)?,
             streak: state.length,
             freezes: state.freezes,
@@ -188,6 +223,7 @@ impl Parley {
                 en: item.en.first().cloned().unwrap_or_default(),
             })
             .collect();
+        let (lesson_n, lessons_about, minutes) = next_lesson(store, skill_id, &self.settings)?;
         Ok(SkillDetail {
             id: skill.id.clone(),
             title: skill.title.clone(),
@@ -199,6 +235,9 @@ impl Parley {
             mastery,
             words,
             opened_by,
+            lesson_n,
+            lessons_about,
+            minutes,
         })
     }
 }
@@ -227,6 +266,11 @@ mod tests {
         assert_eq!(path.units[0].n, 1);
         assert_eq!(path.units[0].skills[0].state, SkillState::Available);
         assert_eq!(path.next_skill_id.as_deref(), Some("es.a1.u01.s01"));
+        let next = path.next.as_ref().expect("a new course has a next skill");
+        assert_eq!(
+            (next.unit_n, next.lesson_n, next.first_lesson, next.minutes),
+            (1, 1, true, 2)
+        );
         assert_eq!(
             (path.due, path.streak, path.today_xp, path.goal_xp),
             (0, 0, 0, 20)
@@ -234,6 +278,7 @@ mod tests {
         let detail = app.skill_get("es.a1.u01.s01").unwrap();
         assert_eq!(detail.words[0].target, "hola");
         assert_eq!(detail.opened_by, None);
+        assert_eq!((detail.lesson_n, detail.minutes), (1, 2));
         let err = app.skill_get("es.a1.u09.s09").unwrap_err();
         assert_eq!(
             (err.code, err.message.as_str()),

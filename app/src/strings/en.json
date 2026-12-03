@@ -63,6 +63,7 @@
   "streak.freezes": "Streak freezes: {n}",
 
   "skill.start": "Start lesson",
+  "skill.start_minutes": "Start lesson (about {m} min)",
   "skill.locked": "Finish {opened_by} to open this skill.",
   "skill.words": "Words",
   "skill.grammar": "Grammar",

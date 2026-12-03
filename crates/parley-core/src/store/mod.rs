@@ -28,6 +28,15 @@ pub use dump::{
     RestoreReport, ReviewDump, SessionDump, StoryDump, Tables,
 };
 
+/// How far along a skill's lessons are (module 15): its items not retired, how many of them are
+/// introduced, and how many of its lesson sessions were finished.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LessonProgress {
+    pub items: u32,
+    pub introduced: u32,
+    pub finished: u32,
+}
+
 /// One row of `items`, with its JSON columns read.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ItemRow {

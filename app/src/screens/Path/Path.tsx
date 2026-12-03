@@ -218,7 +218,12 @@ export default function Path({ lang, onStart, onNothingToReview, onStats, onSett
               type="button"
               className="primary"
               disabled={busy}
-              onClick={() => path.next_skill_id && void startLesson(path.next_skill_id)}
+              onClick={() => {
+                // A skill's first lesson opens on its page, so its words are shown before they
+                // are asked (module 15); later lessons start at once.
+                if (path.next?.first_lesson) void openSkill(path.next.skill_id)
+                else if (path.next_skill_id) void startLesson(path.next_skill_id)
+              }}
             >
               {t('path.continue')}
             </button>

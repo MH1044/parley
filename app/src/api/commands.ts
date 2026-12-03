@@ -249,10 +249,26 @@ export interface PathStory {
   available: boolean
 }
 
+/**
+ * The skill Continue opens and its next lesson (module 15). A first lesson opens on the skill's
+ * page; later ones start at once.
+ */
+export interface NextUp {
+  skill_id: string
+  skill_title: string
+  unit_n: number
+  lesson_n: number
+  lessons_about: number
+  first_lesson: boolean
+  minutes: number
+}
+
 export interface PathView {
   lang: string
   units: PathUnit[]
   next_skill_id: string | null
+  /** What Continue starts; absent from a reply that predates module 15. */
+  next?: NextUp | null
   due: number
   streak: number
   freezes: number
@@ -276,6 +292,10 @@ export interface SkillDetail {
   mastery: number
   words: Word[]
   opened_by: string | null
+  /** The skill's next lesson and about how many minutes it takes (module 15). */
+  lesson_n?: number
+  lessons_about?: number
+  minutes?: number
 }
 
 export type Facet = 'receptive' | 'productive'

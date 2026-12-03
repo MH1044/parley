@@ -79,13 +79,15 @@ type straight away. It ends with where you start, such as "You're around A1. You
 Unit 2: …"; the skills before it count as tested out and come back in your reviews.
 
 **The path.** Your streak ("3 day streak") and today's XP ("12 of 20 XP today"), then
-**Continue** (the next lesson of the first skill you can learn), **Review (n)** with the number of
+**Continue** (the next lesson of the first skill you can learn; before a skill's first lesson it
+opens the skill's page, so you see its words before you are asked them), **Review (n)** with the number of
 cards due, **Stats** and **Settings**. Before any AI is set up, a card says "Parley works without
 AI. Set it up for fresh lessons, answer checks and conversations." with **Set up AI**; once a
 provider is chosen, a chip says which ("AI: publik API" with the balance line under it, "AI: your
 own key" or "AI: local model"). Below them every unit ("Unit 1: …") and its skills with their
 state: locked, available, learning, practised or mastered. A skill opens its detail: what you will
-be able to do, its words, and **Start lesson**; a locked skill says which skill to finish first.
+be able to do, its grammar note, its words, and **Start lesson (about 2 min)** (the minutes follow
+the lesson length in Settings); a locked skill says which skill to finish first.
 
 **Lessons.** "Exercise 3 of 12" at the top, then one of: *What does el día mean?* (four choices),
 *Translate into Spanish* or *Translate into English* (typed, or built from a word bank when the

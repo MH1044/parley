@@ -162,8 +162,9 @@ about two lessons, 4 to 5 minutes."; 50 → "50 XP is about two or three lessons
 
 ## Design notes
 
-- **First lesson.** A skill's next lesson is lesson `n` = 1 + its finished `lesson` sessions
-  (module 07's count). `first_lesson` is `n = 1`. A learner who quits lesson 1 early still sees the
+- **First lesson.** A skill's next lesson is lesson `n` = 1 + its finished `lesson` sessions (those
+  with an end time, `Store::lesson_progress`; module 07's count of started sessions, which numbers
+  stored lessons, is a different figure). `first_lesson` is `n = 1`. A learner who quits lesson 1 early still sees the
   page next time, which is the point: they have not yet finished being taught.
 - **About m lessons.** `lessons_about = finished + max(1, ceil(unintroduced / new_items_per_lesson))`
   with the items not retired; it only changes as items are introduced, so it never jumps backwards
@@ -257,4 +258,4 @@ values come from this spec and modules 02 and 03.
 
 ## Status
 
-Planned
+In progress: Scope 1 (2026-12-03)

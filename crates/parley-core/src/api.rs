@@ -303,12 +303,32 @@ pub struct PathView {
     pub units: Vec<PathUnit>,
     /// The skill Continue opens: the first available or learning skill in syllabus order.
     pub next_skill_id: Option<String>,
+    /// What Continue starts (module 15): the skill of `next_skill_id` and its next lesson.
+    pub next: Option<NextUp>,
     /// Cards due now.
     pub due: usize,
     pub streak: u32,
     pub freezes: u32,
     pub today_xp: u32,
     pub goal_xp: u32,
+}
+
+/// The skill Continue opens and its next lesson (module 15): "Next: {skill_title}, lesson
+/// {lesson_n} of about {lessons_about}". A first lesson opens on the skill's page.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NextUp {
+    pub skill_id: String,
+    pub skill_title: String,
+    /// The skill's unit, numbered from 1.
+    pub unit_n: usize,
+    /// The number of the skill's next lesson: 1 + its finished lessons.
+    pub lesson_n: u32,
+    /// About how many lessons the skill takes in all (`game::lessons_about`).
+    pub lessons_about: u32,
+    /// The next lesson is the skill's first: Continue opens the skill's page first.
+    pub first_lesson: bool,
+    /// About how many minutes a lesson takes at the lesson-length setting.
+    pub minutes: u32,
 }
 
 /// A unit of the path, numbered from 1.
@@ -357,6 +377,12 @@ pub struct SkillDetail {
     pub words: Vec<Word>,
     /// For a locked skill, the title of the skill that opens it.
     pub opened_by: Option<String>,
+    /// The number of the skill's next lesson: 1 + its finished lessons (module 15).
+    pub lesson_n: u32,
+    /// About how many lessons the skill takes in all.
+    pub lessons_about: u32,
+    /// About how many minutes a lesson takes: **Start lesson (about {minutes} min)**.
+    pub minutes: u32,
 }
 
 /// A word a skill teaches: its target (with article for a noun) and its first English gloss.

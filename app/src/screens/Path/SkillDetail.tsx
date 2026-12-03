@@ -10,7 +10,11 @@ interface Props {
   onBack: () => void
 }
 
-/** A skill: what it teaches, its words and state, and the way into its next lesson. */
+/**
+ * A skill: what it teaches, its words and state, and the way into its next lesson. It is also
+ * where a skill's first lesson starts (module 15): Continue opens it, so the words are shown
+ * before they are asked.
+ */
 export default function SkillDetail({ detail, busy, error, onStart, onBack }: Props) {
   const locked = detail.state === 'locked'
   return (
@@ -52,8 +56,8 @@ export default function SkillDetail({ detail, busy, error, onStart, onBack }: Pr
         {locked ? (
           detail.opened_by && <p>{t('skill.locked', { opened_by: detail.opened_by })}</p>
         ) : (
-          <button type="button" className="primary" disabled={busy} onClick={onStart}>
-            {t('skill.start')}
+          <button type="button" className="primary" autoFocus disabled={busy} onClick={onStart}>
+            {detail.minutes ? t('skill.start_minutes', { m: detail.minutes }) : t('skill.start')}
           </button>
         )}
         <button type="button" onClick={onBack}>

@@ -11,7 +11,9 @@ use rusqlite::types::{FromSql, FromSqlError, FromSqlResult, ToSql, ToSqlOutput, 
 use rusqlite::{Connection, OptionalExtension, Row, params};
 use serde::{Deserialize, Serialize};
 
-use super::{AcceptedAnswer, AnswerSource, CourseReport, ItemRow, ReviewContext, StoreError};
+use super::{
+    AcceptedAnswer, AnswerSource, CourseReport, ItemRow, LessonProgress, ReviewContext, StoreError,
+};
 use crate::content::{Cefr, Forms, ItemKind, Lang, Syllabus, derive_items, nfc_lower};
 use crate::env::LocalDate;
 use crate::exercise::Lesson;
@@ -986,6 +988,30 @@ impl Store {
     /// number 1 + this (module 07), so an imported lesson stored at that number plays next.
     pub fn lesson_sessions(&self, skill_id: &str) -> Result<u32, StoreError> {
         self.sessions_of(skill_id, "lesson")
+    }
+
+    /// How far along a skill's lessons are: its items not retired, how many of those are
+    /// introduced, and how many of its lesson sessions were finished (module 15).
+    pub fn lesson_progress(&self, skill_id: &str) -> Result<LessonProgress, StoreError> {
+        let (items, introduced): (i64, i64) = self.conn.query_row(
+            "SELECT COUNT(*),
+                    COALESCE(SUM(EXISTS (SELECT 1 FROM cards WHERE cards.item_id = items.id)), 0)
+             FROM items WHERE skill_id = ?1 AND retired = 0",
+            [skill_id],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )?;
+        let finished: i64 = self.conn.query_row(
+            "SELECT COUNT(*) FROM sessions
+             WHERE skill_id = ?1 AND kind = 'lesson' AND ended_at IS NOT NULL",
+            [skill_id],
+            |row| row.get(0),
+        )?;
+        let count = |n: i64| u32::try_from(n.max(0)).unwrap_or(u32::MAX);
+        Ok(LessonProgress {
+            items: count(items),
+            introduced: count(introduced),
+            finished: count(finished),
+        })
     }
 
     /// How many story sessions of a skill have started; the story it plays next is 1 + this.
