@@ -203,6 +203,15 @@ speaker yet."; **Show in English**; **Hide the English**; "{surface}: {meaning}"
   street, café, shop and other business is invented, and no brand appears. The person's day follows the unit
   themes of module 05 (Hello, Day to day, Food and drink, … Experiences), so Unit 3's story happens
   in the café and Unit 8's on a trip.
+- **Made exact during implementation (2026-12-03).** `CourseFiles.stories_yaml` is optional; a
+  course without the file has no written stories and keeps the AI story as **Read a story**. A
+  `Span` is `text`, `word {surface, lemma?, en}` (`lemma` only when it differs from the word),
+  `name`, or `number {surface, digits?}`; a number word shows its digits from `numbers.yaml`, so
+  ST09 asks glosses for function words only, and a function word that is also part of a number
+  ("y" in "treinta y dos") reads as the word. ST10 also refuses an `answer_index` with no option
+  ("{unit}: question {q} has no option {i}"). The rule tests mutate one valid fixture,
+  `tests/fixtures/stories/valid-es.yaml` (two stories over the seed course), instead of eleven
+  `bad-ST*.yaml` files.
 - **Sessions.** A written story's session is kind `story` with `skill_id` the unit's id, so module
   07's count of a skill's story sessions, which numbers its AI and imported stories (an imported
   story plays at the next number), is unchanged by reading the written one. The alternative, a new
@@ -252,4 +261,6 @@ Golden cases through the binary in `tests/cases/19-offline-stories-and-character
 
 ## Status
 
-Planned
+In progress: Scope 1 to 6 and the Beta tag of Scope 8 (2026-12-03): 48 stories, the casts and
+banners, the reading view and validation. To come: module 16's AI mark and short panel on
+**Fresh story (AI)** (Scope 7) and the story counts of `parley content report` (Scope 8).

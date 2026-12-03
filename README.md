@@ -6,7 +6,8 @@ macOS, with Android to follow.
 
 **Status: pre-alpha.** The offline app works end to end: onboarding with a placement test, the
 learning path, lessons and reviews with honest grading, the streak and stats, settings, backup and
-restore, all with no network and no AI. AI can be set up, when you choose to, through publik
+restore, and a written story at the end of every unit with the English of every word a tap away,
+all with no network and no AI. AI can be set up, when you choose to, through publik
 API, your own OpenAI-compatible key or a local model server; with it, lessons are written fresh
 for you and each unit ends with a short graded story, every AI exercise is checked before you
 see it, a free translation the offline grader cannot match is checked by an AI judge (and
@@ -350,9 +351,11 @@ course has taught, answers that fit, no repeats, the level's length, and the wor
 an exercise that fails is replaced from the course pack, and if more than half fail the whole
 lesson comes from the course pack with a note saying so. The same lesson is never paid for twice,
 and the next lesson of a skill is prepared while you finish one (Settings > AI, **Prepare the next
-lesson**). Each unit ends with **Read a story**, a short graded story in the course language with
-questions in English, once the unit's last skill is practised; stories earn XP and never change
-your reviews. At $0.00, or offline, lessons simply come from the course pack. Settings > Data
+lesson**). Each unit ends with **Read a story**, a short written story in the course language
+that follows the course's own people (Lucía and Pablo in Sevilla, Camille and Hugo in Lyon, Anna
+and Tom in Hamburg), with every word's English a tap away and questions in English, once the
+unit's last skill is practised; it needs no AI. With AI, **Fresh story (AI)** writes a new one
+for your words. Stories earn XP and never change your reviews. At $0.00, or offline, lessons simply come from the course pack. Settings > Data
 exports the lessons you have as a course pack and imports one from someone else, checked the same
 way.
 

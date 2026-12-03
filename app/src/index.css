@@ -734,3 +734,61 @@ button.matched .match-key {
   gap: 0.5rem 1rem;
   align-items: center;
 }
+
+/* Written stories (module 19): every word is a button with its English in a popover. */
+.unit-banner {
+  margin: 0 0 0.5rem;
+  color: var(--muted);
+}
+
+.reading-paragraph {
+  margin-bottom: 1rem;
+}
+
+.reading-paragraph .paragraph {
+  line-height: 1.9;
+}
+
+.word-wrap {
+  position: relative;
+}
+
+.word {
+  padding: 0;
+  border: none;
+  border-bottom: 1px dotted var(--muted);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.word[aria-expanded='true'] {
+  background: var(--surface);
+  outline: 2px solid var(--accent);
+}
+
+.gloss {
+  position: absolute;
+  left: 0;
+  top: 1.8em;
+  z-index: 10;
+  min-width: max-content;
+  max-width: 18rem;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 0.4rem;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.9rem;
+  white-space: normal;
+}
+
+.paragraph-en {
+  color: var(--muted);
+}
+
+.badge.beta-tag {
+  color: var(--text);
+  background: var(--border);
+}

@@ -277,6 +277,7 @@ impl Parley {
             notice: shown.notice,
             ai_error: shown.ai_error,
             story: None,
+            reading: None,
         })
     }
 
@@ -343,6 +344,9 @@ impl Parley {
             "learn" => true,
             "review" => false,
             "story" => return self.story_begin(skill_id, ai),
+            "written_story" => {
+                return self.written_story_start(skill_id).map(LessonBegin::Started);
+            }
             other => return Err(unknown_value(other, "mode")),
         };
         let (lang, course) = self.skill_course(skill_id)?;
@@ -638,6 +642,7 @@ impl Parley {
                 notice: Some(notice),
                 ai_error: None,
                 story: None,
+                reading: None,
             });
         }
         let mut entries = Vec::new();
@@ -693,6 +698,7 @@ impl Parley {
             notice: None,
             ai_error: None,
             story: None,
+            reading: None,
         })
     }
 

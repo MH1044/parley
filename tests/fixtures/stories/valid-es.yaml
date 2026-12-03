@@ -1,0 +1,63 @@
+# Two written stories over tests/fixtures/seed-course/es/ (module 19): hand-written for the tests,
+# dedicated to the public domain (CC0). Every word is taught by its unit or earlier, a glossed
+# function or number word, a name, or one of the story's new words.
+schema: parley.stories/1
+lang: es
+cast:
+  - {name: Ana, about_en: lives in Seville}
+  - {name: Pablo, about_en: her brother}
+glosses:
+  a: [to]
+  cómo: [how]
+  de: [of, from]
+  el: [the]
+  ella: [she]
+  la: [the]
+  le: [to him, to her]
+  me: [me, myself]
+  "no": ["no", not]
+  por: [for, by]
+  se: [himself, herself]
+  su: [his, her, their]
+  te: [you, yourself]
+  un: [a, one]
+  una: [a, one]
+  veinte: [twenty]
+  "y": [and]
+stories:
+  - unit: es.a1.u01
+    banner_en: Ana lives in Seville. Today she meets someone new.
+    status: unreviewed
+    date: "2026-12-03"
+    title: Hola, Luis
+    title_en: Hello, Luis
+    new_words: []
+    paragraphs:
+      - target: "Hola, buenos días. Me llamo Ana y soy de Sevilla. Hablo español y también inglés."
+        en: "Hello, good morning. My name is Ana and I am from Seville. I speak Spanish and English too."
+      - target: "Hola, ¿cómo te llamas? Me llamo Luis. ¿Eres de aquí? No, soy de Madrid. Mucho gusto, Luis."
+        en: "Hello, what is your name? My name is Luis. Are you from here? No, I am from Madrid. Nice to meet you, Luis."
+      - target: "Luis habla alemán y francés. Tiene veinte años. Adiós, Luis, y gracias."
+        en: "Luis speaks German and French. He is twenty years old. Goodbye, Luis, and thank you."
+    questions:
+      - {question_en: Where is Ana from?, options: [Seville, Madrid, Paris], answer_index: 0, paragraph: 0}
+      - {question_en: Where does Luis come from?, options: [Seville, Madrid, Paris], answer_index: 1, paragraph: 1}
+      - {question_en: How old is Luis?, options: [Ten, Twenty, Thirty], answer_index: 1, paragraph: 2}
+  - unit: es.a1.u02
+    banner_en: Ana's brother Pablo joins her at a café on Saturday.
+    status: reviewed
+    date: "2026-12-03"
+    title: El café
+    title_en: The café
+    new_words: []
+    paragraphs:
+      - target: "Hoy es sábado y Ana quiere un café. Su hermano Pablo quiere un té y un bocadillo."
+        en: "Today is Saturday and Ana wants a coffee. Her brother Pablo wants a tea and a sandwich."
+      - target: "La madre de Ana y Pablo se llama Carmen. Ella tiene dos hijos y una hija."
+        en: "Ana and Pablo's mother is called Carmen. She has two sons and a daughter."
+      - target: "A Ana le gusta mucho la música. A Pablo le gusta el fútbol. La cuenta, por favor. Son cinco euros."
+        en: "Ana likes music a lot. Pablo likes football. The bill, please. It is five euros."
+    questions:
+      - {question_en: What does her brother want?, options: [A tea and a sandwich, A beer, Only a coffee], answer_index: 0, paragraph: 0}
+      - {question_en: What is their mother called?, options: [Ana, Carmen, Luis], answer_index: 1, paragraph: 1}
+      - {question_en: What does she like very much?, options: [Football, Books, Music], answer_index: 2, paragraph: 2}

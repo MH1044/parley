@@ -7,9 +7,9 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use parley_core::content::{
-    Checklist, Context, Forms, Lang, Report, ReviewFile, ScenarioCourse, Syllabus, check_checklist,
-    check_ranks, check_review, display_path, load_checklist, load_review, load_syllabus,
-    lock_items, validate, validate_scenario_file,
+    Checklist, Context, Forms, Lang, Report, ReviewFile, ScenarioCourse, Stories, StoryContext,
+    Syllabus, check_checklist, check_ranks, check_review, display_path, load_checklist,
+    load_review, load_syllabus, lock_items, parse_stories, validate, validate_scenario_file,
 };
 
 use super::{
@@ -114,8 +114,9 @@ pub(super) struct CourseCheck {
 }
 
 /// One language folder: the syllabus rules (V01 to V22), then CL01 to CL04 when
-/// `checklist.yaml` is beside the syllabus, then RV01 to RV04 when `review.yaml` is. A syllabus
-/// that does not load leaves only the rules that need no syllabus (CL01, CL02, RV01, RV02).
+/// `checklist.yaml` is beside the syllabus, then RV01 to RV04 when `review.yaml` is, then the
+/// written stories' ST01 to ST11 when `stories.yaml` is (module 19). A syllabus that does not
+/// load leaves only the rules that need no syllabus (CL01, CL02, RV01, RV02, ST01).
 pub(super) fn check_course(target: &Target, forms: Option<&Forms>) -> CourseCheck {
     let (mut report, loaded) = syllabus_rules(target, forms);
     let syllabus = loaded.as_ref().map(|loaded| &loaded.syllabus);
@@ -144,12 +145,50 @@ pub(super) fn check_course(target: &Target, forms: Option<&Forms>) -> CourseChec
         }
     }
 
+    let path = target.sibling("stories.yaml");
+    if path.is_file() {
+        report.extend(check_stories(&path, loaded.as_ref()));
+    }
+
     CourseCheck {
         report,
         loaded,
         checklist,
         review,
     }
+}
+
+/// ST01 for `stories.yaml`, then ST02 to ST11 against the syllabus when it loaded.
+fn check_stories(path: &Path, loaded: Option<&Loaded>) -> Report {
+    let file = display_path(path);
+    let text = match fs::read_to_string(path) {
+        Ok(text) => text,
+        Err(e) => {
+            return Report {
+                errors: vec![format!("{file}: {e}")],
+                warnings: Vec::new(),
+            };
+        }
+    };
+    let stories: Stories = match parse_stories(&file, &text) {
+        Ok(stories) => stories,
+        Err(errors) => {
+            return Report {
+                errors: errors.into_iter().map(|e| e.0).collect(),
+                warnings: Vec::new(),
+            };
+        }
+    };
+    let Some(loaded) = loaded else {
+        return Report::default();
+    };
+    let ctx = StoryContext {
+        file: &file,
+        forms: &loaded.siblings.forms,
+        numbers: &loaded.siblings.numbers,
+        exclude: &loaded.siblings.exclude,
+    };
+    parley_core::content::validate_stories(&stories, &loaded.syllabus, &ctx)
 }
 
 /// The `*.yaml` files of a directory, in byte order of file name.

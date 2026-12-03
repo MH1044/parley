@@ -159,6 +159,20 @@ export default function Path({ lang, onStart, onNothingToReview, onStats, onSett
     }
   }
 
+  /** A unit's written story (module 19): course content, read with no AI and no request. */
+  async function startWrittenStory(skillId: string) {
+    setBusy(true)
+    setError(null)
+    try {
+      const started = await lessonStart(skillId, 'written_story')
+      if (started) onStart(started)
+    } catch (reason) {
+      setError(errorMessage(reason))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function startReview() {
     setBusy(true)
     setError(null)
@@ -267,6 +281,7 @@ export default function Path({ lang, onStart, onNothingToReview, onStats, onSett
       {path?.units.map((unit) => (
         <section key={unit.id} className="unit">
           <h2>{t('path.unit', { n: unit.n, title: unit.title })}</h2>
+          {unit.banner && <p className="unit-banner">{unit.banner}</p>}
           <ul className="skills">
             {unit.skills.map((skill) => (
               <li key={skill.id} className={`skill state-${skill.state}`}>
@@ -278,16 +293,29 @@ export default function Path({ lang, onStart, onNothingToReview, onStats, onSett
               </li>
             ))}
           </ul>
-          {unit.story && (
+          {(unit.written_story || unit.story) && (
             <div className="story-node">
-              <button
-                type="button"
-                disabled={!unit.story.available || (story !== null && !story.error)}
-                onClick={() => unit.story && void startStory(unit.story.skill_id)}
-              >
-                {t('path.story')}
-              </button>
-              {!unit.story.available && <span className="hint">{t('path.story_locked')}</span>}
+              {unit.written_story && (
+                <button
+                  type="button"
+                  disabled={!unit.written_story.available || busy}
+                  onClick={() => unit.written_story && void startWrittenStory(unit.written_story.skill_id)}
+                >
+                  {t('path.story')}
+                </button>
+              )}
+              {unit.story && (
+                <button
+                  type="button"
+                  disabled={!unit.story.available || (story !== null && !story.error)}
+                  onClick={() => unit.story && void startStory(unit.story.skill_id)}
+                >
+                  {unit.written_story ? t('story.fresh') : t('path.story')}
+                </button>
+              )}
+              {!(unit.written_story ?? unit.story)?.available && (
+                <span className="hint">{t('path.story_locked')}</span>
+              )}
             </div>
           )}
         </section>

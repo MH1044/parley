@@ -214,13 +214,21 @@ next one in the background, so it is ready at once (never while the balance is e
 AI > Local model shows how a local model is doing: "Local model: 75% of AI exercises passed
 Parley's checks (last 3 lessons)."
 
-**Stories.** With **Stories** on, each unit of the path ends with **Read a story**, open once the
-unit's last skill is practised ("Practise the last skill of this unit first."). A story is three
-short paragraphs at A1 (four at A2) on the unit's theme, using the words you know, then three
-questions in English (four at A2); each answer shows "Correct" or the right option, and **Finish** gives
-10 XP plus 2 per right answer. Stories never change your reviews. An unusable story shows "The AI
-answer could not be used." with **Try again**; with no provider set up, **Read a story** opens the
-AI setup dialog first.
+**Stories.** Each unit of a course that ships written stories has a line under its heading about
+the course's recurring people and place ("Camille runs a small café in Lyon. Today a new customer
+comes in."), and ends with **Read a story**, open once the unit's last skill is practised, mastered
+or tested out ("Practise the last skill of this unit first."). A written story needs no AI and no
+connection: three short paragraphs at A1 (four at A2) in the words the course has taught so far,
+plus a few new ones. Every word is a button: click it, or move to it with the arrow keys and press
+Enter, to see its English ("petit: small, little"; "a (avoir): to have" when the word is a form of
+another; "Camille: a name"); Esc closes it. **Show in English** under each paragraph shows the
+paragraph's English. A story no native speaker has checked yet says "Beta: This story has not been
+checked by a native speaker yet." Then come three questions in English (four at A2); each answer
+shows "Correct" or the right option, and **Finish** gives 10 XP plus 2 per right answer. Stories
+never change your reviews. With **Stories** on in Settings > AI, the unit also offers **Fresh story
+(AI)**, a new story written for your words; an unusable one shows "The AI answer could not be
+used." with **Try again**, and with no provider set up it opens the AI setup dialog first. A course
+without written stories offers only the AI story, as **Read a story**.
 
 **Answer checks.** With a provider set up, a free translation that matches no accepted answer,
 accent slip or typo is sent to the AI judge, and the result sheet says "Checking…" for a few
@@ -546,6 +554,25 @@ and every word of the opening is a function word, a name, a number or a form of 
 skill up to the latest listed one, so a learner who has done those skills can read it. Here
 `pongo` and `café` are taught only by later skills. A valid scenario gives
 `{"ok":true,"errors":[],"warnings":[]}`.
+
+### Checking written stories
+
+`parley content validate content` also checks each language's `stories.yaml`, when there is one
+beside the syllabus (format in `schemas/stories.schema.json` and
+`docs/modules/19-offline-stories-and-characters.md`): one story per unit, the course's cast among
+the syllabus's `names`, three paragraphs of 40 to 90 words for A1 units 1 and 2, 80 to 120 for the
+other A1 units and 120 to 180 in four paragraphs at A2, and three questions (four at A2) whose
+options differ. Every word must be a function word with an English gloss in the file's `glosses`,
+a name, a number, a form of a lemma of the unit's skills or earlier ones, or one of the story's
+new words (at most 4 at A1, 6 at A2), each glossed and not on `exclude.txt`. A story with a word
+no skill has taught yet gives, for instance:
+
+```
+es.a1.u01: "perro" is not taught by this unit and is not a new word
+```
+
+The English fields must read as English, the paragraphs as the course language, and a banner has
+at most 30 words.
 
 ### A course report: `parley content report`
 

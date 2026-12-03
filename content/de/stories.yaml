@@ -1,0 +1,392 @@
+schema: parley.stories/1
+lang: de
+cast:
+  - {name: Anna, about_en: runs a bicycle shop in Hamburg}
+  - {name: Tom, about_en: her friend}
+glosses:
+  der: [the, who]
+  die: [the, who]
+  das: [the, that, this]
+  den: [the]
+  dem: [the, to the]
+  ein: [a, one]
+  eine: [a, one]
+  einen: [a, one]
+  einem: [a, one]
+  einer: [a, one]
+  kein: ["no", not a]
+  keine: ["no", not a]
+  keinen: ["no", not a]
+  und: [and]
+  oder: [or]
+  aber: [but]
+  in: [in, into]
+  an: [at, on, to]
+  ans: [to the, at the]
+  auf: [on, for]
+  aus: [from, out of]
+  bei: [at, with]
+  mit: [with, along]
+  nach: [after, to, past]
+  von: [from, of, by]
+  zu: [to, too]
+  für: [for]
+  um: [at, around]
+  bis: [until, see you]
+  nicht: [not]
+  ja: ["yes", after all]
+  nein: ["no"]
+  ich: [I]
+  du: [you]
+  er: [he, it]
+  sie: [she, they, you]
+  es: [it]
+  wir: [we]
+  ihr: [her, you]
+  mich: [me, myself]
+  dich: [you, yourself]
+  sich: [himself, herself, themselves]
+  uns: [us]
+  mir: [me, to me]
+  dir: [you, to you]
+  ihm: [him, to him]
+  mein: [my]
+  meine: [my]
+  wie: [how, as]
+  wo: [where]
+  was: [what]
+  wer: [who]
+  warum: [why]
+  wann: [when]
+  da: [there, then]
+  jeder: [every, each]
+  jeden: [every, each]
+  vor: [ago, in front of]
+  man: [one, you, people]
+  diesem: [this]
+  dieses: [this]
+  ihn: [him, it]
+  ihre: [her, their, your]
+  ihrem: [her, their]
+  ihrer: [her, their]
+  gegen: [against, into]
+  ohne: [without]
+stories:
+  - unit: de.a1.u01
+    banner_en: Anna runs a bicycle shop in Hamburg. One morning she and her friend Tom meet someone new.
+    status: unreviewed
+    date: "2026-12-03"
+    title: Guten Morgen, Hamburg!
+    title_en: Good morning, Hamburg!
+    new_words: []
+    paragraphs:
+      - target: "„Guten Morgen, Anna! Wie geht es dir?“ „Gut, danke, Tom. Und dir?“ „Mir geht es auch gut. Wer ist die Frau da?“ „Das ist Maria. Sie kommt aus München.“"
+        en: "“Good morning, Anna! How are you?” “Fine, thanks, Tom. And you?” “I am fine too. Who is the woman there?” “That is Maria. She comes from Munich.”"
+      - target: "„Hallo, ich heiße Tom. Freut mich! Wohnen Sie in Hamburg?“ „Ja, ich wohne in Hamburg.“ „Ich spreche Deutsch, Englisch, Spanisch und Französisch!“ „Tom, du sprichst ein bisschen Englisch.“"
+        en: "“Hello, my name is Tom. Nice to meet you! Do you live in Hamburg?” “Yes, I live in Hamburg.” “I speak German, English, Spanish and French!” “Tom, you speak a little English.”"
+      - target: "„Haben Sie eine Telefonnummer, Maria?“ „Ja, aber nicht für Sie! Auf Wiedersehen, Anna.“ „Tschüss, Maria!“ „Tom, wie geht es dir?“ „Nicht gut, Anna. Nicht gut.“"
+        en: "“Do you have a phone number, Maria?” “Yes, but not for you! Goodbye, Anna.” “Bye, Maria!” “Tom, how are you?” “Not good, Anna. Not good.”"
+    questions:
+      - {question_en: "Where does the woman called Maria come from?", options: [Berlin, Munich, Hamburg], answer_index: 1, paragraph: 0}
+      - {question_en: "How many languages does Tom say that he speaks?", options: [Four, Two, One], answer_index: 0, paragraph: 1}
+      - {question_en: "What does Maria say about her phone number?", options: [She has no phone, She gives it to Anna, It is not for Tom], answer_index: 2, paragraph: 2}
+  - unit: de.a1.u02
+    banner_en: Anna runs a bicycle shop in Hamburg. Her friend Tom wants to know what she is doing today.
+    status: unreviewed
+    date: "2026-12-03"
+    title: Was machst du heute?
+    title_en: What are you doing today?
+    new_words:
+      - {word: Fahrradladen, en: [bicycle shop, bike shop]}
+    paragraphs:
+      - target: "„Hallo, Anna! Was machst du heute?“ „Ich arbeite. Ich habe einen kleinen Fahrradladen. Und du, Tom?“ „Ich arbeite heute nicht. Ich lese ein Buch und höre Musik.“"
+        en: "“Hello, Anna! What are you doing today?” “I am working. I have a small bicycle shop. And you, Tom?” “I am not working today. I am reading a book and listening to music.”"
+      - target: "„Bist du Lehrer, Tom?“ „Nein, ich bin Student. Ich studiere Englisch. Aber heute lerne ich nicht. Heute sehe ich einen Film.“"
+        en: "“Are you a teacher, Tom?” “No, I am a student. I study English. But today I am not studying. Today I am watching a film.”"
+      - target: "„Was machst du gern, Tom?“ „Ich singe sehr gern! Hörst du?“ „Ja, Tom, ich höre. Ich arbeite jetzt. Tschüss!“"
+        en: "“What do you like doing, Tom?” “I love singing! Can you hear?” “Yes, Tom, I can hear. I am working now. Bye!”"
+    questions:
+      - {question_en: "What does Anna do today?", options: [She works, She reads a book, She swims], answer_index: 0, paragraph: 0}
+      - {question_en: "What does Tom study at university?", options: [German, French, English], answer_index: 2, paragraph: 1}
+      - {question_en: "What does Tom like doing very much?", options: [Cooking, Singing, Dancing], answer_index: 1, paragraph: 2}
+  - unit: de.a1.u03
+    banner_en: Anna works hard in her bicycle shop. Today Tom brings her lunch, and in the evening they go to a café.
+    status: unreviewed
+    date: "2026-12-03"
+    title: Pizza und Kuchen
+    title_en: Pizza and cake
+    new_words:
+      - {word: Café, en: [café]}
+    paragraphs:
+      - target: "Anna arbeitet heute sehr viel. Sie hat Hunger und Durst. Da kommt Tom mit einer Pizza und einer Flasche Wasser. „Mittagessen für dich, Anna!“ Anna isst drei Stück Pizza. Tom isst ein Stück."
+        en: "Anna is working a lot today. She is hungry and thirsty. Then Tom comes with a pizza and a bottle of water. “Lunch for you, Anna!” Anna eats three slices of pizza. Tom eats one slice."
+      - target: "Am Abend gehen Anna und Tom in ein Café. Anna trinkt einen Tee mit Milch. Tom nimmt einen Kaffee und ein Stück Kuchen. Der Kuchen ist sehr gut. Tom möchte noch ein Stück. Und noch ein Stück."
+        en: "In the evening Anna and Tom go to a café. Anna drinks a tea with milk. Tom has a coffee and a piece of cake. The cake is very good. Tom would like another piece. And another piece."
+      - target: "„Die Rechnung, bitte!“ „Das macht zwölf Euro.“ „Tom, bezahlst du?“ „Nein, Anna, ich esse noch. Ich möchte noch ein Stück Kuchen!“ Anna bezahlt alles. Tom isst vier Stück Kuchen und hat jetzt keinen Hunger."
+        en: "“The bill, please!” “That comes to twelve euros.” “Tom, are you paying?” “No, Anna, I am still eating. I would like another piece of cake!” Anna pays for everything. Tom eats four pieces of cake and now he is not hungry."
+    questions:
+      - {question_en: "What does Tom bring for lunch?", options: [Soup and bread, A pizza and water, Fish and vegetables], answer_index: 1, paragraph: 0}
+      - {question_en: "What does Anna drink in the café?", options: [Tea with milk, A coffee, A glass of wine], answer_index: 0, paragraph: 1}
+      - {question_en: "Who pays the bill at the café?", options: [Tom, They pay together, Anna], answer_index: 2, paragraph: 2}
+  - unit: de.a1.u04
+    banner_en: A visitor to Anna's bicycle shop is looking for the station, and her friend Tom wants to help.
+    status: unreviewed
+    date: "2026-12-03"
+    title: Der Weg zum Bahnhof
+    title_en: The way to the station
+    new_words:
+      - {word: Fahrradladen, en: [bicycle shop, bike shop]}
+    paragraphs:
+      - target: "Anna hat einen Fahrradladen in einer kleinen Straße in Hamburg. Heute kommt ein Herr aus Köln. Er sucht den Bahnhof. „Ist der Bahnhof weit?“ „Nein, er ist hier in der Nähe. Sie können zu Fuß gehen.“"
+        en: "Anna has a bicycle shop in a small street in Hamburg. Today a gentleman from Cologne comes in. He is looking for the station. “Is the station far?” “No, it is nearby. You can go on foot.”"
+      - target: "Anna hilft gern. „Gehen Sie hier links und dann immer geradeaus. An der ersten Ecke gehen Sie rechts. Dort ist der Bahnhof.“ „Danke!“ Der Herr geht. Anna arbeitet, und Tom liest ein Buch."
+        en: "Anna is glad to help. “Go left here and then straight on. At the first corner, go right. The station is there.” “Thank you!” The gentleman leaves. Anna works, and Tom reads a book."
+      - target: "Am Abend ist der Herr aus Köln noch hier. Er findet den Bahnhof nicht! Tom hilft. Tom und der Herr fahren Fahrrad. Aber Tom fährt an der Ecke rechts, nicht links. Jetzt sind sie im Park. „Tom, weißt du den Weg?“"
+        en: "In the evening the gentleman from Cologne is still here. He cannot find the station! Tom helps. Tom and the gentleman ride bikes. But Tom turns right at the corner, not left. Now they are in the park. “Tom, do you know the way?”"
+    questions:
+      - {question_en: "What is the man from Cologne looking for?", options: [The museum, The station, A bank], answer_index: 1, paragraph: 0}
+      - {question_en: "Where does Anna say to turn right?", options: [At the first corner, At the park, At the station], answer_index: 0, paragraph: 1}
+      - {question_en: "Where are Tom and the man at the end?", options: [At the station, In the shop, In the park], answer_index: 2, paragraph: 2}
+  - unit: de.a1.u05
+    banner_en: Tom needs a new coat but has little money, so Anna goes shopping with him in Hamburg.
+    status: unreviewed
+    date: "2026-12-03"
+    title: Der gelbe Mantel
+    title_en: The yellow coat
+    new_words: []
+    paragraphs:
+      - target: "Tom braucht einen neuen Mantel. Er hat nicht viel Geld. Anna geht mit Tom in ein kleines Geschäft in der Stadt. Dort gibt es Mäntel in vier Farben: schwarz, blau, braun und gelb."
+        en: "Tom needs a new coat. He does not have much money. Anna goes with Tom to a small shop in town. There are coats there in four colours: black, blue, brown and yellow."
+      - target: "Tom mag den gelben Mantel. Er kostet zwanzig Euro. Das ist billig! Anna findet ihn hässlich. Der schwarze Mantel gefällt ihr. Er passt Tom perfekt, aber er ist sehr teuer."
+        en: "Tom likes the yellow coat. It costs twenty euros. That is cheap! Anna finds it ugly. She likes the black coat. It fits Tom perfectly, but it is very expensive."
+      - target: "Tom kauft den gelben Mantel und bezahlt mit Karte. Jetzt trägt er den Mantel jeden Tag. Auf dem Fahrrad sieht man Tom jetzt sehr gut, auch in der Nacht. Hässlich, aber toll, findet Anna."
+        en: "Tom buys the yellow coat and pays by card. Now he wears the coat every day. On his bike you can see Tom very well now, even at night. Ugly, but great, Anna thinks."
+    questions:
+      - {question_en: "Why does Tom go to the shop?", options: [He needs shoes, He needs a new coat, He wants a hat], answer_index: 1, paragraph: 0}
+      - {question_en: "Which coat does Anna like best?", options: [The yellow one, The brown one, The black one], answer_index: 2, paragraph: 1}
+      - {question_en: "How does Tom pay for the coat?", options: [By card, With cash, Anna pays], answer_index: 0, paragraph: 2}
+  - unit: de.a1.u06
+    banner_en: Anna lives in a small flat in Hamburg with an old cat. Today her brother and his family come to visit.
+    status: unreviewed
+    date: "2026-12-03"
+    title: Die Familie kommt
+    title_en: The family is coming
+    new_words: []
+    paragraphs:
+      - target: "Anna hat eine kleine Wohnung in Hamburg. Sie hat zwei Zimmer, eine Küche und ein Bad, aber keinen Garten. Anna wohnt dort mit einer Katze. Die Katze ist alt und nicht sehr freundlich."
+        en: "Anna has a small flat in Hamburg. It has two rooms, a kitchen and a bathroom, but no garden. Anna lives there with a cat. The cat is old and not very friendly."
+      - target: "Heute kommt Lukas, der Bruder von Anna. Er ist verheiratet und hat zwei Kinder, einen Sohn und eine Tochter. Die Familie ist sehr nett und lustig. Und sie haben einen Hund!"
+        en: "Today Lukas, Anna's brother, comes to visit. He is married and has two children, a son and a daughter. The family is very nice and funny. And they have a dog!"
+      - target: "Der Hund ist jung und liebt Katzen. Aber die Katze liebt keine Hunde. Sie ist jetzt im Bett und kommt nicht. Am Abend geht die Familie mit dem Hund nach Hause. Dann kommt die Katze in die Küche. Sie hat Hunger."
+        en: "The dog is young and loves cats. But the cat does not love dogs. She is in bed now and does not come out. In the evening the family goes home with the dog. Then the cat comes into the kitchen. She is hungry."
+    questions:
+      - {question_en: "What does Anna's flat not have?", options: [A kitchen, A garden, A bathroom], answer_index: 1, paragraph: 0}
+      - {question_en: "How many children does Lukas have?", options: [One, Three, Two], answer_index: 2, paragraph: 1}
+      - {question_en: "Where is the cat while the dog is there?", options: [In the bed, In the kitchen, In the garden], answer_index: 0, paragraph: 2}
+  - unit: de.a1.u07
+    banner_en: Anna's day in the bicycle shop starts early. Her friend Tom wants to meet her at the weekend, but not too early.
+    status: unreviewed
+    date: "2026-12-03"
+    title: Sonntag um elf
+    title_en: Sunday at eleven
+    new_words:
+      - {word: Café, en: [café]}
+    paragraphs:
+      - target: "Anna steht jeden Tag um sechs Uhr auf. Sie duscht und frühstückt schnell. Um halb acht fährt sie mit dem Fahrrad zur Arbeit. Sie arbeitet von acht bis sechs."
+        en: "Anna gets up at six o'clock every day. She has a quick shower and breakfast. At half past seven she rides her bike to work. She works from eight to six."
+      - target: "Am Mittwoch kommt Tom zu Anna ins Geschäft. „Hast du am Wochenende Zeit? Wir können zusammen frühstücken.“ „Am Samstag muss ich leider arbeiten, aber am Sonntag habe ich Zeit. Um neun Uhr?“ „Um neun? Das ist sehr früh! Vielleicht um elf?“"
+        en: "On Wednesday Tom comes to see Anna in the shop. “Do you have time at the weekend? We can have breakfast together.” “On Saturday I have to work, unfortunately, but on Sunday I have time. At nine o'clock?” “At nine? That is very early! Maybe at eleven?”"
+      - target: "Am Sonntag steht Tom um halb elf auf. Er hat keine Zeit und duscht nicht. Um Viertel nach elf ist er im Café. Anna ist da und liest ein Buch. „Du kommst spät, Tom!“ „Ja, aber ich habe Hunger!“"
+        en: "On Sunday Tom gets up at half past ten. He has no time and does not shower. At a quarter past eleven he is in the café. Anna is there and is reading a book. “You are late, Tom!” “Yes, but I am hungry!”"
+    questions:
+      - {question_en: "At what time does Anna get up in the morning?", options: [At seven thirty, At six o'clock, At eight o'clock], answer_index: 1, paragraph: 0}
+      - {question_en: "Why can't Anna meet her friend on Saturday?", options: [She has to work, She is ill, Tom is away], answer_index: 0, paragraph: 1}
+      - {question_en: "What is Anna doing when Tom arrives at the café?", options: [Eating breakfast, Sleeping, Reading a book], answer_index: 2, paragraph: 2}
+  - unit: de.a1.u08
+    banner_en: Anna takes a week's holiday by the sea, and her friend Tom looks after the bicycle shop in Hamburg.
+    status: unreviewed
+    date: "2026-12-03"
+    title: Urlaub am Meer
+    title_en: Holiday by the sea
+    new_words: []
+    paragraphs:
+      - target: "Anna macht Urlaub. Sie fährt mit dem Zug ans Meer. Ihr Fahrrad nimmt sie auch mit. Tom bleibt eine Woche in Hamburg und arbeitet im Geschäft."
+        en: "Anna is going on holiday. She travels to the sea by train. She takes her bike with her too. Tom stays in Hamburg for a week and works in the shop."
+      - target: "Das Hotel ist klein und sauber. Anna hat ein Zimmer im ersten Stock. Aber es gibt ein Problem. Das Fenster ist kaputt, und die Straße ist sehr laut. Das Licht funktioniert auch nicht. „Haben Sie noch ein Zimmer frei?“ „Leider nein.“"
+        en: "The hotel is small and clean. Anna has a room on the first floor. But there is a problem. The window is broken, and the street is very loud. The light does not work either. “Do you have another room free?” “Unfortunately not.”"
+      - target: "Am Abend muss Tom Anna anrufen. „Anna, wo ist der Schlüssel für das Geschäft? Ich kann die Tür nicht öffnen!“ Anna sucht in ihrer Tasche. Da ist der Schlüssel, hier am Meer. „Entschuldigung, Tom!“"
+        en: "In the evening Tom has to call Anna. “Anna, where is the key to the shop? I cannot open the door!” Anna looks in her bag. There is the key, here by the sea. “Sorry, Tom!”"
+    questions:
+      - {question_en: "How does Anna travel to the sea?", options: [By plane, By train, By car], answer_index: 1, paragraph: 0}
+      - {question_en: "What is wrong with the window in the room?", options: [It is broken, It is dirty, It is too small], answer_index: 0, paragraph: 1}
+      - {question_en: "Why can Tom not open the shop door?", options: [The door is broken, He is ill, Anna has the key], answer_index: 2, paragraph: 2}
+  - unit: de.a2.u01
+    banner_en: Yesterday was Anna's birthday and there was a party at her bicycle shop. Tom missed it, and now he tells her why.
+    status: unreviewed
+    date: "2026-12-03"
+    title: Tom im Zug
+    title_en: Tom on the train
+    new_words: []
+    paragraphs:
+      - target: "Gestern hatte Anna Geburtstag. Am Abend hat sie eine kleine Party im Geschäft gemacht. Ihre Familie und ihre Freunde sind gekommen. Sie haben gegessen, getrunken und getanzt. Es war sehr schön. Aber Tom war nicht da."
+        en: "Yesterday was Anna's birthday. In the evening she had a small party in the shop. Her family and her friends came. They ate, drank and danced. It was very nice. But Tom was not there."
+      - target: "Anna hat lange auf Tom gewartet und ihn angerufen. Wo war er? Was ist passiert? Um zwölf Uhr ist sie müde nach Hause gegangen."
+        en: "Anna waited a long time for Tom and called him. Where was he? What happened? At twelve o'clock she went home, tired."
+      - target: "Heute Morgen ist Tom ins Geschäft gekommen. Er war sehr müde und hat Anna alles erzählt. Gestern Nachmittag hat er einen Kuchen für Anna gekauft. Danach ist er mit dem Zug zur Party gefahren. Im Zug war es warm, und plötzlich ist er eingeschlafen."
+        en: "This morning Tom came into the shop. He was very tired and told Anna everything. Yesterday afternoon he bought a cake for Anna. After that he took the train to the party. It was warm on the train, and suddenly he fell asleep."
+      - target: "Er ist erst in Berlin angekommen! Dort hat er lange gewartet. Spät in der Nacht ist er nach Hamburg zurückgekommen. Und der Kuchen? Den hat er im Zug gegessen. Schließlich hat Anna gefragt: „War der Kuchen gut?“ „Sehr gut“, hat Tom gesagt."
+        en: "He did not get off until Berlin! He waited there a long time. Late at night he came back to Hamburg. And the cake? He ate it on the train. In the end Anna asked: “Was the cake good?” “Very good,” Tom said."
+    questions:
+      - {question_en: "What happened at the shop yesterday evening?", options: [A birthday party, A football match, A concert], answer_index: 0, paragraph: 0}
+      - {question_en: "What did Anna do at twelve o'clock?", options: [She called Tom, She went home, She ate cake], answer_index: 1, paragraph: 1}
+      - {question_en: "What did Tom buy for Anna yesterday afternoon?", options: [Some flowers, A book, A cake], answer_index: 2, paragraph: 2}
+      - {question_en: "Where did Tom wake up after falling asleep?", options: [In Munich, In Berlin, In Cologne], answer_index: 1, paragraph: 3}
+  - unit: de.a2.u02
+    banner_en: Anna has a bad cold but wants to work, so her friend Tom looks after the bicycle shop for a day.
+    status: unreviewed
+    date: "2026-12-03"
+    title: Gute Besserung, Anna!
+    title_en: Get well soon!
+    new_words:
+      - {word: repariert, en: [repairs, mends]}
+    paragraphs:
+      - target: "Seit Montag fühlt sich Anna nicht gut. Sie hat Fieber und Kopfschmerzen, und der Hals tut weh. Aber sie will nicht zu Hause bleiben. Im Geschäft warten drei kaputte Fahrräder auf sie."
+        en: "Since Monday Anna has not been feeling well. She has a temperature and a headache, and her throat hurts. But she does not want to stay at home. Three broken bikes are waiting for her in the shop."
+      - target: "Am Dienstag kommt Tom ins Geschäft. „Du bist krank, Anna“, sagt er. „Du sollst dich ausruhen. Heute mache ich die Arbeit.“ Anna ist sehr müde. Sie geht nach Hause und schläft sofort ein."
+        en: "On Tuesday Tom comes into the shop. “You are ill, Anna,” he says. “You should rest. Today I will do the work.” Anna is very tired. She goes home and falls asleep at once."
+      - target: "Tom repariert die Fahrräder. Am Nachmittag muss er Anna anrufen. „Ich habe ein Problem“, sagt er. „Meine Hand tut sehr weh, und mein Rücken auch. Und ein Fahrrad ist immer noch kaputt.“"
+        en: "Tom repairs the bikes. In the afternoon he has to call Anna. “I have a problem,” he says. “My hand hurts a lot, and my back too. And one bike is still broken.”"
+      - target: "Am Mittwoch gehen Anna und Tom zusammen zur Ärztin. Sie haben einen Termin um neun Uhr. Die Ärztin sagt: „Anna, Sie haben eine Erkältung. Nehmen Sie dieses Medikament dreimal am Tag und bleiben Sie im Bett. Und Ihre Hand, Tom, ist nicht schlimm. Aber bitte keine Fahrräder mehr! Gute Besserung!“"
+        en: "On Wednesday Anna and Tom go to the doctor together. They have an appointment at nine o'clock. The doctor says: “Anna, you have a cold. Take this medicine three times a day and stay in bed. And your hand, Tom, is not serious. But no more bikes, please! Get well soon!”"
+    questions:
+      - {question_en: "What is wrong with Anna since Monday?", options: [Her back hurts, She has a temperature and a headache, She has hurt her arm], answer_index: 1, paragraph: 0}
+      - {question_en: "What does Anna do after Tom arrives?", options: [She goes home and falls asleep, She repairs the bikes, She goes to the doctor], answer_index: 0, paragraph: 1}
+      - {question_en: "What hurts Tom in the afternoon?", options: [His head and his eyes, His foot, His hand and his back], answer_index: 2, paragraph: 2}
+      - {question_en: "How often should Anna take the medicine?", options: [Once a day, Three times a day, Twice a week], answer_index: 1, paragraph: 3}
+  - unit: de.a2.u03
+    banner_en: Anna's bicycle shop has too much work, so she is looking for a colleague. The first person at the interview is someone she knows.
+    status: unreviewed
+    date: "2026-12-03"
+    title: Das Gespräch
+    title_en: The interview
+    new_words: []
+    paragraphs:
+      - target: "Im Geschäft von Anna gibt es sehr viel Arbeit. Sie arbeitet jeden Tag zehn Stunden. Das ist zu viel! Deshalb sucht sie einen Kollegen oder eine Kollegin. Im Fenster steht jetzt: „Stelle frei! Wir suchen einen netten Menschen, der Fahrräder liebt.“"
+        en: "There is a lot of work in Anna's shop. She works ten hours every day. That is too much! That is why she is looking for a colleague. Now the window says: “Job available! We are looking for a nice person who loves bikes.”"
+      - target: "Am Montag um neun Uhr kommt der erste Mann zum Gespräch. Es ist Tom! Er trägt ein weißes Hemd und einen schwarzen Pullover. „Guten Tag, Frau Chefin“, sagt er. Anna denkt, dass das nicht wahr ist."
+        en: "On Monday at nine o'clock the first man comes for an interview. It is Tom! He is wearing a white shirt and a black jumper. “Good morning, boss,” he says. Anna thinks that this cannot be true."
+      - target: "Anna stellt ihre Fragen. „Haben Sie Erfahrung?“ „Ja, ich fahre seit zwanzig Jahren Fahrrad.“ „Warum möchten Sie bei uns arbeiten?“ „Weil ich Fahrräder liebe und weil ich Geld brauche.“ „Sind Sie immer pünktlich?“ „Ich hoffe es.“"
+        en: "Anna asks her questions. “Do you have experience?” “Yes, I have been riding a bike for twenty years.” “Why would you like to work for us?” “Because I love bikes and because I need money.” “Are you always on time?” “I hope so.”"
+      - target: "Anna glaubt, dass Tom gut ins Team passt. Er ist freundlich und spricht drei Sprachen. Das ist wichtig, weil nicht jeder Kunde Deutsch spricht. „Wann können Sie anfangen?“ „Morgen um acht!“ Am Dienstag kommt Tom um halb neun. Pünktlich ist er nicht, aber er hat Kaffee und Kuchen für das Team."
+        en: "Anna believes that Tom fits well into the team. He is friendly and speaks three languages. That is important, because not every customer speaks German. “When can you start?” “Tomorrow at eight!” On Tuesday Tom arrives at half past eight. He is not on time, but he has coffee and cake for the team."
+    questions:
+      - {question_en: "Why is Anna looking for a colleague?", options: [She is ill, She works too much, She wants a holiday], answer_index: 1, paragraph: 0}
+      - {question_en: "Who comes to the interview on Monday?", options: [Tom, Lukas, A police officer], answer_index: 0, paragraph: 1}
+      - {question_en: "Why does Tom want to work in the shop?", options: [He needs a bike, He likes the boss, He loves bikes and needs money], answer_index: 2, paragraph: 2}
+      - {question_en: "When does Tom arrive on Tuesday?", options: [At eight, At half past eight, At nine], answer_index: 1, paragraph: 3}
+  - unit: de.a2.u04
+    banner_en: Tom turns thirty next week. Anna has an idea for a present from her bicycle shop, and Tom has plans for the weekend.
+    status: unreviewed
+    date: "2026-12-03"
+    title: Ein Geschenk für Tom
+    title_en: A present for Tom
+    new_words: []
+    paragraphs:
+      - target: "Nächste Woche wird Tom dreißig Jahre alt. Er wird eine große Party feiern, mit Musik, Pizza und Kuchen. Er schreibt zwanzig Einladungen. Die erste Einladung ist für Anna."
+        en: "Next week Tom will be thirty years old. He will have a big party, with music, pizza and cake. He writes twenty invitations. The first invitation is for Anna."
+      - target: "„Was soll ich ihm schenken?“, denkt Anna. Bald hat sie eine Idee. Tom hat ein sehr altes Fahrrad, und es ist immer kaputt. Deshalb wird sie ihm ein neues Fahrrad aus ihrem Geschäft schenken. Es ist blau und sehr schnell. Das Geschenk wird sie zur Party mitbringen."
+        en: "“What should I give him?” Anna thinks. Soon she has an idea. Tom has a very old bike, and it is always broken. That is why she will give him a new bike from her shop. It is blue and very fast. She will bring the present to the party."
+      - target: "Tom hat auch einen Plan. Nach der Party will er mit Anna in die Berge fahren. Anna hat einen Vorschlag: „Fahren wir doch lieber an den See. In Hamburg gibt es keine Berge, Tom!“ „Gute Idee“, sagt Tom. „Aber mein Fahrrad ist kaputt.“ „Das wird kein Problem sein“, sagt Anna."
+        en: "Tom has a plan too. After the party he wants to go to the mountains with Anna. Anna has a suggestion: “Let's go to the lake instead. There are no mountains in Hamburg, Tom!” “Good idea,” says Tom. “But my bike is broken.” “That will not be a problem,” says Anna."
+      - target: "„Ich werde dich am Sonntag um sieben abholen“, sagt Anna. „Bis dann!“ Um sieben? Das ist sehr früh, denkt Tom. Wahrscheinlich wird er dann noch schlafen."
+        en: "“I will pick you up on Sunday at seven,” says Anna. “See you then!” At seven? That is very early, Tom thinks. He will probably still be asleep then."
+    questions:
+      - {question_en: "What will Tom celebrate next week?", options: [His thirtieth birthday, His wedding, A new job], answer_index: 0, paragraph: 0}
+      - {question_en: "What will Anna give Tom as a present?", options: [A blue jacket, A new bike, A book], answer_index: 1, paragraph: 1}
+      - {question_en: "Why does Anna suggest the lake?", options: [Tom cannot swim, The lake is near her shop, There are no mountains in Hamburg], answer_index: 2, paragraph: 2}
+      - {question_en: "What does Tom think about seven o'clock?", options: [It is perfect, It is very early, It is too late], answer_index: 1, paragraph: 3}
+  - unit: de.a2.u05
+    banner_en: It rains a lot in Hamburg, even in summer. On a sunny Sunday, Anna and Tom ride their bikes to a lake.
+    status: unreviewed
+    date: "2026-12-03"
+    title: Sommer in Hamburg
+    title_en: Summer in Hamburg
+    new_words: []
+    paragraphs:
+      - target: "In Hamburg regnet es oft: im Frühling, im Sommer, im Herbst und im Winter. Aber auch wenn es regnet, fahren die Menschen hier Fahrrad. Anna fährt jeden Tag mit dem Fahrrad zur Arbeit. Sie fährt im Regen, im Wind und manchmal auch im Schnee."
+        en: "In Hamburg it often rains: in spring, in summer, in autumn and in winter. But even when it rains, people here ride bikes. Anna rides her bike to work every day. She rides in the rain, in the wind and sometimes in the snow too."
+      - target: "Im Juli ist der Sommer endlich da. Am Sonntag scheint die Sonne, und es ist dreißig Grad. Anna und Tom fahren an den See. Tom nimmt einen Regenschirm mit. Anna fragt: „Warum? Der Himmel ist blau, und es gibt keine Wolke!“ Tom sagt: „Wir sind in Hamburg.“"
+        en: "In July summer is finally here. On Sunday the sun is shining, and it is thirty degrees. Anna and Tom ride to the lake. Tom takes an umbrella with him. Anna asks: “Why? The sky is blue, and there is not a single cloud!” Tom says: “We are in Hamburg.”"
+      - target: "Am See ist es sehr schön. Sie schwimmen, essen Brot und Käse und sitzen in der Sonne. Aber am Nachmittag kommt Wind. Plötzlich wird der Himmel dunkel, und es regnet sehr viel."
+        en: "It is very nice at the lake. They swim, eat bread and cheese and sit in the sun. But in the afternoon the wind comes. Suddenly the sky gets dark, and it rains a lot."
+      - target: "Anna ist nass, ihre Jacke ist nass, ihr Brot ist nass. Aber Tom ist nicht nass. Er hat ja einen Regenschirm. Tom sagt: „Siehst du? Wenn man in Hamburg wohnt, muss man immer einen Regenschirm mitnehmen, auch im Juli.“"
+        en: "Anna is wet, her jacket is wet, her bread is wet. But Tom is not wet. He has an umbrella, after all. Tom says: “You see? When you live in Hamburg, you always have to take an umbrella with you, even in July.”"
+    questions:
+      - {question_en: "How does Anna get to work every day?", options: [By bus, By bike, On foot], answer_index: 1, paragraph: 0}
+      - {question_en: "What does Tom take to the lake?", options: [An umbrella, A warm coat, A book], answer_index: 0, paragraph: 1}
+      - {question_en: "What happens in the afternoon at the lake?", options: [The sun shines, It snows, It rains a lot], answer_index: 2, paragraph: 2}
+      - {question_en: "Why is Tom not wet at the end?", options: [He stays at home, He has an umbrella, He is swimming], answer_index: 1, paragraph: 3}
+  - unit: de.a2.u06
+    banner_en: Tom loves football and Anna loves taking photos. On Saturday the two friends go to a football match together.
+    status: unreviewed
+    date: "2026-12-03"
+    title: Drei zu null
+    title_en: Three nil
+    new_words: []
+    paragraphs:
+      - target: "In ihrer Freizeit fotografiert Anna gern. Sie geht auch gern wandern und malt manchmal. Tom spielt Gitarre, aber noch lieber sieht er Fußball. Er interessiert sich sehr für Sport."
+        en: "In her free time Anna likes taking photos. She also likes going hiking and sometimes paints. Tom plays the guitar, but he likes watching football even more. He is very interested in sport."
+      - target: "Am Freitag schickt Tom Anna eine Nachricht: „Ich habe zwei Eintrittskarten für das Spiel am Samstag. Kommst du mit?“ Anna interessiert sich nicht für Fußball. Aber sie geht gern mit Tom aus. Sie schreibt: „Ja, gern!“"
+        en: "On Friday Tom sends Anna a message: “I have two tickets for the match on Saturday. Are you coming along?” Anna is not interested in football. But she likes going out with Tom. She writes: “Yes, I'd love to!”"
+      - target: "Am Samstag muss sich Anna beeilen. Sie muss noch eine warme Jacke anziehen und mit dem Fahrrad zum Spiel fahren. Das Spiel ist sehr langweilig, findet Anna. Sie langweilt sich und fotografiert die Menschen, den Himmel und Tom."
+        en: "On Saturday Anna has to hurry. She still has to put on a warm jacket and ride her bike to the match. The match is very boring, Anna thinks. She is bored and takes photos of the people, the sky and Tom."
+      - target: "Die Mannschaft von Tom verliert drei zu null. Nach dem Spiel zeigt Anna ihm die Fotos. Auf zwanzig Fotos sieht man Tom: Tom mit Bier, Tom ohne Bier, Tom mit den Händen am Kopf. „Die Fotos sind toll“, sagt Tom. „Kannst du sie mir schicken? Dann haben wir heute doch etwas gewonnen.“"
+        en: "Tom's team loses three nil. After the match Anna shows him the photos. Tom is in twenty photos: Tom with a beer, Tom without a beer, Tom with his hands on his head. “The photos are great,” says Tom. “Can you send them to me? Then we did win something today after all.”"
+    questions:
+      - {question_en: "What does Anna like doing in her free time?", options: [Playing football, Taking photos, Playing the piano], answer_index: 1, paragraph: 0}
+      - {question_en: "What does Tom have for the match on Saturday?", options: [Two tickets, A new guitar, A football], answer_index: 0, paragraph: 1}
+      - {question_en: "What does Anna think of the match?", options: [It is exciting, It is too short, It is very boring], answer_index: 2, paragraph: 2}
+      - {question_en: "What is the final score of the match?", options: [Two to one, Three nil, Nil all], answer_index: 1, paragraph: 3}
+  - unit: de.a2.u07
+    banner_en: Anna has changed things round in her bicycle shop, and an old gentleman comes in looking for the best bike.
+    status: unreviewed
+    date: "2026-12-03"
+    title: Das beste Fahrrad
+    title_en: The best bike
+    new_words: []
+    paragraphs:
+      - target: "Anna hat ihr Geschäft neu gemacht. Jetzt hängen die Fahrräder an der Wand. Zwischen dem Fenster und der Tür steht ein altes Sofa für die Kunden. Über dem Sofa hängt ein großes Bild von Hamburg. Die Schlüssel liegen im Schrank hinter der Tür."
+        en: "Anna has redone her shop. Now the bikes hang on the wall. Between the window and the door there is an old sofa for the customers. Above the sofa hangs a big picture of Hamburg. The keys are in the cupboard behind the door."
+      - target: "Am Montag kommt ein alter Herr. Er hat kurze weiße Haare, eine Brille und einen langen Bart. „Ich brauche ein Fahrrad“, sagt er, „aber das beste!“ Anna zeigt ihm zwei Fahrräder. Das rote Fahrrad ist leichter als das blaue. Das blaue ist schneller, aber es ist auch teurer."
+        en: "On Monday an old gentleman comes in. He has short white hair, glasses and a long beard. “I need a bike,” he says, “but the best one!” Anna shows him two bikes. The red bike is lighter than the blue one. The blue one is faster, but it is also more expensive."
+      - target: "Der Herr fährt zuerst mit dem roten Fahrrad, dann mit dem blauen. „Das rote ist genauso schnell wie das blaue“, sagt er. „Und es ist billiger. Ich nehme das rote!“"
+        en: "The gentleman first rides the red bike, then the blue one. “The red one is just as fast as the blue one,” he says. “And it is cheaper. I will take the red one!”"
+      - target: "Da kommt Tom ins Geschäft. „Hallo, Großvater!“, sagt er. Jetzt sieht Anna es: Tom und der Großvater sehen sich sehr ähnlich. Der Großvater ist achtzig Jahre alt und fährt schneller als Tom. „Das ist nicht schwer“, sagt der Großvater."
+        en: "Then Tom comes into the shop. “Hello, Grandad!” he says. Now Anna sees it: Tom and his grandfather look very alike. The grandfather is eighty years old and rides faster than Tom. “That is not hard,” says the grandfather."
+    questions:
+      - {question_en: "What hangs above the sofa in the shop?", options: [A clock, A picture of Hamburg, A bike], answer_index: 1, paragraph: 0}
+      - {question_en: "What does the old gentleman look like?", options: [He has short white hair and a beard, He has long black hair, He wears a big hat], answer_index: 0, paragraph: 1}
+      - {question_en: "Which bike does the gentleman take?", options: [The blue one, Both bikes, The red one], answer_index: 2, paragraph: 2}
+      - {question_en: "Who is the old gentleman in the story?", options: [Anna's father, Tom's grandfather, A teacher], answer_index: 1, paragraph: 3}
+  - unit: de.a2.u08
+    banner_en: Anna and Tom remember how they first met five years ago, on a dark evening outside her new bicycle shop.
+    status: unreviewed
+    date: "2026-12-03"
+    title: Pech und Glück
+    title_en: Unlucky, then lucky
+    new_words:
+      - {word: repariert, en: [repaired, mended]}
+    paragraphs:
+      - target: "Anna und Tom kennen sich schon lange. Aber wie haben sie sich kennengelernt? Tom erinnert sich noch gut an den Tag. Es war vor fünf Jahren, im November. Anna hatte ihr Geschäft erst seit einem Monat."
+        en: "Anna and Tom have known each other for a long time. But how did they meet? Tom still remembers the day well. It was five years ago, in November. Anna had only had her shop for a month."
+      - target: "Tom ist damals jeden Tag mit einem sehr alten Fahrrad zur Universität gefahren. Das Fahrrad war gefährlich, weil das Licht nicht funktioniert hat. An einem dunklen Abend hatte Tom einen Unfall. Er ist gegen die Tür von einem kleinen Geschäft gefahren."
+        en: "Back then Tom rode a very old bike to the university every day. The bike was dangerous, because the light did not work. One dark evening Tom had an accident. He rode into the door of a small shop."
+      - target: "Es war das Geschäft von Anna. Sie hat Tom einen Tee gemacht und das Fahrrad repariert. „Ich hatte Angst“, erzählt Tom, „aber Anna war wunderbar. Ich hatte Pech mit dem Fahrrad, aber Glück mit dem Geschäft.“"
+        en: "It was Anna's shop. She made Tom a tea and repaired the bike. “I was afraid,” Tom says, “but Anna was wonderful. I had bad luck with the bike, but good luck with the shop.”"
+      - target: "Seit diesem Tag sind sie Freunde. „Hast du schon mal einen besseren Kunden gehabt?“, fragt Tom heute. „Nein, nie“, sagt Anna. „Aber die Rechnung für die Tür hast du immer noch nicht bezahlt.“"
+        en: "Since that day they have been friends. “Have you ever had a better customer?” Tom asks today. “No, never,” says Anna. “But you still have not paid the bill for the door.”"
+    questions:
+      - {question_en: "When did Anna and Tom first meet?", options: [Last year, Five years ago, At school], answer_index: 1, paragraph: 0}
+      - {question_en: "Why was Tom's old bike dangerous?", options: [The light did not work, It had no brakes, It was too small], answer_index: 0, paragraph: 1}
+      - {question_en: "What did Anna do after the accident?", options: [She called the police, She sold him a new bike, She made tea and repaired his bike], answer_index: 2, paragraph: 2}
+      - {question_en: "What has Tom still not paid for?", options: [The tea, The door, His new bike], answer_index: 1, paragraph: 3}

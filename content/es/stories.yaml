@@ -1,0 +1,377 @@
+# The written stories of the Spanish course (module 19): one per unit, read with no AI.
+# Every word is taught by its unit or earlier, a glossed function word, a number, a name, or one
+# of the story's new words. Original text under the course content's licence (CC BY-SA 4.0); the
+# people, streets and businesses are invented.
+schema: parley.stories/1
+lang: es
+cast:
+  - {name: Lucía, about_en: runs a small bakery-café in Seville}
+  - {name: Pablo, about_en: her neighbour}
+glosses:
+  a: [to, at]
+  al: [to the, at the]
+  con: [with]
+  de: [of, from]
+  del: [of the, from the]
+  e: [and]
+  el: [the]
+  ella: [she, her]
+  en: [in, "on", at]
+  la: [the, her, it]
+  las: [the, them]
+  le: [to him, to her]
+  lo: [him, it]
+  los: [the, them]
+  me: [me, myself]
+  mi: [my]
+  "no": ["no", not]
+  o: [or]
+  para: [for, to]
+  pero: [but]
+  por: [for, by, through]
+  que: [that, than, who]
+  qué: [what, how]
+  quién: [who]
+  se: [himself, herself, themselves]
+  sí: ["yes"]
+  su: [his, her, their, your]
+  sus: [his, her, their, your]
+  te: [you, yourself]
+  tu: [your]
+  tú: [you]
+  un: [a, one]
+  una: [a, one]
+  unas: [some]
+  usted: [you]
+  "y": [and]
+  yo: [I]
+  cuánto: [how much]
+  dónde: [where]
+stories:
+  - unit: es.a1.u01
+    banner_en: Lucía runs a small bakery-café in Seville. This morning she meets Pablo, her new neighbour.
+    status: unreviewed
+    date: "2026-12-03"
+    title: "Hola, vecino"
+    title_en: Hello, neighbour
+    new_words:
+      - {word: vecino, en: [neighbour]}
+      - {word: panadería, en: [bakery]}
+    paragraphs:
+      - target: "—Hola, buenos días. ¿Eres Lucía? —Sí, soy Lucía. ¿Y tú? —Me llamo Pablo. Soy tu vecino. —¡Mucho gusto, Pablo!"
+        en: "“Hello, good morning. Are you Lucía?” “Yes, I am. And who are you?” “My name is Pablo. I am your neighbour.” “Nice to meet you, Pablo!”"
+      - target: "—¿Eres de Sevilla, Pablo? —No, soy de Madrid. ¿Y tú? —Yo soy de aquí. Tengo una panadería. —¡Muy bien!"
+        en: "“Are you from Seville, Pablo?” “No, I am from Madrid. And you?” “I am from here. I have a bakery.” “Very good!”"
+      - target: "—¿Hablas inglés? —Sí, y también francés. ¿Y tú? —Yo hablo alemán. Bueno, adiós, Lucía. ¡Buenas noches! —¿Noches? Pablo, son las diez. —¡Perdón! Buenos días."
+        en: "“Do you speak English?” “Yes, and French too. And you?” “I speak German. Well, goodbye, Lucía. Good night!” “Night? Pablo, it is ten o'clock.” “Sorry! Good morning.”"
+    questions:
+      - {question_en: What does the man say that he is to her?, options: [Her brother, Her neighbour, Her teacher], answer_index: 1, paragraph: 0}
+      - {question_en: What does the woman say that she has?, options: [A bakery, A dog, A car], answer_index: 0, paragraph: 1}
+      - {question_en: Which language does the new neighbour speak?, options: [French, English, German], answer_index: 2, paragraph: 2}
+  - unit: es.a1.u02
+    banner_en: Lucía runs a small bakery-café in Seville. On Monday morning her neighbour Pablo comes in with his sister.
+    status: unreviewed
+    date: "2026-12-03"
+    title: "Una cerveza, por favor"
+    title_en: A beer, please
+    new_words: []
+    paragraphs:
+      - target: "Hoy es lunes. Son las ocho de la mañana. —¡Hola, Lucía! —Buenos días, Pablo. ¿Qué quieres? —Una cerveza, por favor."
+        en: "Today is Monday. It is eight o'clock in the morning. “Hello, Lucía!” “Good morning, Pablo. What would you like?” “A beer, please.”"
+      - target: "—¿Una cerveza? ¡Son las ocho! —Bueno, bueno. Un café y un bocadillo, por favor. —¿Y tu hermana? —Mi hermana Laura quiere agua."
+        en: "“A beer? It is eight o'clock!” “All right, all right. A coffee and a sandwich, please.” “And your sister?” “My sister Laura wants water.”"
+      - target: "—¿Te gusta el fútbol, Lucía? —No mucho. Me gusta la música. ¿La cuenta? Son seis euros. —Gracias. —De nada. ¡Buena semana, Pablo!"
+        en: "“Do you like football, Lucía?” “Not much. I like music. The bill? That is six euros.” “Thank you.” “You are welcome. Have a good week, Pablo!”"
+    questions:
+      - {question_en: What does Pablo ask for at first?, options: [A coffee, A beer, A tea], answer_index: 1, paragraph: 0}
+      - {question_en: What does his sister want to drink?, options: [Water, Beer, Tea], answer_index: 0, paragraph: 1}
+      - {question_en: How much does the bill come to?, options: [Ten euros, Five euros, Six euros], answer_index: 2, paragraph: 2}
+  - unit: es.a1.u03
+    banner_en: Lucía's bakery-café in Seville serves breakfast every morning. Today is Saturday, and Pablo is very hungry.
+    status: unreviewed
+    date: "2026-12-03"
+    title: "El desayuno de Pablo"
+    title_en: Pablo's breakfast
+    new_words: []
+    paragraphs:
+      - target: "Son las nueve de la mañana. En su café, Lucía tiene pan, queso, huevos, fruta y leche. Hoy es sábado. Pablo tiene mucha hambre."
+        en: "It is nine o'clock in the morning. In her café, Lucía has bread, cheese, eggs, fruit and milk. Today is Saturday. Pablo is very hungry."
+      - target: "—Buenos días, Lucía. Un café con leche, por favor. Y pan con queso. —¿Y para beber? ¿Un zumo de manzana? —Sí, gracias. Y dos huevos. —¿Dos huevos? —Bueno, tres."
+        en: "“Good morning, Lucía. A coffee with milk, please. And bread with cheese.” “And to drink? An apple juice?” “Yes, thank you. And two eggs.” “Two eggs?” “Well, three.”"
+      - target: "Lucía pone la comida en la mesa: un plato de huevos, un vaso de zumo, una taza de café y mucho pan. Pablo come y bebe. —¿Quieres más? —Sí, otro café, por favor. ¿Y tienes sopa? —¿Sopa? ¡Pablo, es el desayuno!"
+        en: "Lucía puts the food on the table: a plate of eggs, a glass of juice, a cup of coffee and a lot of bread. Pablo eats and drinks. “Do you want more?” “Yes, another coffee, please. And do you have soup?” “Soup? Pablo, it is breakfast!”"
+    questions:
+      - {question_en: What day of the week is it?, options: [Monday, Sunday, Saturday], answer_index: 2, paragraph: 0}
+      - {question_en: How many eggs does Pablo want in the end?, options: [Two, Three, Four], answer_index: 1, paragraph: 1}
+      - {question_en: What strange thing does he ask for at breakfast?, options: [Soup, Wine, Rice], answer_index: 0, paragraph: 2}
+  - unit: es.a1.u04
+    banner_en: Lucía's bakery-café is in the centre of Seville. Today a visitor asks her the way, and Pablo tries to help.
+    status: unreviewed
+    date: "2026-12-03"
+    title: "¿Dónde está el museo?"
+    title_en: Where is the museum?
+    new_words:
+      - {word: panadería, en: [bakery]}
+      - {word: mapa, en: [map]}
+    paragraphs:
+      - target: "La panadería de Lucía está en el centro de Sevilla, al lado de un banco. Delante de la panadería hay un parque. Un señor con un mapa viene al café."
+        en: "Lucía's bakery is in the centre of Seville, next to a bank. In front of the bakery there is a park. A man with a map comes into the café."
+      - target: "—Perdone, ¿dónde está el museo? —Está cerca. Puede ir a pie. Siga todo recto y gire a la derecha. El museo está allí, al lado del hotel. —Muchas gracias, señora."
+        en: "“Excuse me, where is the museum?” “It is near. You can go on foot. Go straight on and turn right. The museum is there, next to the hotel.” “Thank you very much, madam.”"
+      - target: "Pablo viene en bicicleta. —¡No, no! El museo está a la izquierda, al lado de la estación. —¿A la derecha o a la izquierda? El señor toma un taxi."
+        en: "Pablo arrives on his bicycle. “No, no! The museum is on the left, next to the station.” “On the right or on the left?” The man takes a taxi."
+    questions:
+      - {question_en: What is next to Lucía's bakery?, options: [A park, A bank, A hotel], answer_index: 1, paragraph: 0}
+      - {question_en: How can the man get to the museum?, options: [By bus, By taxi, On foot], answer_index: 2, paragraph: 1}
+      - {question_en: What does the man do in the end?, options: [He takes a taxi, He walks there, He buys a map], answer_index: 0, paragraph: 2}
+  - unit: es.a1.u05
+    banner_en: Lucía runs a small bakery-café in Seville. On Saturday afternoon she goes shopping for clothes with Pablo.
+    status: unreviewed
+    date: "2026-12-03"
+    title: "Un sombrero amarillo"
+    title_en: A yellow hat
+    new_words: []
+    paragraphs:
+      - target: "Es sábado por la tarde. Lucía y Pablo van a una tienda de ropa en el centro. Lucía busca un vestido azul. Pablo busca un sombrero."
+        en: "It is Saturday afternoon. Lucía and Pablo go to a clothes shop in the centre. Lucía is looking for a blue dress. Pablo is looking for a hat."
+      - target: "Pablo se prueba un sombrero amarillo muy grande. —¿Te gusta este, Lucía? —¿Ese? No mucho. ¿Por qué no pruebas el sombrero negro? Es más pequeño. —No, me gusta el amarillo."
+        en: "Pablo tries on a very big yellow hat. “Do you like this one, Lucía?” “That one? Not much. Why don't you try the black hat? It is smaller.” “No, I like the yellow one.”"
+      - target: "Lucía se prueba un vestido azul. Es de su talla y no es caro: cuesta treinta euros. Ella paga con tarjeta. El sombrero amarillo cuesta cincuenta euros. ¡Es muy caro! Pero Pablo lo compra y lo lleva todo el día."
+        en: "Lucía tries on a blue dress. It is her size and it is not expensive: it costs thirty euros. She pays by card. The yellow hat costs fifty euros. It is very expensive! But Pablo buys it and wears it all day."
+    questions:
+      - {question_en: What is Lucía looking for in the shop?, options: [A black hat, A blue dress, A red skirt], answer_index: 1, paragraph: 0}
+      - {question_en: What does Lucía think of the yellow hat?, options: [She loves it, She wants one too, She does not like it much], answer_index: 2, paragraph: 1}
+      - {question_en: How much does the yellow hat cost?, options: [Fifty euros, Fifteen euros, Thirty euros], answer_index: 0, paragraph: 2}
+  - unit: es.a1.u06
+    banner_en: Lucía's neighbour Pablo lives in a small flat in Seville. Today his grandmother comes from her village to visit him.
+    status: unreviewed
+    date: "2026-12-03"
+    title: "La abuela de Pablo"
+    title_en: Pablo's grandmother
+    new_words: []
+    paragraphs:
+      - target: "Pablo vive en un piso pequeño al lado del café de Lucía. El piso tiene una habitación, una cocina y un baño. Pablo tiene un gato negro. Hoy viene su abuela, Carmen. Ella vive en un pueblo."
+        en: "Pablo lives in a small flat next to Lucía's café. The flat has one bedroom, a kitchen and a bathroom. Pablo has a black cat. Today his grandmother, Carmen, is coming. She lives in a village."
+      - target: "La abuela Carmen es mayor, pero es muy alta y tiene el pelo blanco. Es amable e inteligente. Abre la puerta de la cocina. —¡Pablo! ¿Dónde están las sillas? —No tengo sillas, abuela. Como en la cama."
+        en: "Grandma Carmen is old, but she is very tall and has white hair. She is kind and clever. She opens the kitchen door. “Pablo! Where are the chairs?” “I have no chairs, Grandma. I eat on the bed.”"
+      - target: "Lucía viene con dos sillas viejas de su casa. Los tres comen en la cocina. —Lucía, ¿tienes novio? —No, señora. —Mi Pablo no tiene novia. Es guapo, alto y muy amable. Pablo cierra los ojos."
+        en: "Lucía comes with two old chairs from her house. The three of them eat in the kitchen. “Lucía, do you have a boyfriend?” “No, madam.” “My Pablo has no girlfriend. He is handsome, tall and very kind.” Pablo closes his eyes."
+    questions:
+      - {question_en: What animal does Pablo have at home?, options: [A dog, A black cat, A white cat], answer_index: 1, paragraph: 0}
+      - {question_en: Where does Pablo say that he eats?, options: [In the kitchen, In the garden, On the bed], answer_index: 2, paragraph: 1}
+      - {question_en: What does the grandmother ask Lucía about?, options: [Her boyfriend, Her job, Her house], answer_index: 0, paragraph: 2}
+  - unit: es.a1.u07
+    banner_en: Lucía runs a small bakery-café in Seville, so her day starts very early. Pablo, a teacher, usually starts much later.
+    status: unreviewed
+    date: "2026-12-03"
+    title: "Las cinco de la mañana"
+    title_en: Five in the morning
+    new_words:
+      - {word: panadería, en: [bakery]}
+    paragraphs:
+      - target: "Lucía se levanta a las cinco de la mañana. Se ducha, toma un café y hace el pan. Su panadería abre a las siete. Lucía trabaja mucho, pero le gusta su trabajo."
+        en: "Lucía gets up at five in the morning. She has a shower, drinks a coffee and makes the bread. Her bakery opens at seven. Lucía works a lot, but she likes her job."
+      - target: "Pablo es profesor en una escuela. Normalmente se despierta a las ocho menos cuarto. Sale de casa a las ocho y llega a la escuela a las ocho y cuarto. Sus clases empiezan a las nueve."
+        en: "Pablo is a teacher at a school. He usually wakes up at a quarter to eight. He leaves home at eight and gets to the school at a quarter past eight. His classes start at nine."
+      - target: "Pero hoy es el cumpleaños de Lucía. Pablo se levanta a las cinco, muy cansado, y va a la panadería con un libro para ella. —¡Pablo! ¿Qué haces aquí? —Es tu cumpleaños. A las diez, en su clase, el profesor duerme."
+        en: "But today is Lucía's birthday. Pablo gets up at five, very tired, and goes to the bakery with a book for her. “Pablo! What are you doing here?” “It is your birthday.” At ten o'clock, in his class, the teacher is asleep."
+    questions:
+      - {question_en: What time does Lucía get up in the morning?, options: [At seven, At five, At eight], answer_index: 1, paragraph: 0}
+      - {question_en: What kind of work does he do?, options: [He is a doctor, He works in an office, He is a teacher], answer_index: 2, paragraph: 1}
+      - {question_en: What does Pablo bring her for her birthday?, options: [A book, A cake, A coffee], answer_index: 0, paragraph: 2}
+  - unit: es.a1.u08
+    banner_en: Lucía has not had a holiday for a year. Pablo books a weekend in Valencia for them both, but the hotel is not perfect.
+    status: unreviewed
+    date: "2026-12-03"
+    title: "Un fin de semana en Valencia"
+    title_en: A weekend away in Valencia
+    new_words: []
+    paragraphs:
+      - target: "Lucía necesita unas vacaciones. Pablo reserva un hotel en Valencia para el fin de semana. El viernes por la tarde toman el tren en Sevilla con dos maletas. Lucía quiere ver la playa y visitar un museo."
+        en: "Lucía needs a holiday. Pablo books a hotel in Valencia for the weekend. On Friday afternoon they take the train in Seville with two suitcases. Lucía wants to see the beach and visit a museum."
+      - target: "En el hotel hay un problema. —Buenas noches. Tenemos una reserva: dos habitaciones. —Un momento... No, señor. Aquí hay una habitación doble. —¿Una? ¿Puede repetir, por favor?"
+        en: "At the hotel there is a problem. “Good evening. We have a booking: two rooms.” “One moment... No, sir. Here there is one double room.” “One? Can you say that again, please?”"
+      - target: "Hay otra habitación, en la planta nueve. Pero el ascensor no funciona, y Pablo va a pie con las dos maletas. Su habitación es muy pequeña y no tiene toalla. El sábado, Lucía hace muchas fotos en la playa. Pablo duerme todo el día."
+        en: "There is another room, on the ninth floor. But the lift does not work, and Pablo walks up with the two suitcases. His room is very small and has no towel. On Saturday, Lucía takes a lot of photos on the beach. Pablo sleeps all day."
+    questions:
+      - {question_en: How do the two of them travel there?, options: [By plane, By car, By train], answer_index: 2, paragraph: 0}
+      - {question_en: What is the problem at the hotel?, options: [There is no key, There is only one double room, The hotel is closed], answer_index: 1, paragraph: 1}
+      - {question_en: How does he spend the Saturday?, options: [He sleeps all day, He goes to the beach, He visits a museum], answer_index: 0, paragraph: 2}
+  - unit: es.a2.u01
+    banner_en: Lucía runs a small bakery-café in Seville. Yesterday a customer left something behind, and Pablo helped her find him.
+    status: unreviewed
+    date: "2026-12-03"
+    title: "El teléfono olvidado"
+    title_en: The forgotten phone
+    new_words:
+      - {word: panadería, en: [bakery]}
+      - {word: papá, en: [dad]}
+      - {word: tarta, en: [cake]}
+    paragraphs:
+      - target: "Ayer por la mañana, mucha gente vino a la panadería de Lucía. A las once, un señor alto tomó un café y comió un bocadillo. Luego pagó y salió. Pero olvidó algo en la mesa: su teléfono."
+        en: "Yesterday morning, a lot of people came to Lucía's bakery. At eleven, a tall man had a coffee and ate a sandwich. Then he paid and left. But he forgot something on the table: his phone."
+      - target: "Lucía buscó al señor en la calle, pero no encontró a nadie. Entonces llamó a Pablo por teléfono. —Pablo, ¿me puedes ayudar? Un señor olvidó su teléfono aquí. —Voy. Pablo llegó en bicicleta."
+        en: "Lucía looked for the man in the street, but she did not find anyone. Then she phoned Pablo. “Pablo, can you help me? A man forgot his phone here.” “I'm coming.” Pablo arrived on his bicycle."
+      - target: "De repente, llegó un mensaje: «Papá, ¿dónde estás? Hoy es mi cumpleaños. La fiesta es a las dos, en el parque.» Lucía y Pablo decidieron ir al parque con el teléfono."
+        en: "Suddenly, a message arrived: “Dad, where are you? Today is my birthday. The party is at two, in the park.” Lucía and Pablo decided to go to the park with the phone."
+      - target: "En el parque encontraron al señor alto con su hija. —¡Mi teléfono! ¡Muchas gracias! Al final, Lucía y Pablo pasaron toda la tarde en la fiesta. Pablo comió tres platos de tarta. ¡Qué día!"
+        en: "In the park they found the tall man with his daughter. “My phone! Thank you very much!” In the end, Lucía and Pablo spent the whole afternoon at the party. Pablo ate three plates of cake. What a day!"
+    questions:
+      - {question_en: What did the tall man forget on the table?, options: [His wallet, His phone, His coat], answer_index: 1, paragraph: 0}
+      - {question_en: Who did she call to help her?, options: [Pablo, The police, Her mother], answer_index: 0, paragraph: 1}
+      - {question_en: Where was the birthday party?, options: [In the café, At the beach, In the park], answer_index: 2, paragraph: 2}
+      - {question_en: How much cake did Pablo eat at the party?, options: [One plate, Three plates, None at all], answer_index: 1, paragraph: 3}
+  - unit: es.a2.u02
+    banner_en: Pablo falls off his bicycle outside Lucía's bakery-café in Seville. He has to see a doctor, and Lucía looks after him.
+    status: unreviewed
+    date: "2026-12-03"
+    title: "Pablo y la bicicleta"
+    title_en: Pablo and the bicycle
+    new_words:
+      - {word: panadería, en: [bakery]}
+    paragraphs:
+      - target: "El martes pasado, Pablo iba en bicicleta por la calle de Lucía. Lucía estaba en la puerta de su panadería. Pablo la miró y le dijo hola con la mano. De repente, se cayó delante de la panadería."
+        en: "Last Tuesday, Pablo was riding his bicycle along Lucía's street. Lucía was at the door of her bakery. Pablo looked at her and waved hello. Suddenly, he fell off in front of the bakery."
+      - target: "—¡Pablo! ¿Te has hecho daño? —Un poco. Me duele mucho la pierna, y también el brazo. Lucía cerró la panadería y llevó a Pablo al hospital en taxi. Allí esperaron cuarenta minutos."
+        en: "“Pablo! Have you hurt yourself?” “A little. My leg hurts a lot, and my arm too.” Lucía closed the bakery and took Pablo to the hospital by taxi. There they waited for forty minutes."
+      - target: "El médico miró la pierna y el brazo de Pablo. —No hay nada roto, pero debe descansar una semana. Tome esta medicina tres veces al día. Y nada de bicicleta, ¿entiende?"
+        en: "The doctor looked at Pablo's leg and arm. “Nothing is broken, but you must rest for a week. Take this medicine three times a day. And no cycling, do you understand?”"
+      - target: "Lucía compró la medicina en la farmacia. Toda la semana, cuidó a Pablo y le llevó sopa, pan y fruta. El domingo, Pablo se sintió mucho mejor. —Gracias, Lucía. La pierna está mejor, pero me duele el estómago. ¡Demasiada sopa!"
+        en: "Lucía bought the medicine at the chemist's. All week, she looked after Pablo and brought him soup, bread and fruit. On Sunday, Pablo felt much better. “Thank you, Lucía. My leg is better, but my stomach hurts. Too much soup!”"
+    questions:
+      - {question_en: What happened to Pablo in front of the bakery?, options: [He fell off his bicycle, He lost his keys, He broke a window], answer_index: 0, paragraph: 0}
+      - {question_en: How long did they wait at the hospital?, options: [Ten minutes, Forty minutes, Four hours], answer_index: 1, paragraph: 1}
+      - {question_en: What does the doctor tell Pablo to do?, options: [Go back to work, Ride his bike every day, Rest for a week], answer_index: 2, paragraph: 2}
+      - {question_en: Why does his stomach hurt at the end?, options: [He has the flu, He ate too much soup, He fell again], answer_index: 1, paragraph: 3}
+  - unit: es.a2.u03
+    banner_en: Lucía's bakery-café in Seville is busy, and she needs help. Today someone comes to ask about the job, and Pablo has an opinion.
+    status: unreviewed
+    date: "2026-12-03"
+    title: "Un puesto en la panadería"
+    title_en: A job at the bakery
+    new_words:
+      - {word: panadería, en: [bakery]}
+    paragraphs:
+      - target: "La panadería de Lucía tiene ahora muchos clientes. Lucía trabaja desde las cinco de la mañana hasta las ocho de la tarde. Está muy cansada. Por eso ha decidido buscar a alguien."
+        en: "Lucía's bakery has a lot of customers now. Lucía works from five in the morning until eight in the evening. She is very tired. That is why she has decided to look for someone."
+      - target: "Hoy ha venido una mujer joven, María, para el puesto. Pablo está en una mesa con su café, y escucha. —¿Qué experiencia tiene usted? —He trabajado cinco años en una empresa grande. Soy ingeniera, pero quiero cambiar de trabajo. Me gusta mucho hacer pan."
+        en: "Today a young woman, María, has come about the job. Pablo is at a table with his coffee, and he listens. “What experience do you have?” “I have worked for five years at a big company. I am an engineer, but I want to change jobs. I really like making bread.”"
+      - target: "—El horario es difícil. Empezamos a las cinco de la mañana. —No es un problema, me levanto temprano. —¿Sabe conducir? A veces llevamos pan a los restaurantes. —Sí, sé conducir. ¿Puedo hacer una pregunta? ¿Cuánto es el sueldo?"
+        en: "“The hours are hard. We start at five in the morning.” “That is not a problem, I get up early.” “Can you drive? Sometimes we take bread to the restaurants.” “Yes, I can drive. Can I ask a question? How much is the pay?”"
+      - target: "No es mucho dinero, pero a María le interesa el puesto. De repente, Pablo dice desde su mesa: —¡Es muy trabajadora, Lucía! María lo mira. —Perdón, ¿y usted quién es? —Soy el cliente más importante de esta panadería. María empieza el lunes."
+        en: "It is not much money, but María is interested in the job. Suddenly, Pablo says from his table: “She is very hard-working, Lucía!” María looks at him. “Sorry, and who are you?” “I am the most important customer of this bakery.” María starts on Monday."
+    questions:
+      - {question_en: Why does Lucía need someone to help her?, options: [She is going on holiday, She works very long days, She is ill], answer_index: 1, paragraph: 0}
+      - {question_en: What was the young woman's job before?, options: [She was an engineer, She was a cook, She was a nurse], answer_index: 0, paragraph: 1}
+      - {question_en: What time does work start at the bakery?, options: [At eight, At seven, At five], answer_index: 2, paragraph: 2}
+      - {question_en: Who does Pablo say that he is?, options: [Lucía's brother, The most important customer, The new boss], answer_index: 1, paragraph: 3}
+  - unit: es.a2.u04
+    banner_en: Lucía's bakery-café in Seville is closed on Sundays. Pablo wants to make plans with her, but she is very busy.
+    status: unreviewed
+    date: "2026-12-03"
+    title: "Un plan para el domingo"
+    title_en: A plan for Sunday
+    new_words:
+      - {word: barrio, en: [neighbourhood, area]}
+      - {word: panadería, en: [bakery]}
+    paragraphs:
+      - target: "El jueves por la noche, Pablo le envió un mensaje a Lucía: «¿Qué vas a hacer el domingo? ¿Te apetece pasear conmigo por el parque?» Lucía lo llamó por teléfono."
+        en: "On Thursday evening, Pablo sent Lucía a message: “What are you going to do on Sunday? Do you fancy a walk in the park with me?” Lucía phoned him."
+      - target: "—Lo siento, Pablo, el domingo no estoy libre. Voy a hacer cien bocadillos para la fiesta de una familia del barrio. —¿Cien bocadillos? ¿Necesitas ayuda? —¡Claro que sí! Gracias."
+        en: "“I'm sorry, Pablo, I am not free on Sunday. I am going to make a hundred sandwiches for a party of a family in the neighbourhood.” “A hundred sandwiches? Do you need help?” “Of course! Thank you.”"
+      - target: "Entonces quedaron a las siete de la mañana en la panadería. Pablo pensó: «Vamos a estar juntos todo el día. Después de los bocadillos, la voy a invitar a cenar.»"
+        en: "So they arranged to meet at seven in the morning at the bakery. Pablo thought: “We are going to be together all day. After the sandwiches, I am going to invite her to dinner.”"
+      - target: "El domingo trabajaron juntos todo el día. A las ocho de la tarde, Pablo le preguntó: —¿Te apetece cenar conmigo? Pero Lucía no dijo nada. Dormía en una silla. —Vale, otro día —pensó Pablo, y se comió un bocadillo. Ahora quedaban noventa y nueve."
+        en: "On Sunday they worked together all day. At eight in the evening, Pablo asked her: “Would you like to have dinner with me?” But Lucía said nothing. She was asleep on a chair. “OK, another day,” Pablo thought, and he ate a sandwich. Now there were ninety-nine."
+    questions:
+      - {question_en: What does he ask her to do on Sunday?, options: [See a film together, Go for a walk in the park, Have lunch at a restaurant], answer_index: 1, paragraph: 0}
+      - {question_en: Why is Lucía not free on Sunday?, options: [She is making sandwiches for a party, She is going on a trip, She has an exam], answer_index: 0, paragraph: 1}
+      - {question_en: What does Pablo plan to do after the work?, options: [Go to bed early, Watch a film, Invite her to dinner], answer_index: 2, paragraph: 2}
+      - {question_en: Why does Lucía not answer his question?, options: [She is angry, She is asleep, She is on the phone], answer_index: 1, paragraph: 3}
+  - unit: es.a2.u05
+    banner_en: Lucía's bakery-café is in Seville, where the summer is very hot. Pablo, who grew up in Madrid, misses the cooler weather.
+    status: unreviewed
+    date: "2026-12-03"
+    title: "Lluvia en agosto"
+    title_en: Rain in August
+    new_words:
+      - {word: panadería, en: [bakery]}
+    paragraphs:
+      - target: "En verano hace mucho calor en Sevilla. En agosto, a las cuatro de la tarde, no hay nadie en la calle. La gente no sale de casa. Por eso, la panadería de Lucía está muy tranquila por la tarde."
+        en: "In summer it is very hot in Seville. In August, at four in the afternoon, there is nobody in the street. People do not go out. That is why Lucía's bakery is very quiet in the afternoon."
+      - target: "Un día de agosto, Pablo estaba en la panadería, un poco triste. —Cuando yo era niño, en Madrid, los veranos eran más frescos. Y en invierno a veces nevaba. —Aquí nunca nieva, Pablo —le dijo Lucía—. Aquí tenemos sol."
+        en: "One day in August, Pablo was in the bakery, a little sad. “When I was a child, in Madrid, the summers were cooler. And in winter it sometimes snowed.” “It never snows here, Pablo,” Lucía told him. “Here we have sun.”"
+      - target: "De repente, el cielo se puso oscuro. Llegaron unas nubes negras, hizo viento y empezó a llover. Mucha gente vino a la panadería: dentro no llovía, y había café."
+        en: "Suddenly, the sky went dark. Some black clouds came, the wind blew and it started to rain. A lot of people came into the bakery: it was not raining inside, and there was coffee."
+      - target: "Pablo parecía muy feliz. Cogió un paraguas y salió fuera. —Pablo, ¿qué haces? —¡Si llueve, voy a pasear! Me gusta la lluvia. Pero diez minutos después, Pablo volvió con el paraguas. El sol estaba otra vez en el cielo, y hacía mucho calor."
+        en: "Pablo looked very happy. He took an umbrella and went outside. “Pablo, what are you doing?” “If it rains, I am going for a walk! I like the rain.” But ten minutes later, Pablo came back with the umbrella. The sun was in the sky again, and it was very hot."
+    questions:
+      - {question_en: Why is the bakery quiet in the afternoon?, options: [It is closed in summer, It is too hot to go out, The owner is away on holiday], answer_index: 1, paragraph: 0}
+      - {question_en: What was the weather like in Madrid in winter?, options: [It sometimes snowed, It was very hot, It never rained], answer_index: 0, paragraph: 1}
+      - {question_en: Why did many people come into the bakery?, options: [There was a party, The coffee was free, It started to rain], answer_index: 2, paragraph: 2}
+      - {question_en: How long was Pablo outside with the umbrella?, options: [An hour, Ten minutes, All afternoon], answer_index: 1, paragraph: 3}
+  - unit: es.a2.u06
+    banner_en: Lucía's neighbour Pablo plays the guitar in his free time. The other neighbours in the street have opinions about it.
+    status: unreviewed
+    date: "2026-12-03"
+    title: "La guitarra de Pablo"
+    title_en: Pablo's guitar
+    new_words: []
+    paragraphs:
+      - target: "En su tiempo libre, Lucía suele leer o correr en el parque. Pablo toca la guitarra. Toca casi todas las noches, y canta también. Los vecinos lo escuchan a menudo. Demasiado a menudo."
+        en: "In her free time, Lucía usually reads or goes running in the park. Pablo plays the guitar. He plays almost every night, and he sings too. The neighbours hear him often. Too often."
+      - target: "La guitarra es vieja. Cuando Pablo tenía diez años, su abuelo se la regaló. En aquella época, Pablo y su abuelo tocaban juntos todos los domingos. —Me acuerdo de aquellas canciones —le cuenta Pablo a Lucía—. Mi abuelo cantaba muy bien."
+        en: "The guitar is old. When Pablo was ten, his grandfather gave it to him. In those days, Pablo and his grandfather played together every Sunday. “I remember those songs,” Pablo tells Lucía. “My grandfather sang very well.”"
+      - target: "Una noche, Ana, una vecina mayor, llamó a la puerta de Pablo. —Perdone, joven. ¿Me puede prestar su guitarra un momento? Pablo se la dio."
+        en: "One night, Ana, an older neighbour, knocked on Pablo's door. “Excuse me, young man. Could you lend me your guitar for a moment?” Pablo gave it to her."
+      - target: "Ana tocó tres canciones, y tocaba mucho mejor que Pablo. Los vecinos abrieron las ventanas para escuchar. Después, Ana le devolvió la guitarra. —Si quiere, le enseño. Los jueves estoy libre. Ahora Pablo tiene clase de guitarra todos los jueves, y los vecinos duermen mejor."
+        en: "Ana played three songs, and she played much better than Pablo. The neighbours opened their windows to listen. Afterwards, Ana gave the guitar back to him. “If you like, I will teach you. I am free on Thursdays.” Now Pablo has a guitar lesson every Thursday, and the neighbours sleep better."
+    questions:
+      - {question_en: What does Lucía usually do in her free time?, options: [She plays the guitar, She reads or runs in the park, She watches television], answer_index: 1, paragraph: 0}
+      - {question_en: Who gave Pablo the old guitar?, options: [His grandfather, His father, His neighbour], answer_index: 0, paragraph: 1}
+      - {question_en: What does the older neighbour ask him for?, options: [A cup of coffee, Some quiet at night, To borrow his guitar], answer_index: 2, paragraph: 2}
+      - {question_en: What does Pablo have every Thursday now?, options: [A football match, A guitar lesson, A day off], answer_index: 1, paragraph: 3}
+  - unit: es.a2.u07
+    banner_en: A new bakery opens in the same street as Lucía's bakery-café in Seville. Pablo decides to find out which is better.
+    status: unreviewed
+    date: "2026-12-03"
+    title: "El mejor pan del mundo"
+    title_en: The best bread in the world
+    new_words:
+      - {word: panadería, en: [bakery]}
+    paragraphs:
+      - target: "Este mes, una panadería nueva abrió en la misma calle que la de Lucía. Es muy moderna y muy bonita. Tiene sillas cómodas y mesas grandes. Mucha gente va allí ahora."
+        en: "This month, a new bakery opened in the same street as Lucía's. It is very modern and very pretty. It has comfortable chairs and big tables. A lot of people go there now."
+      - target: "Lucía está un poco triste. —¿Su pan es mejor que el mío, Pablo? —No lo sé. Vamos a ver. Pablo se pone las gafas, como un profesor importante, y va a la panadería nueva."
+        en: "Lucía is a little sad. “Is their bread better than mine, Pablo?” “I don't know. Let's see.” Pablo puts on his glasses, like an important professor, and goes to the new bakery."
+      - target: "Pablo vuelve con un pan de la otra panadería. Come un poco de los dos panes, muy despacio. —El suyo es más bonito, pero es más caro. Y no es tan rico como el tuyo. ¡El tuyo es el mejor pan del mundo!"
+        en: "Pablo comes back with a loaf from the other bakery. He eats a little of both loaves, very slowly. “Theirs is prettier, but it is more expensive. And it is not as tasty as yours. Yours is the best bread in the world!”"
+      - target: "Lucía está más tranquila. Pero entonces ve algo en la mano de Pablo: una taza de la panadería nueva. —¿Y su café? —le pregunta Lucía. Pablo mira la taza. —Su café es igual que el tuyo. Bueno, un poco mejor. Pero muy poco."
+        en: "Lucía feels calmer. But then she sees something in Pablo's hand: a cup from the new bakery. “And their coffee?” Lucía asks him. Pablo looks at the cup. “Their coffee is the same as yours. Well, a little better. But only a very little.”"
+    questions:
+      - {question_en: What is the new bakery like?, options: [Old and dirty, Modern and pretty, Small and cheap], answer_index: 1, paragraph: 0}
+      - {question_en: What does Pablo put on before he goes?, options: [His glasses, His hat, His coat], answer_index: 0, paragraph: 1}
+      - {question_en: What does he say about the bread she makes?, options: [It is too expensive, It is the same as theirs, It is the best in the world], answer_index: 2, paragraph: 2}
+      - {question_en: What does Pablo think of the other coffee?, options: [It is much worse, It is a little better, It is too cold], answer_index: 1, paragraph: 3}
+  - unit: es.a2.u08
+    banner_en: Lucía's bakery-café in Seville gets some big news. Pablo has never been on a plane, but this year he may have to.
+    status: unreviewed
+    date: "2026-12-03"
+    title: "¡Qué sorpresa!"
+    title_en: What a surprise!
+    new_words:
+      - {word: premio, en: [prize]}
+    paragraphs:
+      - target: "El lunes por la mañana, mientras Lucía hacía pan, sonó el teléfono. —¿Lucía? Tengo una noticia para usted. Su pan ha ganado el premio al mejor pan de España. ¡Y el premio es un viaje al extranjero para dos personas!"
+        en: "On Monday morning, while Lucía was making bread, the phone rang. “Lucía? I have some news for you. Your bread has won the prize for the best bread in Spain. And the prize is a trip abroad for two people!”"
+      - target: "Lucía corrió a casa de Pablo. —¡Pablo! ¡He ganado un viaje al extranjero para dos! ¿Quieres venir conmigo? —¡No me digas! ¡Es increíble! ¡Qué suerte! Pero de repente, Pablo parecía preocupado."
+        en: "Lucía ran to Pablo's house. “Pablo! I have won a trip abroad for two! Do you want to come with me?” “You don't say! It is amazing! What luck!” But suddenly, Pablo looked worried."
+      - target: "—¿Qué te pasa? —Lucía, nunca he volado. Jamás en mi vida. Una vez, cuando era niño, estaba en el aeropuerto de Madrid con mi padre. Un avión hizo un ruido muy fuerte, y volví a casa a pie. —¡Pablo, qué pena!"
+        en: "“What is the matter?” “Lucía, I have never flown. Never in my life. Once, when I was a child, I was at the airport in Madrid with my father. A plane made a very loud noise, and I walked back home.” “Pablo, what a shame!”"
+      - target: "Dos meses después, Pablo y Lucía estaban en un avión. Pablo tenía los ojos cerrados y no hablaba. —¿Estás bien? —le preguntó Lucía. —Sí, sí. ¿Ya hemos salido? —Pablo, abre los ojos. ¡Acabamos de llegar!"
+        en: "Two months later, Pablo and Lucía were on a plane. Pablo had his eyes closed and was not talking. “Are you all right?” Lucía asked him. “Yes, yes. Have we taken off yet?” “Pablo, open your eyes. We have just landed!”"
+    questions:
+      - {question_en: What did Lucía win with her bread?, options: [A new oven, A trip abroad, A lot of money], answer_index: 1, paragraph: 0}
+      - {question_en: How did Pablo react at first to the news?, options: [He was happy and surprised, He was angry, He said nothing], answer_index: 0, paragraph: 1}
+      - {question_en: Why is Pablo worried about the trip?, options: [He has no passport, He has to work that week, He has never flown], answer_index: 2, paragraph: 2}
+      - {question_en: What does Pablo not notice on the plane?, options: [That his friend is asleep, That they have already landed, That he has lost his bag], answer_index: 1, paragraph: 3}

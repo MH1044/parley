@@ -43,6 +43,7 @@ pub use judge::{
     JUDGE_OFFLINE, JUDGE_PROMPT_ID, JudgeRequest, JudgeResponse, Judgement, apply_judgement, judge,
     judge_prompt_file, judgement_key, request_judgement, verdict_grade,
 };
+pub(crate) use langid::is_language_in;
 pub use langid::{LANGID_THRESHOLD, TextLang, identify, is_language, stem};
 pub use lesson::{
     FRESH_LESSON_UNAVAILABLE, LESSON_PROMPT_ID, LessonAiInfo, LessonChecks, LessonCtx, LessonDraft,

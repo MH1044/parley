@@ -10,7 +10,7 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 
 use crate::ai::{Story, VoiceSource};
-use crate::content::{Cefr, Lang};
+use crate::content::{Cefr, Lang, Reading};
 use crate::env::{LocalDate, local_date_at};
 use crate::error::AppError;
 use crate::exercise::{Exercise, Origin};
@@ -341,8 +341,14 @@ pub struct PathUnit {
     pub title: String,
     pub cefr: Cefr,
     pub skills: Vec<PathSkill>,
-    /// The unit's Story node while `ai.stories` is on (module 07).
+    /// The unit's AI story node while `ai.stories` is on (module 07); labelled **Fresh story
+    /// (AI)** when the unit also has a written story.
     pub story: Option<PathStory>,
+    /// One English sentence or two about the course's recurring cast and the unit (module 19).
+    pub banner: Option<String>,
+    /// The unit's written story (module 19): open once its last skill is practised, mastered or
+    /// tested out; read with no AI.
+    pub written_story: Option<PathStory>,
 }
 
 /// A unit's Story node: the skill whose story it is (the unit's last), and whether that skill is
@@ -443,6 +449,9 @@ pub struct LessonStarted {
     pub ai_error: Option<AppError>,
     /// The story of a story session (module 07); its questions are answered as `q1`, `q2`, ….
     pub story: Option<Story>,
+    /// A written story's reading view (module 19): every word with its English, each paragraph's
+    /// English, and whether it is still Beta. None for an AI or imported story.
+    pub reading: Option<Reading>,
 }
 
 /// The author of a pack sentence an exercise shows; empty for a sentence without one.

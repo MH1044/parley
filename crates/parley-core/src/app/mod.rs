@@ -18,8 +18,8 @@ use crate::api::{self, AppInfo, CacheCleared, ExportSummary, ImportReport, Launc
 use crate::audio::{Audio, Speaking};
 use crate::backup::{Backup, BackupError, parse_backup};
 use crate::content::{
-    Forms, Item, Lang, Numbers, Syllabus, derive_items, load_number_words, load_numbers,
-    parse_syllabus,
+    Forms, Item, Lang, Numbers, Stories, Syllabus, derive_items, load_number_words, load_numbers,
+    parse_stories, parse_syllabus,
 };
 use crate::env::{Clock, Fs, FsError, Net, Rng};
 use crate::error::{AppError, ErrorCode};
@@ -66,6 +66,8 @@ pub struct CourseFiles {
     pub syllabus_yaml: String,
     pub forms_tsv: String,
     pub numbers_yaml: Option<String>,
+    /// `content/<lang>/stories.yaml`, the course's written stories (module 19), when it has them.
+    pub stories_yaml: Option<String>,
 }
 
 /// Where the app keeps its data and what it ships with.
@@ -98,6 +100,9 @@ pub(crate) struct Course {
     pub number_words: Numbers,
     /// Every item of the syllabus (`derive_items`), with its accepted answers.
     pub items: Vec<Item>,
+    /// The written stories (module 19); none for a course without the file, or whose file does
+    /// not parse (`parley content validate` keeps the shipped ones valid).
+    pub stories: Option<Stories>,
 }
 
 impl Course {
@@ -109,12 +114,18 @@ impl Course {
             None => (Vec::new(), Numbers::default()),
         };
         let items = derive_items(&syllabus, &forms);
+        let stories = files
+            .stories_yaml
+            .as_deref()
+            .and_then(|text| parse_stories("stories.yaml", text).ok())
+            .filter(|stories| stories.lang == syllabus.lang);
         Some(Course {
             syllabus,
             forms,
             numbers,
             number_words,
             items,
+            stories,
         })
     }
 }
@@ -732,6 +743,7 @@ pub(crate) mod test_support {
                 syllabus_yaml: EXAMPLE_SYLLABUS.to_string(),
                 forms_tsv: example_forms_tsv(),
                 numbers_yaml: None,
+                stories_yaml: None,
             },
         );
         Config {

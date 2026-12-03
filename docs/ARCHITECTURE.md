@@ -76,7 +76,7 @@ Every licence is checked again at the module that adds the dependency ("verify a
     content/
       LICENSE                the course-content licence (ADR-0003)
       ATTRIBUTION.md         Tatoeba and Wiktionary credits
-      es/ fr/ de/            syllabus.yaml, ids.lock, forms.tsv, numbers.yaml, exclude.txt, checklist.yaml, review.yaml
+      es/ fr/ de/            syllabus.yaml, ids.lock, forms.tsv, numbers.yaml, exclude.txt, checklist.yaml, review.yaml, stories.yaml (module 19)
       scenarios/             cafe.yaml, directions.yaml, shop.yaml, hotel.yaml, doctor.yaml, job_interview.yaml
       packs.lock.toml        release-asset packs: URL, SHA-256, size per language
       voices.toml            natural-voice model and default voice per language (module 09)
@@ -281,7 +281,7 @@ Every command returns `Result<T, AppError>`; `AppError` serialises as
 | `skill_get` | `skill_id` | `SkillDetail` | 04 |
 | `placement_start` | `lang` | `PlacementQuestion` | 04 |
 | `placement_answer` | `session_id, answer` | `{next?: PlacementQuestion, result?: PlacementResult}` | 04 |
-| `lesson_start` | `skill_id, mode: learn/review/story` | `LessonStarted {session_id, origin, exercises, notice?, ai_error?, story?}` | 04, 07 |
+| `lesson_start` | `skill_id, mode: learn/review/story/written_story` | `LessonStarted {session_id, origin, exercises, notice?, ai_error?, story?, reading?}` (`written_story`: the unit's written story with its reading view, no AI; module 19) | 04, 07, 19 |
 | `lesson_use_course_pack` | `skill_id` | `LessonStarted` (the template lesson while a fresh one is being written) | 07 |
 | `review_start` | `lang, limit` | `LessonStarted` | 04 |
 | `exercise_submit` | `session_id, exercise_id, answer, response_ms, used_hint` | `Grade` | 04, 08 |

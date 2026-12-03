@@ -8,7 +8,7 @@ function_words: [le, la, les, "l'", un, une, des, du, de, "d'", au, aux, à, et,
   vous, ils, elles, me, "m'", te, "t'", se, "s'", moi, toi, lui, ce, "c'", ça, "qu'", que, qui,
   quoi, quel, quelle, quels, quelles, où, comment, combien, pourquoi, mon, ma, mes, ton, ta,
   tes, son, sa, ses, notre, votre, nos, vos, leur, leurs, cet, cette, ces, oui, non, si, "y"]
-names: [Marie, Paul, Lyon, Paris, France]
+names: [Marie, Paul, Camille, Hugo, Lyon, Paris, France]
 units:
   - id: fr.a1.u01
     title: Hello

@@ -152,6 +152,15 @@ impl Parley {
                     skill_id: last.id.clone(),
                     available: matches!(last.state, SkillState::Practised | SkillState::Mastered),
                 });
+            let written = course
+                .stories
+                .as_ref()
+                .and_then(|stories| stories.stories.iter().find(|s| s.unit == unit.id));
+            let written_story = written.and(skills.last()).map(|last| PathStory {
+                skill_id: last.id.clone(),
+                available: last.tested_out
+                    || matches!(last.state, SkillState::Practised | SkillState::Mastered),
+            });
             units.push(PathUnit {
                 id: unit.id.clone(),
                 n: index + 1,
@@ -159,6 +168,8 @@ impl Parley {
                 cefr: unit.cefr,
                 skills,
                 story,
+                banner: written.map(|story| story.banner_en.clone()),
+                written_story,
             });
         }
         let today = local_date(clock);

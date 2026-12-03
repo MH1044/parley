@@ -476,6 +476,7 @@ fn bare_app(dir: &Path, now: Arc<AtomicI64>) -> Parley {
             syllabus_yaml: read("tests/fixtures/course07/es/syllabus.yaml"),
             forms_tsv: read("tests/fixtures/course07/es/forms.tsv"),
             numbers_yaml: None,
+            stories_yaml: None,
         },
     );
     courses.insert(
@@ -484,6 +485,7 @@ fn bare_app(dir: &Path, now: Arc<AtomicI64>) -> Parley {
             syllabus_yaml: read("tests/fixtures/seed-course/de/syllabus.yaml"),
             forms_tsv: read("tests/fixtures/seed-course/de/forms.tsv"),
             numbers_yaml: Some(read("tests/fixtures/seed-course/de/numbers.yaml")),
+            stories_yaml: None,
         },
     );
     let mut app = Parley::new(

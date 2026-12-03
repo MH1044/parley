@@ -374,6 +374,7 @@ fn app(data_dir: &Path, packs_lock: &str) -> Parley {
             syllabus_yaml: read("tests/fixtures/syllabus/valid-es.yaml"),
             forms_tsv: read("tests/fixtures/syllabus/forms.tsv"),
             numbers_yaml: Some(read("tests/fixtures/syllabus/numbers.yaml")),
+            stories_yaml: None,
         },
     );
     Parley::new(

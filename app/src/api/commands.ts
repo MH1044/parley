@@ -242,8 +242,12 @@ export interface PathUnit {
   title: string
   cefr: Cefr
   skills: PathSkill[]
-  /** The unit's Story node while stories are on (module 07). */
+  /** The unit's AI story node while stories are on (module 07): Fresh story (AI). */
   story?: PathStory | null
+  /** One English sentence or two about the course's cast and the unit (module 19). */
+  banner?: string | null
+  /** The unit's written story, read with no AI (module 19). */
+  written_story?: PathStory | null
 }
 
 export interface PathStory {
@@ -398,6 +402,22 @@ export interface LessonStarted {
   ai_error?: AppError | null
   /** The story of a story session; its questions are answered as q1, q2, … (module 07). */
   story?: Story | null
+  /** A written story's reading view (module 19); none for an AI or imported story. */
+  reading?: Reading | null
+}
+
+/** One piece of a written story's paragraph (module 19). */
+export type Span =
+  | { kind: 'text'; text: string }
+  | { kind: 'word'; surface: string; lemma: string | null; en: string }
+  | { kind: 'name'; surface: string }
+  | { kind: 'number'; surface: string; digits: string | null }
+
+/** A written story with every word's English, each paragraph's English, and whether it is Beta. */
+export interface Reading {
+  paragraphs: Span[][]
+  paragraphs_en: string[]
+  beta: boolean
 }
 
 export interface StoryQuestion {
@@ -771,7 +791,10 @@ export function placementAnswer(sessionId: string, answer: Answer): Promise<Plac
   return call<PlacementStep>('placement_answer', { session_id: sessionId, answer })
 }
 
-export function lessonStart(skillId: string, mode: 'learn' | 'review' | 'story'): Promise<LessonStarted> {
+export function lessonStart(
+  skillId: string,
+  mode: 'learn' | 'review' | 'story' | 'written_story',
+): Promise<LessonStarted> {
   return call<LessonStarted>('lesson_start', { skill_id: skillId, mode })
 }
 

@@ -168,6 +168,7 @@ fn spanish() -> CourseFiles {
             syllabus_yaml: read("content/es/syllabus.yaml"),
             forms_tsv: read("content/es/forms.tsv"),
             numbers_yaml: Some(read("content/es/numbers.yaml")),
+            stories_yaml: None,
         })
         .clone()
 }

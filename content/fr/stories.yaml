@@ -1,0 +1,390 @@
+# The written stories of the French course (module 19): one per unit, read with no AI. Every word
+# is taught by its unit or an earlier one, a function word glossed below, a name, a number, or one
+# of the story's new words. Original text under the course content's licence (CC BY-SA 4.0).
+schema: parley.stories/1
+lang: fr
+cast:
+  - {name: Camille, about_en: runs a small café in Lyon}
+  - {name: Hugo, about_en: "her brother, a student"}
+glosses:
+  le: [the, it]
+  la: [the, it]
+  les: [the, them]
+  "l'": [the, it]
+  un: [a, one]
+  une: [a, one]
+  des: [some, of the]
+  du: [some, of the]
+  de: [of, from]
+  "d'": [of, from]
+  au: [to the, at the]
+  à: [to, at]
+  et: [and]
+  ou: [or]
+  mais: [but]
+  en: [in, of it]
+  dans: [in, into]
+  sur: [on, about]
+  avec: [with]
+  pour: [for, to]
+  chez: [at the home of, at]
+  ne: [not]
+  "n'": [not]
+  pas: [not]
+  je: [I]
+  "j'": [I]
+  tu: [you]
+  il: [he, it]
+  elle: [she, it]
+  nous: [we, us]
+  vous: [you]
+  ils: [they]
+  me: [me, myself]
+  "m'": [me, myself]
+  te: [you, yourself]
+  "t'": [you, yourself]
+  se: [himself, herself]
+  "s'": [oneself, if]
+  moi: [me, I]
+  toi: [you]
+  lui: [him, to him]
+  ce: [this, it]
+  "c'": [it, this]
+  ça: [that, it]
+  "qu'": [that, what]
+  que: [that, what]
+  qui: [who, which]
+  quel: [which, what]
+  où: [where]
+  pourquoi: [why]
+  mon: [my]
+  ma: [my]
+  mes: [my]
+  ton: [your]
+  ta: [your]
+  son: [his, her]
+  sa: [his, her]
+  notre: [our]
+  votre: [your]
+  vos: [your]
+  leur: [their, to them]
+  leurs: [their]
+  cet: [this, that]
+  cette: [this, that]
+  oui: ["yes"]
+  non: ["no", not]
+  "y": [there, it]
+stories:
+  - unit: fr.a1.u01
+    banner_en: Camille runs a small café in Lyon, and Hugo is her brother. Today Camille meets someone new.
+    status: unreviewed
+    date: "2026-12-03"
+    title: Enchantée !
+    title_en: Pleased to meet you!
+    new_words: []
+    paragraphs:
+      - target: "« Bonjour, madame ! Je m'appelle Camille. Et vous ? » « Bonjour ! Je m'appelle Marie. Enchantée. » « Vous êtes de Lyon, Marie ? » « Non, je suis de Paris, mais j'habite à Lyon. »"
+        en: "“Hello, madam! My name is Camille. And you?” “Hello! My name is Marie. Pleased to meet you.” “Are you from Lyon, Marie?” “No, I am from Paris, but I live in Lyon.”"
+      - target: "« Salut, Camille ! Ça va ? » « Salut, Hugo ! Ça va très bien, merci. Marie, c'est Hugo. Il a vingt ans. » « Enchantée, Hugo. Vous parlez anglais ? » « Oui, et je parle un peu espagnol et allemand. »"
+        en: "“Hi, Camille! How are you?” “Hi, Hugo! I am very well, thank you. Marie, this is Hugo. He is twenty years old.” “Pleased to meet you, Hugo. Do you speak English?” “Yes, and I speak a little Spanish and German.”"
+      - target: "« Très bien ! Et votre numéro de téléphone, Marie ? » « Hugo ! » « Pardon, pardon. » « Au revoir, Camille. Au revoir, Hugo... et non, merci ! »"
+        en: "“Very good! And your phone number, Marie?” “Hugo!” “Sorry, sorry.” “Goodbye, Camille. Goodbye, Hugo... and no, thank you!”"
+    questions:
+      - {question_en: "Which city does Marie come from?", options: ["Lyon", "Paris", "Rome"], answer_index: 1, paragraph: 0}
+      - {question_en: "How old is Camille's brother Hugo?", options: ["Ten", "Nine", "Twenty"], answer_index: 2, paragraph: 1}
+      - {question_en: "What does Marie say when Hugo asks for her number?", options: ["No, thank you", "Yes, of course", "Very well"], answer_index: 0, paragraph: 2}
+  - unit: fr.a1.u02
+    banner_en: Camille calls her brother Hugo, a student who is at home to study. Or is he?
+    status: unreviewed
+    date: "2026-12-03"
+    title: Un livre ou un film ?
+    title_en: A book or a film?
+    new_words: []
+    paragraphs:
+      - target: "« Salut, Hugo ! Qu'est-ce que tu fais aujourd'hui ? » « Salut, Camille ! J'étudie. Je lis un livre. Et toi ? » « Moi, je travaille. » « Tu aimes ton travail ? » « Oui, j'adore mon travail. »"
+        en: "“Hi, Hugo! What are you doing today?” “Hi, Camille! I am studying. I am reading a book. And you?” “Me, I am working.” “Do you like your work?” “Yes, I love my work.”"
+      - target: "« Tu étudies beaucoup, Hugo ? » « Oui, beaucoup. Mais j'écoute aussi de la musique. » « Et le chat ? » « Le chat regarde la télévision. Il aime le football. »"
+        en: "“Are you studying a lot, Hugo?” “Yes, a lot. But I am also listening to music.” “And the cat?” “The cat is watching television. He likes football.”"
+      - target: "« Hugo, c'est un livre ou un film ? » « C'est... un film. » « Un film ? Tu préfères les films, non ? » « Oui. Aujourd'hui, je déteste lire. »"
+        en: "“Hugo, is it a book or a film?” “It is... a film.” “A film? You prefer films, don't you?” “Yes. Today, I hate reading.”"
+    questions:
+      - {question_en: "What does Camille think of her own job?", options: ["She loves it", "She hates it", "She prefers films"], answer_index: 0, paragraph: 0}
+      - {question_en: "What is the cat doing at home?", options: ["Reading a book", "Listening to music", "Watching television"], answer_index: 2, paragraph: 1}
+      - {question_en: "What is Hugo really doing at the end?", options: ["Reading a book", "Watching a film", "Playing football"], answer_index: 1, paragraph: 2}
+  - unit: fr.a1.u03
+    banner_en: Camille runs a small café in Lyon. Today a very hungry customer comes in.
+    status: unreviewed
+    date: "2026-12-03"
+    title: Un homme qui a très faim
+    title_en: A very hungry man
+    new_words: []
+    paragraphs:
+      - target: "Camille a un petit café à Lyon. Aujourd'hui, il y a un homme dans le café. Il a très faim et très soif. « Bonjour, monsieur. Vous voulez un café ? » « Non, merci. Je préfère un thé avec du lait. »"
+        en: "Camille has a small café in Lyon. Today there is a man in the café. He is very hungry and very thirsty. “Hello, sir. Would you like a coffee?” “No, thank you. I prefer a tea with milk.”"
+      - target: "« Voilà votre thé, monsieur. Vous voulez manger ? » « Oui, bien sûr ! Je prends du pain, du fromage et deux œufs. Et une pomme, s'il vous plaît. » L'homme mange beaucoup. Il prend aussi trois gâteaux au chocolat."
+        en: "“Here is your tea, sir. Would you like to eat?” “Yes, of course! I will have bread, cheese and two eggs. And an apple, please.” The man eats a lot. He also has three chocolate cakes."
+      - target: "« L'addition, s'il vous plaît. » « Vingt euros, monsieur. » Maintenant, Hugo est dans le café. « Camille, j'ai faim ! Je veux un gâteau au chocolat. » « Pardon, Hugo. Il n'y a pas de gâteau. Voilà du pain. »"
+        en: "“The bill, please.” “Twenty euros, sir.” Now Hugo is in the café. “Camille, I am hungry! I want a chocolate cake.” “Sorry, Hugo. There is no cake. Here is some bread.”"
+    questions:
+      - {question_en: "What does the man drink at the café?", options: ["Coffee with sugar", "Tea with milk", "A glass of wine"], answer_index: 1, paragraph: 0}
+      - {question_en: "How many chocolate cakes does the man have?", options: ["Two", "One", "Three"], answer_index: 2, paragraph: 1}
+      - {question_en: "What does Camille give Hugo at the end?", options: ["Some bread", "A chocolate cake", "A cup of tea"], answer_index: 0, paragraph: 2}
+  - unit: fr.a1.u04
+    banner_en: Camille's café is on a small street near the centre of Lyon. Today a visitor asks her the way.
+    status: unreviewed
+    date: "2026-12-03"
+    title: Je cherche un bon café
+    title_en: I am looking for a good café
+    new_words: []
+    paragraphs:
+      - target: "Le café de Camille est dans une rue près du centre de Lyon. À côté du café, il y a une banque. En face, il y a un parc et un petit musée. Camille est devant le café."
+        en: "Camille's café is on a street near the centre of Lyon. Next to the café there is a bank. Opposite, there is a park and a small museum. Camille is in front of the café."
+      - target: "Un homme vient à pied. « Pardon, madame. Je cherche la gare. C'est loin ? » « Non, c'est près. Vous continuez tout droit et vous tournez à gauche. La gare est derrière le cinéma. »"
+        en: "A man comes on foot. “Excuse me, madam. I am looking for the station. Is it far?” “No, it is near. You keep going straight on and you turn left. The station is behind the cinema.”"
+      - target: "« Merci ! Et je cherche aussi un bon café. Vous pouvez m'aider ? » « Bien sûr ! Un très bon café est là, devant vous. C'est mon café ! »"
+        en: "“Thank you! And I am also looking for a good café. Can you help me?” “Of course! A very good café is there, in front of you. It is my café!”"
+    questions:
+      - {question_en: "Which building stands right next to the café?", options: ["A park", "A bank", "A museum"], answer_index: 1, paragraph: 0}
+      - {question_en: "Where is the train station, according to Camille?", options: ["Behind the cinema", "Next to the bank", "Opposite the park"], answer_index: 0, paragraph: 1}
+      - {question_en: "Where is the good café that the man wants?", options: ["Near the station", "Behind the museum", "Right in front of him"], answer_index: 2, paragraph: 2}
+  - unit: fr.a1.u05
+    banner_en: Hugo needs a new jacket, so Camille goes shopping with her brother in the centre of Lyon.
+    status: unreviewed
+    date: "2026-12-03"
+    title: Un nouveau chapeau
+    title_en: A new hat
+    new_words: []
+    paragraphs:
+      - target: "Hugo veut une nouvelle veste. Sa veste est grise et très petite. Camille et Hugo vont dans un grand magasin, dans le centre."
+        en: "Hugo wants a new jacket. His jacket is grey and very small. Camille and Hugo go to a big shop in the centre."
+      - target: "Il y a beaucoup de vêtements : des chemises, des robes, des manteaux et des vestes. Hugo essaie une veste bleue. « C'est ta taille ? » « Oui, mais elle coûte quatre-vingt-dix euros. C'est trop cher ! »"
+        en: "There are a lot of clothes: shirts, dresses, coats and jackets. Hugo tries on a blue jacket. “Is it your size?” “Yes, but it costs ninety euros. It is too expensive!”"
+      - target: "Camille trouve une autre veste, noire et moins chère. Mais Hugo regarde un chapeau jaune et vert. « Il est beau, non ? » « Hugo... » Hugo achète le chapeau. Il paie par carte. Et la veste ? Il n'a pas d'argent pour la veste !"
+        en: "Camille finds another jacket, black and less expensive. But Hugo is looking at a yellow and green hat. “It is nice, isn't it?” “Hugo...” Hugo buys the hat. He pays by card. And the jacket? He has no money for the jacket!"
+    questions:
+      - {question_en: "Why does Hugo want to buy a new jacket?", options: ["His jacket is too small", "He wants a blue one", "Camille needs one"], answer_index: 0, paragraph: 0}
+      - {question_en: "How much does the blue jacket cost?", options: ["Nine euros", "Nineteen euros", "Ninety euros"], answer_index: 2, paragraph: 1}
+      - {question_en: "What does Hugo buy in the end?", options: ["A black jacket", "A yellow and green hat", "A blue shirt"], answer_index: 1, paragraph: 2}
+  - unit: fr.a1.u06
+    banner_en: Camille lives in a small flat next to her café. Today the whole family comes for dinner.
+    status: unreviewed
+    date: "2026-12-03"
+    title: La famille chez Camille
+    title_en: The family at Camille's
+    new_words: []
+    paragraphs:
+      - target: "Camille a un petit appartement au troisième étage, à côté du café. Il y a une cuisine, une salle de bains et deux chambres. Hugo habite dans la deuxième chambre. La cuisine est petite, mais elle a une grande fenêtre."
+        en: "Camille has a small flat on the third floor, next to the café. There is a kitchen, a bathroom and two bedrooms. Hugo lives in the second bedroom. The kitchen is small, but it has a big window."
+      - target: "Aujourd'hui, la famille vient dîner. Il y a leur père, leur mère, leur tante, son mari et leur bébé. Le bébé a les yeux bleus et il n'a pas de cheveux."
+        en: "Today the family comes for dinner. There is their father, their mother, their aunt, her husband and their baby. The baby has blue eyes and no hair."
+      - target: "Leur mère regarde l'appartement. « Il est joli, mais très petit. Et toi, Hugo, tu es heureux ici ? » « Oui, très heureux. » Bien sûr : il mange chez sa sœur et il ne paie pas !"
+        en: "Their mother looks at the flat. “It is pretty, but very small. And you, Hugo, are you happy here?” “Yes, very happy.” Of course: he eats at his sister's and he does not pay!"
+    questions:
+      - {question_en: "On which floor is Camille's flat?", options: ["The first floor", "The second floor", "The third floor"], answer_index: 2, paragraph: 0}
+      - {question_en: "Who comes to dinner with the aunt?", options: ["Her son", "Her husband and baby", "Her cousin"], answer_index: 1, paragraph: 1}
+      - {question_en: "Why is Hugo so happy at Camille's flat?", options: ["He eats there and does not pay", "He has a very big room", "The baby has blue hair"], answer_index: 0, paragraph: 2}
+  - unit: fr.a1.u07
+    banner_en: Camille opens her café early every morning. Her brother Hugo has a different idea of the morning.
+    status: unreviewed
+    date: "2026-12-03"
+    title: Hugo dort toujours
+    title_en: Hugo is still asleep
+    new_words: []
+    paragraphs:
+      - target: "Du lundi au samedi, Camille se lève tôt, à six heures. Elle prend une douche, elle s'habille et elle boit un café. À sept heures, elle commence le travail au café."
+        en: "From Monday to Saturday, Camille gets up early, at six o'clock. She has a shower, gets dressed and drinks a coffee. At seven o'clock, she starts work at the café."
+      - target: "Hugo commence l'école à huit heures et demie. Mais il se couche toujours tard, à minuit ou à une heure. Le matin, il ne se réveille jamais."
+        en: "Hugo starts school at half past eight. But he always goes to bed late, at midnight or one o'clock. In the morning, he never wakes up."
+      - target: "Mardi, à midi et quart, Hugo vient au café. « Bonjour, Camille ! » « Bonsoir, Hugo ! Et l'école ? » « Demain ! Le mardi, je dors. Et le soir, je regarde des films. »"
+        en: "On Tuesday, at a quarter past twelve, Hugo comes to the café. “Good morning, Camille!” “Good evening, Hugo! And school?” “Tomorrow! On Tuesdays, I sleep. And in the evening, I watch films.”"
+    questions:
+      - {question_en: "What time does Camille get up in the morning?", options: ["At seven", "At six", "At noon"], answer_index: 1, paragraph: 0}
+      - {question_en: "When does Hugo usually go to bed?", options: ["At half past eight", "Very early", "At midnight or one"], answer_index: 2, paragraph: 1}
+      - {question_en: "What does Hugo do on Tuesdays?", options: ["He works at the café", "He sleeps", "He goes to school"], answer_index: 1, paragraph: 2}
+  - unit: fr.a1.u08
+    banner_en: Camille closes her café for a few days. She and her brother Hugo go on holiday to the sea.
+    status: unreviewed
+    date: "2026-12-03"
+    title: Les vacances à la mer
+    title_en: Holidays by the sea
+    new_words: []
+    paragraphs:
+      - target: "Camille et Hugo partent en vacances. Ils vont à la mer. Ils prennent le train. Hugo a sa valise, et Camille a les billets. Le train arrive à midi."
+        en: "Camille and Hugo go on holiday. They are going to the sea. They take the train. Hugo has his suitcase, and Camille has the tickets. The train arrives at midday."
+      - target: "À l'hôtel, il y a une réservation pour deux personnes et cinq nuits. « Voici votre clé. Votre chambre est au dernier étage. L'ascenseur est à gauche. » Par la fenêtre, Hugo regarde la mer et une grande plage."
+        en: "At the hotel, there is a booking for two people and five nights. “Here is your key. Your room is on the top floor. The lift is on the left.” Through the window, Hugo looks at the sea and a big beach."
+      - target: "« Je veux aller à la plage maintenant ! » « Bien sûr. Mais où est ta valise, Hugo ? » Hugo ne sait pas. Il oublie toujours quelque chose : la valise est dans le train ! Hugo va à la plage en pantalon noir et en chemise."
+        en: "“I want to go to the beach now!” “Of course. But where is your suitcase, Hugo?” Hugo does not know. He always forgets something: the suitcase is on the train! Hugo goes to the beach in black trousers and a shirt."
+    questions:
+      - {question_en: "Who has the train tickets for the trip?", options: ["Hugo", "Camille", "The hotel"], answer_index: 1, paragraph: 0}
+      - {question_en: "How many nights is the hotel booking for?", options: ["Five nights", "Two nights", "Seven nights"], answer_index: 0, paragraph: 1}
+      - {question_en: "Where is Hugo's suitcase at the end?", options: ["In the hotel room", "On the beach", "On the train"], answer_index: 2, paragraph: 2}
+  - unit: fr.a2.u01
+    banner_en: Hugo comes to Camille's café early in the morning to tell her about his evening. It did not go to plan.
+    status: unreviewed
+    date: "2026-12-03"
+    title: Hugo a perdu sa clé
+    title_en: Hugo lost his key
+    new_words: []
+    paragraphs:
+      - target: "Ce matin, Hugo est venu au café très tôt, à sept heures. « Camille, un café, s'il te plaît. Un grand café. » « Ça va, Hugo ? Raconte ! »"
+        en: "This morning, Hugo came to the café very early, at seven o'clock. “Camille, a coffee, please. A big coffee.” “Are you all right, Hugo? Tell me!”"
+      - target: "« Hier, j'ai passé la soirée chez Paul. Nous avons regardé un film et nous avons mangé du fromage. Ensuite, j'ai rencontré Marie, ton amie de Paris ! »"
+        en: "“Yesterday, I spent the evening at Paul's. We watched a film and we ate cheese. Then I met Marie, your friend from Paris!”"
+      - target: "« Je suis rentré à minuit. Devant la porte, j'ai cherché ma clé : pas de clé ! Je t'ai téléphoné, mais tu n'as pas répondu. Enfin, à deux heures, le voisin a ouvert sa porte. Puis j'ai dormi chez lui, avec son chien. »"
+        en: "“I came home at midnight. In front of the door, I looked for my key: no key! I phoned you, but you did not answer. Finally, at two o'clock, the neighbour opened his door. Then I slept at his place, with his dog.”"
+      - target: "Camille a ouvert son sac. « Ta clé ? Elle est ici. Tu as oublié ta clé au café hier matin. » Hugo n'a pas répondu. Il a bu son café, et puis un autre."
+        en: "Camille opened her bag. “Your key? It is here. You forgot your key at the café yesterday morning.” Hugo did not answer. He drank his coffee, and then another one."
+    questions:
+      - {question_en: "What does Hugo ask Camille for at the café?", options: ["A big coffee", "A tea with milk", "A glass of water"], answer_index: 0, paragraph: 0}
+      - {question_en: "Who did Hugo meet yesterday evening?", options: ["A new neighbour", "Paul's sister", "Camille's friend Marie"], answer_index: 2, paragraph: 1}
+      - {question_en: "What happened when Hugo phoned his sister?", options: ["She came to help him", "She did not answer", "She opened the door"], answer_index: 1, paragraph: 2}
+      - {question_en: "Where was Hugo's key all the time?", options: ["At Paul's flat", "At the café", "Under the door"], answer_index: 1, paragraph: 3}
+  - unit: fr.a2.u02
+    banner_en: Hugo has been ill for three days, so his sister Camille takes him to the doctor.
+    status: unreviewed
+    date: "2026-12-03"
+    title: Hugo est malade
+    title_en: Hugo is ill
+    new_words: []
+    paragraphs:
+      - target: "Depuis trois jours, Hugo est malade. Il a mal à la tête et mal à la gorge, et il a de la fièvre. Il est très fatigué. Il reste au lit et il regarde des films."
+        en: "Hugo has been ill for three days. He has a headache and a sore throat, and he has a fever. He is very tired. He stays in bed and watches films."
+      - target: "Camille s'inquiète. Ce matin, elle a téléphoné au médecin. « Hugo, nous allons chez le médecin à quatre heures. » « Non, ce n'est pas grave. C'est un petit rhume. » « Tu as dit ça il y a trois jours ! »"
+        en: "Camille is worried. This morning, she phoned the doctor. “Hugo, we are going to the doctor at four o'clock.” “No, it is not serious. It is a little cold.” “You said that three days ago!”"
+      - target: "Le médecin est une femme jeune et gentille. Elle regarde la gorge et les oreilles de Hugo. « Vous fumez ? » « Non, jamais. » « Vous dormez bien ? » « Oui, beaucoup. » « Et vous mangez bien ? » Camille répond : « Il mange du gâteau au chocolat matin, midi et soir. »"
+        en: "The doctor is a young and kind woman. She looks at Hugo's throat and ears. “Do you smoke?” “No, never.” “Do you sleep well?” “Yes, a lot.” “And do you eat well?” Camille answers: “He eats chocolate cake morning, noon and night.”"
+      - target: "« Voici un médicament. Prenez ça pendant cinq jours. Reposez-vous et buvez beaucoup d'eau. Et un conseil : arrêtez le gâteau ! » Le soir, Hugo se sent déjà mieux... et il a faim."
+        en: "“Here is some medicine. Take it for five days. Rest and drink a lot of water. And one piece of advice: stop the cake!” In the evening, Hugo already feels better... and he is hungry."
+    questions:
+      - {question_en: "How long has Hugo been ill?", options: ["Three days", "Five days", "A whole month"], answer_index: 0, paragraph: 0}
+      - {question_en: "What does Hugo say about his illness?", options: ["It is very serious", "It is only a small cold", "He broke his leg"], answer_index: 1, paragraph: 1}
+      - {question_en: "What does Camille tell the doctor about Hugo?", options: ["He smokes a lot", "He never sleeps", "He eats chocolate cake all day"], answer_index: 2, paragraph: 2}
+      - {question_en: "How long must Hugo take the medicine?", options: ["For three days", "For five days", "For a month"], answer_index: 1, paragraph: 3}
+  - unit: fr.a2.u03
+    banner_en: Camille's café is busy, and she needs a waiter. Her brother Hugo, a student, wants the job.
+    status: unreviewed
+    date: "2026-12-03"
+    title: Un serveur pour le café
+    title_en: A waiter for the café
+    new_words: []
+    paragraphs:
+      - target: "Le café de Camille a beaucoup de clients maintenant. Camille a besoin d'un serveur pour le samedi et le dimanche."
+        en: "Camille's café has a lot of customers now. Camille needs a waiter for Saturdays and Sundays."
+      - target: "Samedi matin, trois personnes viennent pour le poste. La première est une étudiante. Elle parle trois langues, mais elle n'est pas disponible le dimanche. Le deuxième est cuisinier. Il a beaucoup d'expérience, mais il veut gagner beaucoup d'argent."
+        en: "On Saturday morning, three people come for the job. The first is a student. She speaks three languages, but she is not available on Sundays. The second is a cook. He has a lot of experience, but he wants to earn a lot of money."
+      - target: "La troisième personne, c'est Hugo. « Pourquoi ce poste vous intéresse, monsieur ? » « Parce que j'adore le café... et les gâteaux. » « Vous avez de l'expérience ? » « Oui, je mange ici tous les jours ! » « Et vos qualités ? » « Je suis sérieux, et je peux apprendre. »"
+        en: "The third person is Hugo. “Why does this job interest you, sir?” “Because I love coffee... and cakes.” “Do you have any experience?” “Yes, I eat here every day!” “And your strengths?” “I am reliable, and I can learn.”"
+      - target: "Camille choisit Hugo : il est disponible, et il n'est pas cher. Hugo remercie sa sœur. Le premier jour, il apprend à faire le café et il travaille bien. Le deuxième jour, il mange quatre gâteaux... avec les clients."
+        en: "Camille chooses Hugo: he is available, and he is not expensive. Hugo thanks his sister. On the first day, he learns to make coffee and he works well. On the second day, he eats four cakes... with the customers."
+    questions:
+      - {question_en: "What kind of worker does Camille need?", options: ["A cook", "A waiter", "A new boss"], answer_index: 1, paragraph: 0}
+      - {question_en: "Why does the student not get the job?", options: ["She does not speak French", "She wants a big salary", "She is not free on Sundays"], answer_index: 2, paragraph: 1}
+      - {question_en: "What experience does Hugo say he has?", options: ["He eats at the café every day", "He was a cook", "He worked in an office"], answer_index: 0, paragraph: 2}
+      - {question_en: "What does Hugo do on his second day?", options: ["He breaks a cup", "He eats four of the cakes", "He learns to make coffee"], answer_index: 1, paragraph: 3}
+  - unit: fr.a2.u04
+    banner_en: Camille's birthday is next Saturday, and her brother Hugo is going to plan a surprise party at the café.
+    status: unreviewed
+    date: "2026-12-03"
+    title: Une fête surprise
+    title_en: A surprise party
+    new_words:
+      - {word: surprise, en: [surprise]}
+    paragraphs:
+      - target: "Samedi prochain, c'est l'anniversaire de Camille. Elle va avoir trente ans. Hugo veut fêter ça avec une grande fête au café. Mais c'est une surprise !"
+        en: "Next Saturday is Camille's birthday. She is going to be thirty. Hugo wants to celebrate with a big party at the café. But it is a surprise!"
+      - target: "Hugo téléphone à tout le monde. Il invite leurs parents, leur tante, Paul et Marie. « Tu viens samedi ? Nous allons fêter les trente ans de Camille. » « Avec plaisir ! » dit Paul. « Désolée, je suis occupée, » dit Marie, « mais je vais passer après le dîner. »"
+        en: "Hugo phones everyone. He invites their parents, their aunt, Paul and Marie. “Are you coming on Saturday? We are going to celebrate Camille's thirtieth birthday.” “I'd love to!” says Paul. “Sorry, I am busy,” says Marie, “but I am going to drop in after dinner.”"
+      - target: "Hugo prépare tout. Il va acheter un grand gâteau. Leur mère va offrir un livre de cuisine. Et Hugo ? Il n'a pas d'argent. Il demande à Camille : « Tu peux me prêter vingt euros ? » « Pourquoi ? » « C'est pour un projet. »"
+        en: "Hugo prepares everything. He is going to buy a big cake. Their mother is going to give a cookbook. And Hugo? He has no money. He asks Camille: “Can you lend me twenty euros?” “Why?” “It is for a project.”"
+      - target: "Samedi soir, Camille arrive au café. Tout le monde est là. « Bon anniversaire ! » Camille est très heureuse. Hugo lui offre son cadeau : une tasse rouge. « Merci, Hugo ! C'est avec mes vingt euros ? » « Bien sûr ! »"
+        en: "On Saturday evening, Camille arrives at the café. Everyone is there. “Happy birthday!” Camille is very happy. Hugo gives her his present: a red cup. “Thank you, Hugo! Is it with my twenty euros?” “Of course!”"
+    questions:
+      - {question_en: "How old is Camille going to be?", options: ["Twenty", "Thirty", "Forty"], answer_index: 1, paragraph: 0}
+      - {question_en: "What does Marie say about the party?", options: ["She is busy but will drop in later", "She never goes to parties", "She is going to bring a cake"], answer_index: 0, paragraph: 1}
+      - {question_en: "What is their mother going to give Camille?", options: ["A red cup", "A cookbook", "A big cake"], answer_index: 1, paragraph: 2}
+      - {question_en: "What does Hugo give Camille for her birthday?", options: ["A cookbook", "Twenty euros", "A red cup"], answer_index: 2, paragraph: 3}
+  - unit: fr.a2.u05
+    banner_en: It is a rainy day in November, and nobody comes to the café. Camille tells Hugo about their childhood.
+    status: unreviewed
+    date: "2026-12-03"
+    title: La pluie à Lyon
+    title_en: Rain in Lyon
+    new_words: []
+    paragraphs:
+      - target: "En novembre, il pleut souvent à Lyon. Aujourd'hui, le ciel est gris, il fait froid et il y a du vent. Il fait cinq degrés. Personne ne vient au café."
+        en: "In November, it often rains in Lyon. Today the sky is grey, it is cold and there is wind. It is five degrees. Nobody comes to the café."
+      - target: "Hugo arrive avec un parapluie cassé. « Quel mauvais temps ! Je déteste l'automne. » « Moi, j'aime chaque saison, » dit Camille. « Quand j'étais petite, j'adorais la pluie. »"
+        en: "Hugo arrives with a broken umbrella. “What bad weather! I hate autumn.” “I like every season,” says Camille. “When I was little, I loved the rain.”"
+      - target: "« Pendant notre enfance, nous vivions à la campagne, dans un petit village. L'hiver, il neigeait beaucoup. Nous jouions dans la neige avec le chien. L'été, il faisait chaud, et nous mangions des fruits dans le jardin de notre tante. »"
+        en: "“In our childhood, we lived in the countryside, in a small village. In winter, it snowed a lot. We played in the snow with the dog. In summer, it was hot, and we ate fruit in our aunt's garden.”"
+      - target: "« Et toi, Hugo, tu détestais déjà l'automne. Tu restais au lit avec le chat. » Hugo regarde par la fenêtre. Il pleut encore. « Tu vois ? Je n'ai pas changé. »"
+        en: "“And you, Hugo, you already hated autumn. You stayed in bed with the cat.” Hugo looks out of the window. It is still raining. “You see? I have not changed.”"
+    questions:
+      - {question_en: "What is the weather like in Lyon today?", options: ["Sunny and hot", "Grey, cold and windy", "Snowing a lot"], answer_index: 1, paragraph: 0}
+      - {question_en: "Which season does Hugo say he hates?", options: ["Autumn", "Spring", "Summer"], answer_index: 0, paragraph: 1}
+      - {question_en: "Where did Camille and Hugo live as children?", options: ["In the centre of Lyon", "In Paris", "In a village in the countryside"], answer_index: 2, paragraph: 2}
+      - {question_en: "What did Hugo do in autumn as a child?", options: ["He played in the snow", "He stayed in bed with the cat", "He ate fruit in the garden"], answer_index: 1, paragraph: 3}
+  - unit: fr.a2.u06
+    banner_en: On Friday evenings there is music at Camille's café. This week her brother Hugo wants to play the guitar.
+    status: unreviewed
+    date: "2026-12-03"
+    title: Le premier concert de Hugo
+    title_en: Hugo's first concert
+    new_words: []
+    paragraphs:
+      - target: "Le vendredi soir, il y a souvent de la musique au café de Camille. Quelques amis jouent du piano ou de la guitare, et les clients chantent et dansent. C'est très amusant."
+        en: "On Friday evenings, there is often music at Camille's café. A few friends play the piano or the guitar, and the customers sing and dance. It is great fun."
+      - target: "Cette semaine, Hugo veut jouer. « Je joue de la guitare depuis trois mois. Je connais plusieurs chansons. » Camille n'est pas sûre."
+        en: "This week, Hugo wants to play. “I have been playing the guitar for three months. I know several songs.” Camille is not sure."
+      - target: "Vendredi, Hugo commence sa première chanson. Il joue et il chante assez mal. Les clients ne dansent pas. Un homme s'ennuie. Une femme sort promener son chien."
+        en: "On Friday, Hugo starts his first song. He plays and sings quite badly. The customers do not dance. A man is bored. A woman goes out to walk her dog."
+      - target: "Puis Hugo joue une chanson drôle sur le chat de Camille. Les clients adorent. Ils chantent avec Hugo et ils dansent pendant une heure. « C'était génial ! » dit Camille. « Je joue aussi vendredi prochain ? » « Avec la chanson du chat, oui. Les autres, non ! »"
+        en: "Then Hugo plays a funny song about Camille's cat. The customers love it. They sing with Hugo and dance for an hour. “That was great!” says Camille. “Shall I play next Friday too?” “With the cat song, yes. The others, no!”"
+    questions:
+      - {question_en: "What happens at the café on Friday evenings?", options: ["There is music", "It is closed", "There is a film"], answer_index: 0, paragraph: 0}
+      - {question_en: "How long has Hugo been playing the guitar?", options: ["Three years", "Three months", "Three weeks"], answer_index: 1, paragraph: 1}
+      - {question_en: "How do the customers react to his first song?", options: ["They all start dancing", "They sing along", "They are bored"], answer_index: 2, paragraph: 2}
+      - {question_en: "Which song does Camille want Hugo to play again?", options: ["His first song", "A song about the city", "The song about the cat"], answer_index: 2, paragraph: 3}
+  - unit: fr.a2.u07
+    banner_en: Two customers come to Camille's café every morning. They are as different as tea and coffee.
+    status: unreviewed
+    date: "2026-12-03"
+    title: Deux clients très différents
+    title_en: Two very different customers
+    new_words: []
+    paragraphs:
+      - target: "Chaque matin, deux clients viennent au café. Le premier est un vieux monsieur. Il est très poli, calme et patient. Il lit un long roman et il boit un thé. Il reste deux heures."
+        en: "Every morning, two customers come to the café. The first is an old gentleman. He is very polite, calm and patient. He reads a long novel and drinks a tea. He stays for two hours."
+      - target: "La deuxième est une jeune femme. Elle est plus rapide que le vent. Elle boit un café en deux minutes, elle parle au téléphone et elle part. Elle n'est pas méchante, mais elle n'est pas très patiente."
+        en: "The second is a young woman. She is faster than the wind. She drinks a coffee in two minutes, talks on the phone and leaves. She is not mean, but she is not very patient."
+      - target: "Hugo pense que le monsieur est ennuyeux et la femme plus intéressante. Camille n'est pas d'accord. « Ils sont différents, mais ils sont sympas tous les deux. Et le monsieur est quelqu'un d'important : c'est un acteur célèbre ! »"
+        en: "Hugo thinks the gentleman is boring and the woman more interesting. Camille does not agree. “They are different, but they are both nice. And the gentleman is someone important: he is a famous actor!”"
+      - target: "Un jour, la femme ne part pas. Elle regarde le vieux monsieur. « Pardon, vous êtes acteur ? J'adore vos films ! » Le monsieur est timide, mais il est content. Maintenant, ils viennent ensemble. Elle prend un thé, comme lui. « C'est la meilleure histoire du café ! » dit Camille."
+        en: "One day, the woman does not leave. She looks at the old gentleman. “Excuse me, are you an actor? I love your films!” The gentleman is shy, but he is pleased. Now they come together. She has a tea, like him. “It is the best story of the café!” says Camille."
+    questions:
+      - {question_en: "What does the old gentleman drink every morning?", options: ["A tea", "A coffee", "A glass of wine"], answer_index: 0, paragraph: 0}
+      - {question_en: "How long does the young woman take to drink her coffee?", options: ["Two hours", "Two minutes", "An hour"], answer_index: 1, paragraph: 1}
+      - {question_en: "What does Camille say about the old gentleman?", options: ["He is boring", "He is very mean", "He is a famous actor"], answer_index: 2, paragraph: 2}
+      - {question_en: "What does the young woman drink now?", options: ["A coffee", "A tea", "Some water"], answer_index: 1, paragraph: 3}
+  - unit: fr.a2.u08
+    banner_en: Camille and Hugo spend a week on an island. Hugo says he is never afraid. The photos say something else.
+    status: unreviewed
+    date: "2026-12-03"
+    title: Un voyage incroyable
+    title_en: An incredible trip
+    new_words: []
+    paragraphs:
+      - target: "Cet été, Camille et Hugo sont partis à l'étranger, sur une petite île. « Je ne suis jamais monté sur un bateau ! » a dit Hugo. « Tu as peur ? » a demandé Camille. « Moi ? Je n'ai peur de rien ! »"
+        en: "This summer, Camille and Hugo went abroad, to a small island. “I have never been on a boat!” said Hugo. “Are you scared?” asked Camille. “Me? I am not afraid of anything!”"
+      - target: "Pendant le voyage, il y avait beaucoup de vent. Tout à coup, Hugo est tombé dans l'eau ! Camille a eu très peur. Par chance, Hugo nage très bien. Un homme l'a aidé à monter sur le bateau."
+        en: "During the trip, there was a lot of wind. Suddenly, Hugo fell into the water! Camille was very scared. Luckily, Hugo swims very well. A man helped him to get back on the boat."
+      - target: "Sur l'île, ils ont goûté le poisson du village et ils ont fait du cheval sur la plage. Hugo est tombé encore une fois, du cheval cette fois. Ce n'était pas grave."
+        en: "On the island, they tasted the village's fish and they went horse riding on the beach. Hugo fell once again, from the horse this time. It was not serious."
+      - target: "Lorsqu'ils sont rentrés à Lyon, Hugo a raconté son voyage à tout le monde au café. « C'était incroyable. Je suis tombé deux fois, mais je suis fier : je n'ai jamais eu peur ! » Camille a regardé les photos. Sur chaque photo, Hugo a vraiment peur."
+        en: "When they came home to Lyon, Hugo told everyone at the café about his trip. “It was incredible. I fell twice, but I am proud: I was never scared!” Camille looked at the photos. In every photo, Hugo looks really scared."
+    questions:
+      - {question_en: "Where did Camille and Hugo go this summer?", options: ["To a small island", "To the mountains", "To Paris"], answer_index: 0, paragraph: 0}
+      - {question_en: "What happened to Hugo during the boat trip?", options: ["He lost his suitcase", "He fell into the water", "He was very ill"], answer_index: 1, paragraph: 1}
+      - {question_en: "What did Camille and Hugo do on the beach?", options: ["They rode horses", "They played tennis", "They went swimming"], answer_index: 0, paragraph: 2}
+      - {question_en: "What do the photos show, according to Camille?", options: ["Hugo looks proud", "Hugo is on a horse", "Hugo looks really scared"], answer_index: 2, paragraph: 3}

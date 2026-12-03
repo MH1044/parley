@@ -9,6 +9,7 @@ import {
 } from '../../api/commands'
 import { t } from '../../strings'
 import Summary from '../Lesson/Summary'
+import { ReadingParagraph } from './Reading'
 
 interface Props {
   started: LessonStarted
@@ -18,7 +19,9 @@ interface Props {
 /**
  * A graded story (module 07): the title and its English translation, the paragraphs, then each
  * question with its options as buttons. An answer shows Correct or the right option; after the
- * last, Finish shows the XP. Stories never change review cards.
+ * last, Finish shows the XP. Stories never change review cards. A written story (module 19) shows
+ * every word as a button with its English, each paragraph's English on request, and a Beta tag
+ * while no native speaker has checked it; nothing on it opens a dialog or makes a request.
  */
 export default function Story({ started, onExit }: Props) {
   const story = started.story
@@ -31,6 +34,8 @@ export default function Story({ started, onExit }: Props) {
   if (summary) return <Summary summary={summary} onContinue={onExit} />
 
   const done = story.questions.every((_, i) => grades[i] !== undefined)
+  const reading = started.reading ?? null
+  const lang = started.skill_id?.slice(0, 2)
 
   async function answer(question: number, choice: number) {
     setBusy(true)
@@ -60,13 +65,22 @@ export default function Story({ started, onExit }: Props) {
 
   return (
     <main className="story">
-      <h1 lang={started.skill_id?.slice(0, 2)}>{story.title}</h1>
+      <h1 lang={lang}>{story.title}</h1>
       <p className="title-en">{story.title_en}</p>
-      {story.paragraphs.map((paragraph, i) => (
-        <p key={i} className="paragraph" lang={started.skill_id?.slice(0, 2)}>
-          {paragraph}
+      {reading?.beta && (
+        <p className="beta">
+          <span className="badge beta-tag">{t('story.beta')}</span> {t('story.beta_line')}
         </p>
-      ))}
+      )}
+      {reading
+        ? reading.paragraphs.map((spans, i) => (
+            <ReadingParagraph key={i} spans={spans} english={reading.paragraphs_en[i] ?? ''} lang={lang ?? ''} />
+          ))
+        : story.paragraphs.map((paragraph, i) => (
+            <p key={i} className="paragraph" lang={lang}>
+              {paragraph}
+            </p>
+          ))}
       <ol className="questions">
         {story.questions.map((question, i) => {
           const grade = grades[i]

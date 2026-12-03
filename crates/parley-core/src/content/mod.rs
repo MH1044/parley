@@ -29,6 +29,7 @@ pub mod pack;
 pub mod report;
 pub mod review;
 pub mod scenario;
+pub mod stories;
 pub mod syllabus;
 pub mod tokenise;
 pub mod validate;
@@ -51,6 +52,10 @@ pub use review::{ReviewFile, ReviewStatus, UnitReview, check_review, load_review
 pub use scenario::{
     Goal, Scenario, ScenarioCourse, ScenarioLanguage, check_scenario, load_scenario,
     validate_scenario_file,
+};
+pub use stories::{
+    NewWord, Paragraph, Reading, Span, Stories, StoryContext, WrittenStory, parse_stories,
+    reading_view, validate_stories,
 };
 pub use syllabus::{Cefr, Example, Gender, Lemma, Pos, Skill, SkillKind, Syllabus, Unit};
 pub use tokenise::{Token, TokenKind, tokenise};

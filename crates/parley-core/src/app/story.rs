@@ -17,7 +17,7 @@ use crate::ai::{
     has_story, story_xp,
 };
 use crate::api::LessonStarted;
-use crate::content::Lang;
+use crate::content::{Lang, reading_view};
 use crate::coursepack::{
     CoursePackReport, CoursePackSummary, PackCheck, PackError, export_course_pack,
     import_course_pack, parse_course_pack,
@@ -32,6 +32,11 @@ use crate::store::{SessionEnd, SessionStart};
 /// "This skill has no story."
 fn no_story() -> AppError {
     AppError::new(ErrorCode::NotFound, "This skill has no story.")
+}
+
+/// "This unit has no written story." (module 19)
+fn no_written_story() -> AppError {
+    AppError::new(ErrorCode::NotFound, "This unit has no written story.")
 }
 
 /// A P2 call's own part of a job: the prompt and the course it is checked in.
@@ -140,6 +145,51 @@ impl Parley {
         )
     }
 
+    /// `lesson_start(.., "written_story")` (module 19): the written story of the unit whose last
+    /// skill is `skill_id`, with its reading view. No client is asked for and nothing is sent: a
+    /// written story is course content. The session is a `story` session whose skill is the
+    /// unit's id, so module 07's count of a skill's AI and imported stories is unchanged.
+    pub(crate) fn written_story_start(
+        &mut self,
+        skill_id: &str,
+    ) -> Result<LessonStarted, AppError> {
+        let (lang, course) = self.skill_course(skill_id)?;
+        let unit = course
+            .syllabus
+            .units
+            .iter()
+            .find(|unit| unit.skills.last().is_some_and(|last| last.id == skill_id))
+            .ok_or_else(no_written_story)?;
+        let stories = course.stories.as_ref().ok_or_else(no_written_story)?;
+        let written = stories
+            .stories
+            .iter()
+            .find(|story| story.unit == unit.id)
+            .ok_or_else(no_written_story)?;
+        let reading = reading_view(
+            written,
+            stories,
+            &course.syllabus,
+            &course.forms,
+            &course.numbers,
+            &course.number_words,
+        );
+        let story = Story {
+            title: written.title.clone(),
+            title_en: written.title_en.clone(),
+            paragraphs: written
+                .paragraphs
+                .iter()
+                .map(|p| p.target.clone())
+                .collect(),
+            questions: written.questions.clone(),
+        };
+        let unit_id = unit.id.clone();
+        let mut started = self.start_story_run(lang, &unit_id, story, Origin::Template, None)?;
+        started.reading = Some(reading);
+        Ok(started)
+    }
+
     fn start_story_run(
         &mut self,
         lang: Lang,
@@ -184,6 +234,7 @@ impl Parley {
             notice: None,
             ai_error: None,
             story: Some(story),
+            reading: None,
         })
     }
 
