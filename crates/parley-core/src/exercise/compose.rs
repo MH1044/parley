@@ -106,6 +106,153 @@ struct Draft {
     new: bool,
 }
 
+/// How many exercises at least separate an item's two directions: a sentence just translated
+/// into English is not asked back into the course language within the next three exercises,
+/// whose answer would still be on screen in the learner's mind.
+pub const REVERSE_GAP: usize = 3;
+
+/// Whether two entries of the same item ask its two directions (receptive and productive), so
+/// the second would be answered from the first. `match_pairs` shows words side by side and is
+/// not a direction.
+fn mirrors(a: &PlanEntry, b: &PlanEntry) -> bool {
+    a.item_id == b.item_id
+        && a.facet != b.facet
+        && a.kind != ExerciseType::MatchPairs
+        && b.kind != ExerciseType::MatchPairs
+}
+
+/// How many entries ask a direction whose other direction is among the previous
+/// [`REVERSE_GAP`] entries.
+fn close_mirrors(entries: &[PlanEntry]) -> usize {
+    (0..entries.len())
+        .filter(|&i| {
+            let start = i.saturating_sub(REVERSE_GAP);
+            entries[start..i]
+                .iter()
+                .any(|prev| mirrors(prev, &entries[i]))
+        })
+        .count()
+}
+
+/// How many steps the search for an order with no close directions may take before the plan
+/// falls back to the greedy order and its repairs; a lesson of 20 entries needs far fewer.
+const SEARCH_STEPS: usize = 20_000;
+
+/// An order of `left` after `placed` in which no direction is within [`REVERSE_GAP`] of its other
+/// direction and each item's entries keep their order, trying the entries in plan order at every
+/// place, so the first order found is the one closest to the plan; none when there is none or the
+/// search runs out of steps.
+fn arrange(
+    left: Vec<PlanEntry>,
+    placed: Vec<PlanEntry>,
+    budget: &mut usize,
+) -> Option<Vec<PlanEntry>> {
+    if left.is_empty() {
+        return Some(placed);
+    }
+    for k in 0..left.len() {
+        if *budget == 0 {
+            return None;
+        }
+        *budget -= 1;
+        let recent = &placed[placed.len().saturating_sub(REVERSE_GAP)..];
+        if left[..k].iter().any(|e| e.item_id == left[k].item_id)
+            || recent.iter().any(|prev| mirrors(prev, &left[k]))
+        {
+            continue;
+        }
+        let mut rest = left.clone();
+        let chosen = rest.remove(k);
+        let mut next = placed.clone();
+        next.push(chosen);
+        if let Some(found) = arrange(rest, next, budget) {
+            return Some(found);
+        }
+    }
+    None
+}
+
+/// Spaces out an item's two directions (added after testing, 2026-12-03; module 17's variety
+/// rules), so a sentence just translated is not asked back within [`REVERSE_GAP`] exercises.
+/// A bounded search finds the order closest to the plan with no such pair, keeping each item's
+/// entries in their order; when it finds none, the plan is taken in order, each place skipping
+/// entries that would be that close to their other direction, and then, while two directions
+/// are still that close, the later one moves to the nearest later place, or
+/// failing that the earlier one to the nearest earlier place, that leaves fewer such pairs in
+/// the plan; the earlier one never moves in front of another entry of its own item, so an item's
+/// first exercise stays first. A plan that cannot be improved (a short review of one card's two
+/// directions) stays as it is. Entries are renumbered from 1.
+pub fn space_out_mirrors(entries: &mut Vec<PlanEntry>) {
+    if close_mirrors(entries) == 0 {
+        return;
+    }
+    let mut budget = SEARCH_STEPS;
+    if let Some(found) = arrange(entries.clone(), Vec::new(), &mut budget) {
+        *entries = found;
+        for (i, entry) in entries.iter_mut().enumerate() {
+            entry.n = i as u32 + 1;
+        }
+        return;
+    }
+    // First, in plan order: each place takes the first entry left that is its item's next one
+    // and asks no direction whose other one is among the previous REVERSE_GAP places; when every
+    // entry left would, the first one left.
+    let mut left: Vec<PlanEntry> = std::mem::take(entries);
+    while !left.is_empty() {
+        let recent = &entries[entries.len().saturating_sub(REVERSE_GAP)..];
+        let pick = (0..left.len())
+            .find(|&k| {
+                !left[..k].iter().any(|e| e.item_id == left[k].item_id)
+                    && !recent.iter().any(|prev| mirrors(prev, &left[k]))
+            })
+            .unwrap_or(0);
+        entries.push(left.remove(pick));
+    }
+    let mut count = close_mirrors(entries);
+    'improve: while count > 0 {
+        for i in 0..entries.len() {
+            let start = i.saturating_sub(REVERSE_GAP);
+            let Some(partner) = (start..i).find(|&j| mirrors(&entries[j], &entries[i])) else {
+                continue;
+            };
+            // The later direction, further on.
+            for target in i + 1..entries.len() {
+                let mut trial = entries.clone();
+                let moved = trial.remove(i);
+                trial.insert(target, moved);
+                let after = close_mirrors(&trial);
+                if after < count {
+                    *entries = trial;
+                    count = after;
+                    continue 'improve;
+                }
+            }
+            // The earlier direction, further back, never in front of its own item's entries.
+            for target in (0..partner).rev() {
+                if entries[target..partner]
+                    .iter()
+                    .any(|e| e.item_id == entries[partner].item_id)
+                {
+                    break;
+                }
+                let mut trial = entries.clone();
+                let moved = trial.remove(partner);
+                trial.insert(target, moved);
+                let after = close_mirrors(&trial);
+                if after < count {
+                    *entries = trial;
+                    count = after;
+                    continue 'improve;
+                }
+            }
+        }
+        break;
+    }
+    for (i, entry) in entries.iter_mut().enumerate() {
+        entry.n = i as u32 + 1;
+    }
+}
+
 /// The plan of a lesson of `req.skill_id` at `now_ms`:
 ///
 /// 1. New items: the skill's first `new_items_per_lesson` items (syllabus order) with no cards,
@@ -117,6 +264,9 @@ struct Draft {
 ///    entries of the new items (in order) until both run out.
 /// 4. Fill: the cards of the skill's introduced items not already planned as (item, facet), by
 ///    retrievability at `now_ms` ascending, then the item's syllabus position, receptive first.
+///
+/// Last, an item's two directions are spaced at least [`REVERSE_GAP`] exercises apart
+/// ([`space_out_mirrors`]).
 ///
 /// The plan stops at `lesson_length` entries. With `audio_out` the first 2 `translate_to_en`
 /// entries become `listen_type`; with `mic` the first 2 `translate_to_target` entries of phrase or
@@ -244,20 +394,20 @@ pub fn compose(req: &ComposeRequest, store: &Store, now_ms: i64) -> Result<Plan,
         }
     }
 
-    Ok(Plan {
-        entries: drafts
-            .into_iter()
-            .enumerate()
-            .map(|(i, d)| PlanEntry {
-                n: i as u32 + 1,
-                item_id: d.item_id,
-                facet: d.facet,
-                kind: d.kind,
-                focus: d.focus,
-                new: d.new,
-            })
-            .collect(),
-    })
+    let mut entries: Vec<PlanEntry> = drafts
+        .into_iter()
+        .enumerate()
+        .map(|(i, d)| PlanEntry {
+            n: i as u32 + 1,
+            item_id: d.item_id,
+            facet: d.facet,
+            kind: d.kind,
+            focus: d.focus,
+            new: d.new,
+        })
+        .collect();
+    space_out_mirrors(&mut entries);
+    Ok(Plan { entries })
 }
 
 #[cfg(test)]
@@ -285,6 +435,63 @@ mod tests {
             new_items_per_lesson: 5,
             capabilities: Capabilities { audio_out, mic },
         }
+    }
+
+    fn plan_entry(item: &str, facet: Facet, kind: ExerciseType) -> PlanEntry {
+        PlanEntry {
+            n: 0,
+            item_id: item.into(),
+            facet,
+            kind,
+            focus: item.into(),
+            new: false,
+        }
+    }
+
+    /// A sentence's two directions back to back are spaced three apart; other items keep their
+    /// order, and an item's first exercise stays first.
+    #[test]
+    fn mirrors_are_spaced_out() {
+        use ExerciseType::{FillGap, PickMeaning, TranslateToEn, TranslateToTarget};
+        let mut entries = vec![
+            plan_entry("a", Facet::Receptive, TranslateToEn),
+            plan_entry("a", Facet::Productive, TranslateToTarget),
+            plan_entry("b", Facet::Receptive, TranslateToEn),
+            plan_entry("b", Facet::Productive, TranslateToTarget),
+            plan_entry("c", Facet::Receptive, PickMeaning),
+            plan_entry("d", Facet::Productive, FillGap),
+            plan_entry("e", Facet::Receptive, PickMeaning),
+        ];
+        space_out_mirrors(&mut entries);
+        let order: Vec<(&str, Facet)> = entries
+            .iter()
+            .map(|e| (e.item_id.as_str(), e.facet))
+            .collect();
+        for (i, a) in entries.iter().enumerate() {
+            for b in &entries[i + 1..(i + 1 + REVERSE_GAP).min(entries.len())] {
+                assert!(!mirrors(a, b), "{order:?}");
+            }
+        }
+        let first_a = order
+            .iter()
+            .position(|o| *o == ("a", Facet::Receptive))
+            .unwrap();
+        let second_a = order
+            .iter()
+            .position(|o| *o == ("a", Facet::Productive))
+            .unwrap();
+        assert!(first_a < second_a, "{order:?}");
+        assert_eq!(
+            entries.iter().map(|e| e.n).collect::<Vec<_>>(),
+            (1..=7).collect::<Vec<u32>>()
+        );
+        // Nothing to move them in front of: the plan stays as it is.
+        let mut short = vec![
+            plan_entry("a", Facet::Receptive, TranslateToEn),
+            plan_entry("a", Facet::Productive, TranslateToTarget),
+        ];
+        space_out_mirrors(&mut short);
+        assert_eq!(short[0].facet, Facet::Receptive);
     }
 
     /// (item, facet, kind, new) of each entry, the item without its skill prefix.
@@ -352,10 +559,12 @@ mod tests {
             entry("e:3", Receptive, TranslateToEn, true),
             entry("l:tal", Productive, FillGap, true),
             entry("l:gracias", Productive, FillGap, true),
+            // The fill's two cards of hola, back to back at the end, are spaced out: its
+            // receptive card comes in front of the sentences' productive entries.
+            entry("l:hola", Receptive, PickMeaning, false),
             entry("e:1", Productive, TranslateToTarget, true),
             entry("e:2", Productive, TranslateToTarget, true),
             entry("e:3", Productive, TranslateToTarget, true),
-            entry("l:hola", Receptive, PickMeaning, false),
             entry("l:hola", Productive, FillGap, false),
         ];
         assert_eq!(summary(&plan), expected);
@@ -363,8 +572,8 @@ mod tests {
         let mut turned = expected;
         turned[2].2 = ListenType;
         turned[3].2 = ListenType;
-        turned[7].2 = Speak;
         turned[8].2 = Speak;
+        turned[9].2 = Speak;
         assert_eq!(summary(&both), turned);
     }
 

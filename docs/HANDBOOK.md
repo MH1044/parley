@@ -99,7 +99,9 @@ settings say so), *Fill the gap* with an English hint, and *Match the pairs*: th
 from 1 on the left, their meanings lettered from A on the right in a shuffled order that never
 lines up with the words; choose a word and a meaning, either way round, to make a pair. Both
 halves of a pair then show the word's number in the pair's own colour, and nothing on the screen
-moves; **Start over**, under the columns, undoes every pair. **Check**, in the bar at the foot of
+moves; **Start over**, under the columns, undoes every pair. A sentence you have just translated
+one way is not asked the other way within the next three exercises, in lessons and in reviews,
+unless the session is too short to keep them apart. **Check**, in the bar at the foot of
 the window, shows the result above it: Correct, Almost, Typo, Wrong or Not checked, the reason,
 the correct answer and, for a sentence from the course pack, its Tatoeba author ("Sentence by …
 on Tatoeba"). **Continue** then takes the place of **Check** in that bar, so with the mouse the

@@ -27,7 +27,7 @@ use crate::api::{LessonStarted, NOTHING_TO_REVIEW_YET, next_review_notice};
 use crate::content::{Example, Lang};
 use crate::env::{Clock, Rng};
 use crate::error::{AppError, ErrorCode};
-use crate::exercise::compose::kind_for;
+use crate::exercise::compose::{kind_for, space_out_mirrors};
 use crate::exercise::{
     Allowed, Capabilities, ComposeRequest, Lesson, LessonRun, LessonSummary, Origin, Plan,
     PlanEntry, RunError, RunSettings, SkillOutcome, Submission, TemplateCtx, UnitComplete, compose,
@@ -665,6 +665,8 @@ impl Parley {
             });
         }
         let skill_id = latest.map(|(_, id)| id).unwrap_or_default();
+        // A card's two directions, both due, are not asked one after the other.
+        space_out_mirrors(&mut entries);
         let plan = Plan { entries };
         let rng = &mut *self.env.rng;
         let (lesson, credits) = build_template(

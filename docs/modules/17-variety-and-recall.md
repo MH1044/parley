@@ -117,6 +117,20 @@ answer first.").
 
 ## Design notes
 
+- **Two directions apart (added after testing, 2026-12-03).** In testing, a lesson translated
+  five sentences into English and then asked the same five back into French, each straight after
+  the screen that showed it, and reviews did the same; the fill step put a card's two directions
+  side by side, since both had the same recall. `space_out_mirrors` now runs over every
+  composed plan and every review plan: no entry asks a direction of an item whose other
+  direction is among the previous `REVERSE_GAP` = 3 entries (`match_pairs` is not a direction).
+  A bounded search (20,000 steps) finds the order closest to the plan that does so, keeping each
+  item's entries in their order, so an item's first exercise stays first; when none exists (p
+  pairs need at least p + 4 entries) or the search runs out, a greedy pass and single moves
+  leave as few close pairs as they can. First lessons are unchanged. Module 03's composer
+  fixtures `composer-b` and `composer-c`, whose due queues put each card's two directions side by
+  side, and its unit test of a second lesson, whose plan ended on one card's two directions,
+  change to the orders this rule gives, worked out by hand. The template-lesson time gate was
+  already over its 200 ms on es.a2.u06.s02 before this change (353 ms; 364 to 393 ms after it).
 - **Classes and alternation.** The composer's kind rules of module 03 become a rotation per class,
   in plan order: receptive vocabulary, `pick_meaning` then `translate_to_en` (an item's first
   exercise of the lesson is always `pick_meaning`, the gentlest); productive vocabulary, `fill_gap`
@@ -223,4 +237,4 @@ module 03's composer fixture shape); UI tests in `app/src/test/m17/`.
 
 ## Status
 
-Planned
+In progress: an item's two directions spaced apart (2026-12-03)

@@ -1,0 +1,257 @@
+//! Acceptance tests of module 17, variety and recall, in the core
+//! (docs/modules/17-variety-and-recall.md): an item's two directions are never asked within
+//! three exercises of each other, in lessons and in reviews (added after testing, 2026-12-03).
+//!
+//! The app runs over the Spanish course of tests/fixtures/seed-course/, a temporary data directory,
+//! a clock the test moves, seeded randomness and a network that fails every call (invariant I3).
+
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicI64, Ordering};
+
+use parley_core::app::{Config, CourseFiles, Env, Parley};
+use parley_core::content::Lang;
+use parley_core::env::{Clock, FailingNet, Fs, FsError, SplitMix64};
+use parley_core::error::AppError;
+use parley_core::exercise::compose::REVERSE_GAP;
+use parley_core::exercise::{Body, Exercise, ExerciseType};
+use parley_core::grading::Answer;
+
+/// 2026-12-03T12:00:00Z.
+const NOW: i64 = 1_796_299_200_000;
+const DAY_MS: i64 = 86_400_000;
+
+// ---------------------------------------------------------------------------------------------
+// Helpers.
+// ---------------------------------------------------------------------------------------------
+
+fn repo_root() -> PathBuf {
+    let mut dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    loop {
+        if let Ok(text) = fs::read_to_string(dir.join("Cargo.toml"))
+            && text.contains("[workspace]")
+        {
+            return dir;
+        }
+        assert!(dir.pop(), "no workspace Cargo.toml above the crate");
+    }
+}
+
+#[track_caller]
+fn ok<T>(result: Result<T, AppError>) -> T {
+    match result {
+        Ok(value) => value,
+        Err(e) => panic!("unexpected {}: {} ({:?})", e.code, e.message, e.action),
+    }
+}
+
+/// A clock the test moves; it starts at `NOW`.
+#[derive(Clone)]
+struct TestClock(Arc<AtomicI64>);
+
+impl TestClock {
+    fn new() -> TestClock {
+        TestClock(Arc::new(AtomicI64::new(NOW)))
+    }
+
+    fn advance(&self, ms: i64) {
+        self.0.fetch_add(ms, Ordering::SeqCst);
+    }
+}
+
+impl Clock for TestClock {
+    fn now_ms(&self) -> i64 {
+        self.0.load(Ordering::SeqCst)
+    }
+
+    fn utc_offset_minutes(&self) -> i32 {
+        0
+    }
+}
+
+/// The data directory through `std::fs`; relative paths are under it.
+struct DirFs(PathBuf);
+
+impl DirFs {
+    fn full(&self, path: &Path) -> PathBuf {
+        if path.is_absolute() {
+            path.to_path_buf()
+        } else {
+            self.0.join(path)
+        }
+    }
+}
+
+fn fs_error(path: &Path, e: std::io::Error) -> FsError {
+    if e.kind() == std::io::ErrorKind::NotFound {
+        FsError::NotFound(path.to_path_buf())
+    } else {
+        FsError::Io(e.to_string())
+    }
+}
+
+impl Fs for DirFs {
+    fn read(&self, path: &Path) -> Result<Vec<u8>, FsError> {
+        fs::read(self.full(path)).map_err(|e| fs_error(path, e))
+    }
+
+    fn write(&self, path: &Path, bytes: &[u8]) -> Result<(), FsError> {
+        let full = self.full(path);
+        if let Some(parent) = full.parent() {
+            fs::create_dir_all(parent).map_err(|e| fs_error(path, e))?;
+        }
+        fs::write(full, bytes).map_err(|e| fs_error(path, e))
+    }
+
+    fn rename(&self, from: &Path, to: &Path) -> Result<(), FsError> {
+        fs::rename(self.full(from), self.full(to)).map_err(|e| fs_error(from, e))
+    }
+
+    fn remove(&self, path: &Path) -> Result<(), FsError> {
+        fs::remove_file(self.full(path)).map_err(|e| fs_error(path, e))
+    }
+}
+
+/// The Spanish course of tests/fixtures/seed-course/.
+fn seed_course() -> BTreeMap<Lang, CourseFiles> {
+    let dir = repo_root().join("tests/fixtures/seed-course/es");
+    let read_file = |name: &str| {
+        let path = dir.join(name);
+        fs::read_to_string(&path)
+            .unwrap_or_else(|e| panic!("{} could not be read: {e}", path.display()))
+    };
+    BTreeMap::from([(
+        Lang::Es,
+        CourseFiles {
+            syllabus_yaml: read_file("syllabus.yaml"),
+            forms_tsv: read_file("forms.tsv"),
+            numbers_yaml: Some(read_file("numbers.yaml")),
+            stories_yaml: None,
+        },
+    )])
+}
+
+/// The app over `dir` with the seed course started on a clock the test moves.
+fn started_with(dir: &Path, clock: &TestClock) -> Parley {
+    let mut app = Parley::new(
+        Config {
+            data_dir: dir.to_path_buf(),
+            courses: seed_course(),
+            packs_lock: "schema = \"parley.packs/1\"
+"
+            .to_string(),
+        },
+        Env {
+            clock: Box::new(clock.clone()),
+            rng: Box::new(SplitMix64::new(17)),
+            fs: Box::new(DirFs(dir.to_path_buf())),
+            net: Box::new(FailingNet),
+        },
+    );
+    ok(app.course_start("es"));
+    app
+}
+
+/// The right answer to an exercise, as a learner would give it.
+fn right_answer(exercise: &Exercise) -> Answer {
+    match &exercise.body {
+        Body::PickMeaning { answer_index, .. } => Answer::Choice(*answer_index),
+        Body::MatchPairs { pairs, .. } => {
+            Answer::Pairs((0..pairs.len() as u32).map(|i| [i, i]).collect())
+        }
+        Body::FillGap { answer, .. } => Answer::Text(answer.clone()),
+        Body::TranslateToTarget { target, .. } => Answer::Text(target.clone()),
+        Body::TranslateToEn { accepted, .. } => Answer::Text(accepted[0].clone()),
+        Body::ListenType { text, .. } => Answer::Text(text.clone()),
+        Body::Speak { text, .. } => Answer::Text(text.clone()),
+    }
+}
+
+/// The first pair of exercises, within [`REVERSE_GAP`] of each other, that ask one item's two
+/// directions (neither a `match_pairs`), when the session is long enough to keep every such pair
+/// apart: p pairs need at least p + REVERSE_GAP + 1 exercises (the first directions, the gap,
+/// the second directions), so a shorter session may keep one.
+fn mirror_in(exercises: &[Exercise]) -> Option<(String, String)> {
+    let directions = |e: &Exercise| e.kind() != ExerciseType::MatchPairs;
+    let pairs = exercises
+        .iter()
+        .enumerate()
+        .filter(|(i, a)| {
+            directions(a)
+                && exercises[i + 1..]
+                    .iter()
+                    .any(|b| directions(b) && b.item_id == a.item_id && b.facet != a.facet)
+        })
+        .count();
+    if exercises.len() < pairs + REVERSE_GAP + 1 {
+        return None;
+    }
+    for (i, a) in exercises.iter().enumerate() {
+        for b in exercises.iter().skip(i + 1).take(REVERSE_GAP) {
+            if a.item_id == b.item_id && a.facet != b.facet && directions(a) && directions(b) {
+                return Some((a.id.clone(), b.id.clone()));
+            }
+        }
+    }
+    None
+}
+
+/// No lesson of any skill of the seed course, played five times a day apart with every answer
+/// right, and no review between them long enough to avoid it, asks an item's reverse within
+/// three exercises.
+#[test]
+fn a_sentences_reverse_is_never_asked_within_three_exercises() {
+    let dir = tempfile::tempdir().unwrap();
+    let clock = TestClock::new();
+    let mut app = started_with(dir.path(), &clock);
+    let skills: Vec<String> = ok(app.path_get("es"))
+        .units
+        .iter()
+        .flat_map(|unit| unit.skills.iter().map(|s| s.id.clone()))
+        .collect();
+    let mut lessons = 0;
+    for skill in &skills {
+        for _ in 0..5 {
+            let lesson = ok(app.lesson_start(skill, "learn"));
+            if let Some(pair) = mirror_in(&lesson.exercises) {
+                panic!("{skill}: {pair:?} in a lesson");
+            }
+            for exercise in &lesson.exercises {
+                ok(app.exercise_submit(
+                    &lesson.session_id,
+                    &exercise.id,
+                    &right_answer(exercise),
+                    Some(4_000),
+                    false,
+                ));
+            }
+            ok(app.lesson_finish(&lesson.session_id));
+            lessons += 1;
+            clock.advance(DAY_MS);
+            let review = ok(app.review_start("es", 20));
+            if let Some(pair) = mirror_in(&review.exercises) {
+                let shown: Vec<(String, String)> = review
+                    .exercises
+                    .iter()
+                    .map(|e| (e.item_id.clone(), format!("{:?}", e.facet)))
+                    .collect();
+                panic!("{skill}: {pair:?} in a review of {shown:?}");
+            }
+            if !review.exercises.is_empty() {
+                for exercise in &review.exercises {
+                    ok(app.exercise_submit(
+                        &review.session_id,
+                        &exercise.id,
+                        &right_answer(exercise),
+                        Some(4_000),
+                        false,
+                    ));
+                }
+                ok(app.lesson_finish(&review.session_id));
+            }
+        }
+    }
+    assert!(lessons >= 40, "{lessons} lessons");
+}
