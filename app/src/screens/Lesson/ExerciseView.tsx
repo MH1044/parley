@@ -6,7 +6,7 @@ import PlayButton from '../../components/PlayButton'
 import SpeakExercise, { type SpeakProps } from '../../components/SpeakExercise'
 import WordBank from '../../components/WordBank'
 import { t } from '../../strings'
-import { choosePair, meaningOrder, usesWordBank, type Draft } from './draft'
+import { choosePair, lemmaToForm, meaningOrder, usesWordBank, type Draft } from './draft'
 
 interface Props {
   exercise: Exercise
@@ -157,6 +157,13 @@ export default function ExerciseView({
           <p className="hint">
             <span className="label">{t('exercise.hint')}</span>{' '}
             <span lang="en">{exercise.hint_en}</span>
+            {/* The word to put in the right form, when the gap wants another form of it. */}
+            {lemmaToForm(exercise.item_id, exercise.answer) && (
+              <>
+                {' '}
+                <span lang={lang}>({lemmaToForm(exercise.item_id, exercise.answer)})</span>
+              </>
+            )}
           </p>
           {textBox(lang)}
         </div>

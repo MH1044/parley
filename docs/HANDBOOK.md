@@ -100,7 +100,8 @@ the lesson length in Settings); a locked skill says which skill to finish first.
 
 **Lessons.** "Exercise 3 of 12" at the top, then one of: *What does el día mean?* (four choices),
 *Translate into Spanish* or *Translate into English* (typed, or built from a word bank when the
-settings say so), *Fill the gap* with an English hint, and *Match the pairs*: the words numbered
+settings say so), *Fill the gap* with an English hint (which names the word when the gap wants
+another form of it: "can (pouvoir)" for *peux*), and *Match the pairs*: the words numbered
 from 1 on the left, their meanings lettered from A on the right in a shuffled order that never
 lines up with the words; choose a word and a meaning, either way round, to make a pair. Both
 halves of a pair then show the word's number in the pair's own colour, and nothing on the screen
@@ -752,6 +753,9 @@ and extra spaces never count (`¿Qué  TAL?` is `qué tal`). Then, in order:
 - **typo**: one wrong, missing, extra or swapped letter in a word of 4 letters or more, in at
   most one word in four (at least one), and not a different real word (`pero` for `perro` is
   wrong): a typo, rated like almost ("Typo: leche").
+- **another form** (fill the gap): the gap filled with another form of its word, or the word
+  itself, is almost ("Almost: right verb, wrong form – peux." for "pouvoir"; "Almost: right
+  word, wrong form – vêtements." for "vêtement").
 - **a stored judgement** of this very answer.
 - otherwise a free translation is **unchecked**: an AI judge decides it later, or you press "I was
   right", and the same answer is then correct next time, offline. Every other type is wrong.

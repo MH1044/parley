@@ -104,6 +104,8 @@ pub enum Tag {
     Accent,
     Article,
     Typo,
+    /// Another form of the expected word (a gap filled with "pouvoir" for "peux").
+    Form,
 }
 
 impl Tag {
@@ -112,6 +114,7 @@ impl Tag {
             Tag::Accent => "accent",
             Tag::Article => "article",
             Tag::Typo => "typo",
+            Tag::Form => "form",
         }
     }
 
@@ -121,6 +124,7 @@ impl Tag {
             "accent" => Some(Tag::Accent),
             "article" => Some(Tag::Article),
             "typo" => Some(Tag::Typo),
+            "form" => Some(Tag::Form),
             _ => None,
         }
     }
@@ -383,9 +387,35 @@ fn words_at(candidate: &Candidate, positions: &[usize]) -> Vec<String> {
         .collect()
 }
 
+/// Where `given` differs from a candidate in exactly one word, and the two words are forms of
+/// one lemma of the forms table (or one is that lemma): that word's place, and whether the lemma
+/// is a verb. None otherwise.
+fn other_form(forms: &Forms, given: &[&str], candidate: &Candidate) -> Option<(usize, bool)> {
+    let expected = words(&candidate.norm);
+    if expected.len() != given.len() {
+        return None;
+    }
+    let mut differing = (0..given.len()).filter(|&i| given[i] != expected[i]);
+    let position = differing.next()?;
+    if differing.next().is_some() {
+        return None;
+    }
+    let (said, wanted) = (given[position], expected[position]);
+    let said_lemmas = forms.lemmas_of(said);
+    let wanted_lemmas = forms.lemmas_of(wanted);
+    let shared = wanted_lemmas
+        .iter()
+        .find(|lemma| said_lemmas.contains(lemma) || **lemma == said)?;
+    let verb = forms
+        .rows()
+        .iter()
+        .any(|row| row.lemma == *shared && row.pos == "verb");
+    Some((position, verb))
+}
+
 /// Grades one answer (rules of the Design notes, the first that applies): exact; article (with
-/// a noun); accent; typo; cached judgement; otherwise `unchecked` for the two free translations
-/// and `wrong` for every other type.
+/// a noun); accent; typo; another form of a gap's word; cached judgement; otherwise `unchecked`
+/// for the two free translations and `wrong` for every other type.
 pub fn grade(ctx: &GradeCtx, ex: &Exercise, answer: &Answer) -> Grade {
     let kind = ex.kind();
     match &ex.body {
@@ -537,6 +567,31 @@ pub fn grade(ctx: &GradeCtx, ex: &Exercise, answer: &Answer) -> Grade {
                 named,
             );
         }
+    }
+
+    // 4b. A gap filled with another form of its word: the same lemma, another form ("pouvoir"
+    // or "peux" for "pouvons", "vêtement" for "vêtements"). Almost, rated Hard like an accent
+    // slip, with the form shown: the learner knew the word and missed only its form.
+    if kind == ExerciseType::FillGap
+        && let Some((candidate, position, verb)) = candidates
+            .iter()
+            .find_map(|c| other_form(ctx.forms, &given_words, c).map(|(i, v)| (c, i, v)))
+    {
+        let named = words_at(candidate, &[position]);
+        let word = named.first().cloned().unwrap_or_default();
+        let message = if verb {
+            format!("Almost: right verb, wrong form – {word}.")
+        } else {
+            format!("Almost: right word, wrong form – {word}.")
+        };
+        return graded(
+            kind,
+            Verdict::Almost,
+            vec![Tag::Form],
+            Some(message),
+            Some(candidate.display.clone()),
+            named,
+        );
     }
 
     // 5. A cached judgement, with the judge's reason when it gave one.
@@ -789,6 +844,56 @@ mod tests {
             prompt_target: "x".into(),
             accepted: accepted.iter().map(|s| s.to_string()).collect(),
         })
+    }
+
+    fn gap(answer: &str) -> Exercise {
+        exercise(Body::FillGap {
+            sentence: "x ___ x".into(),
+            answer: answer.into(),
+            full_sentence: format!("x {answer} x"),
+            hint_en: "x".into(),
+        })
+    }
+
+    /// A gap filled with another form of its word is almost, with the form shown: "right verb"
+    /// for a verb, "right word" otherwise; an unrelated word stays wrong.
+    #[test]
+    fn another_form_of_the_gap_s_word_is_almost() {
+        let forms = Forms::from_rows(vec![
+            row("peux", "pouvoir", "verb", None),
+            row("pouvons", "pouvoir", "verb", None),
+            row("pouvoir", "pouvoir", "verb", None),
+            row("vêtement", "vêtement", "noun", Some(Gender::M)),
+            row("vêtements", "vêtement", "noun", Some(Gender::M)),
+            row("lait", "lait", "noun", Some(Gender::M)),
+        ]);
+        let ctx = ctx(&forms, Lang::Fr, AccentLeniency::Lenient);
+        let grade_of = |expected: &str, given: &str| grade(&ctx, &gap(expected), &text(given));
+
+        let verb = grade_of("peux", "pouvoir");
+        assert_eq!(verb.verdict, Verdict::Almost);
+        assert_eq!(verb.tags, vec![Tag::Form]);
+        assert_eq!(
+            verb.message.as_deref(),
+            Some("Almost: right verb, wrong form – peux.")
+        );
+        assert_eq!(verb.corrected.as_deref(), Some("peux"));
+        assert_eq!(
+            verb.rating,
+            Some(Rating::Hard),
+            "rated Hard, like an accent slip"
+        );
+        assert_eq!(grade_of("pouvons", "peux").verdict, Verdict::Almost);
+
+        let noun = grade_of("vêtements", "vêtement");
+        assert_eq!(
+            noun.message.as_deref(),
+            Some("Almost: right word, wrong form – vêtements.")
+        );
+        assert_eq!(grade_of("vêtements", "lait").verdict, Verdict::Wrong);
+        assert_eq!(grade_of("peux", "peux").verdict, Verdict::Correct);
+        let translation = grade(&ctx, &to_target(&["peux"]), &text("pouvoir"));
+        assert_ne!(translation.verdict, Verdict::Almost, "gaps only");
     }
 
     /// English answers match with their contractions written out, either way round; a

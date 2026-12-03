@@ -97,6 +97,18 @@ export function pairKey(key: string, count: number, rows: number[]): HalfPair | 
   return null
 }
 
+/**
+ * The lemma of a vocabulary item (`<skill>#l:<lemma>`) when a gap asks for another form of it,
+ * so the hint can name the word to put in the right form ("can (pouvoir)"); null when the gap's
+ * answer is the lemma itself or the item is not a word.
+ */
+export function lemmaToForm(itemId: string, answer: string): string | null {
+  const at = itemId.indexOf('#l:')
+  if (at < 0) return null
+  const lemma = itemId.slice(at + 3)
+  return lemma.toLowerCase() === answer.toLowerCase() ? null : lemma
+}
+
 /** The letter of a meanings row: A for the first. */
 export function rowLetter(row: number): string {
   return String.fromCharCode('A'.charCodeAt(0) + row)
