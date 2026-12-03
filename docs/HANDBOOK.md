@@ -78,7 +78,9 @@ answer box, whether you answered the last one with Enter, **Next** or **I don't 
 type straight away. It ends with where you start, such as "You're around A1. You'll start at
 Unit 2: …"; the skills before it count as tested out and come back in your reviews.
 
-**The path.** Your streak ("3 day streak") and today's XP ("12 of 20 XP today"), then
+**The path.** Your streak ("3 day streak") and today's goal, a ring that fills with today's XP
+("12 of 20 XP today") and stops full once the goal is met ("20 of 20 · goal reached", however far
+past it the day goes; the extra XP still counts in Stats and the weekly record), then
 **Continue** (the next lesson of the first skill you can learn; before a skill's first lesson it
 opens the skill's page, so you see its words before you are asked them), **Review (n)** with the number of
 cards due, **Stats** and **Settings**. Before any AI is set up, a card says "Parley works without
@@ -110,8 +112,9 @@ lesson?".
 The line in the bar, beside the button, names the keys of the exercise shown. The summary shows
 the XP earned, how many of the checked answers were correct ("10 of 10 correct"), how many were
 left unchecked ("2 not checked"; an unchecked answer is never counted as wrong, and a skipped
-listening or speaking exercise counts in neither) and the streak. Reviews end the same way. There
-is no limit on lessons.
+listening or speaking exercise counts in neither) and the streak. The lesson, review or story
+that first takes the day to the goal says so: "Goal reached: 20 of 20 XP.", with "3 days in a
+row." from the second day of a streak. Reviews end the same way. There is no limit on lessons.
 
 **Reviews.** **Review** takes up to 20 due cards. With nothing due it says when the next review
 is ("Nothing to review. Next review: tomorrow at 09:00."), or, before your first lesson, "Nothing

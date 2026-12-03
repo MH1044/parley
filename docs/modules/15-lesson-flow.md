@@ -258,4 +258,4 @@ values come from this spec and modules 02 and 03.
 
 ## Status
 
-In progress: Scope 1 (2026-12-03)
+In progress: Scope 1, the goal moment of Scope 5 and 10, Scope 7 (2026-12-03)

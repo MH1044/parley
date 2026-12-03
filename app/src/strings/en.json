@@ -45,6 +45,8 @@
   "placement.go": "Go to my path",
 
   "path.today": "{xp} of {goal} XP today",
+  "goal.name": "Today's goal",
+  "goal.reached": "{goal} of {goal} · goal reached",
   "path.continue": "Continue",
   "path.review": "Review ({due})",
   "path.stats": "Stats",
@@ -128,6 +130,8 @@
   "summary.correct": "{correct} of {checked} correct",
   "summary.unchecked": "{unchecked} not checked",
   "summary.continue": "Continue",
+  "summary.goal_reached": "Goal reached: {goal} of {goal} XP.",
+  "summary.days_in_a_row": "{n} days in a row.",
 
   "review.title": "Reviews",
 

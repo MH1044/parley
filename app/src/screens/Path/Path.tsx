@@ -20,6 +20,7 @@ import AiBanner from '../../components/AiBanner'
 import AiChip from '../../components/AiChip'
 import Loading from '../Lesson/Loading'
 import AiSetupDialog from '../../components/AiSetupDialog'
+import GoalRing from '../../components/GoalRing'
 import StreakBadge from '../../components/StreakBadge'
 import type { SettingsTab } from '../Settings/Settings'
 import { languageName, t } from '../../strings'
@@ -209,7 +210,7 @@ export default function Path({ lang, onStart, onNothingToReview, onStats, onSett
         {path && (
           <>
             <StreakBadge streak={path.streak} freezes={path.freezes} />
-            <p className="today">{t('path.today', { xp: path.today_xp, goal: path.goal_xp })}</p>
+            <GoalRing xp={path.today_xp} goal={path.goal_xp} />
           </>
         )}
         <nav className="actions">

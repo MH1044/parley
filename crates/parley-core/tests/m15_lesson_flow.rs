@@ -12,8 +12,8 @@ use parley_core::app::{Config, CourseFiles, Env, Parley};
 use parley_core::content::Lang;
 use parley_core::env::{Clock, FailingNet, Fs, FsError, SplitMix64};
 use parley_core::error::AppError;
-use parley_core::exercise::{Body, Exercise};
-use parley_core::game::{lessons_about, minutes_for};
+use parley_core::exercise::{Body, Exercise, LessonSummary};
+use parley_core::game::{goal_crossed, lessons_about, minutes_for};
 use parley_core::grading::Answer;
 
 /// 2026-12-03T12:00:00Z.
@@ -152,7 +152,7 @@ fn right_answer(exercise: &Exercise) -> Answer {
 }
 
 /// Plays one lesson of `skill` to its end, every answer right.
-fn finish_lesson(app: &mut Parley, skill: &str) {
+fn finish_lesson(app: &mut Parley, skill: &str) -> LessonSummary {
     let lesson = ok(app.lesson_start(skill, "learn"));
     for exercise in &lesson.exercises {
         ok(app.exercise_submit(
@@ -163,7 +163,7 @@ fn finish_lesson(app: &mut Parley, skill: &str) {
             false,
         ));
     }
-    ok(app.lesson_finish(&lesson.session_id));
+    ok(app.lesson_finish(&lesson.session_id))
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -225,4 +225,32 @@ fn t02b_a_quit_first_lesson_still_opens_on_the_page() {
     ));
     let next = ok(app.path_get("es")).next.unwrap();
     assert_eq!((next.lesson_n, next.first_lesson), (1, true));
+}
+
+/// Acceptance test 8: the goal is crossed by exactly one session of the day.
+#[test]
+fn t08_goal_crossing() {
+    assert!(
+        goal_crossed(27, 12, 20),
+        "a day at 15 XP and a session of 12"
+    );
+    assert!(!goal_crossed(39, 12, 20), "the next session of the day");
+    assert!(goal_crossed(25, 25, 20), "a first session of 25");
+    assert!(!goal_crossed(19, 19, 20), "a session that ends at 19");
+
+    let dir = tempfile::tempdir().unwrap();
+    let mut app = started(dir.path());
+    let first = finish_lesson(&mut app, GREETINGS);
+    assert!(
+        first.xp >= 20,
+        "a lesson of right answers earns at least 20 XP"
+    );
+    assert!(
+        first.goal_reached_now,
+        "the first lesson of the day crosses a 20 XP goal"
+    );
+    assert_eq!((first.daily_xp, first.goal_xp), (first.xp, 20));
+    let second = finish_lesson(&mut app, GREETINGS);
+    assert!(!second.goal_reached_now, "only once a day");
+    assert_eq!(second.daily_xp, first.xp + second.xp);
 }

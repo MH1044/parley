@@ -449,6 +449,8 @@ export interface LessonSummary {
   message: string | null
   daily_xp: number
   goal_xp: number
+  /** This session took the day across the daily goal (module 15): "Goal reached". */
+  goal_reached_now?: boolean
 }
 
 export interface StatsDay {

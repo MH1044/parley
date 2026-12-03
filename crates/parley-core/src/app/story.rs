@@ -25,7 +25,7 @@ use crate::coursepack::{
 use crate::env::{LocalDate, local_date};
 use crate::error::{AppError, ErrorCode};
 use crate::exercise::{LessonSummary, Origin};
-use crate::game::{SessionKind, WEEKLY_RECORD};
+use crate::game::{SessionKind, WEEKLY_RECORD, goal_crossed};
 use crate::grading::{Answer, Grade, Verdict};
 use crate::store::{SessionEnd, SessionStart};
 
@@ -279,6 +279,7 @@ impl Parley {
             message: done.record_week.then(|| WEEKLY_RECORD.to_string()),
             daily_xp: done.daily_xp,
             goal_xp,
+            goal_reached_now: goal_crossed(done.daily_xp, xp, goal_xp),
         })
     }
 

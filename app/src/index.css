@@ -423,6 +423,36 @@ button.matched .match-key {
   font-weight: 600;
 }
 
+/* Today's goal (module 15): the ring fills with today's XP and stops full at the goal. */
+.goal-ring {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.goal-ring-track,
+.goal-ring-fill {
+  fill: none;
+  stroke-width: 4;
+}
+
+.goal-ring-track {
+  stroke: var(--border);
+}
+
+.goal-ring-fill {
+  stroke: var(--accent);
+  stroke-linecap: round;
+}
+
+.goal-ring.reached .goal-ring-text {
+  font-weight: 600;
+}
+
+.moment {
+  font-weight: 600;
+}
+
 .skills {
   list-style: none;
   padding: 0;

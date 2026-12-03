@@ -14,7 +14,7 @@ use super::types::{Body, Exercise, Lesson};
 use crate::content::{Forms, Lang};
 use crate::env::{Clock, LocalDate, local_date};
 use crate::error::AppError;
-use crate::game::{SessionKind, SessionResult, WEEKLY_RECORD, xp_for};
+use crate::game::{SessionKind, SessionResult, WEEKLY_RECORD, goal_crossed, xp_for};
 use crate::grading::{
     AccentLeniency, Answer, Grade, Verdict, accept_learner_answer, grade, grade_ctx, normalise,
 };
@@ -103,6 +103,8 @@ pub struct LessonSummary {
     /// The day's XP after this session.
     pub daily_xp: u32,
     pub goal_xp: u32,
+    /// This session took the day across the daily goal (module 15): "Goal reached".
+    pub goal_reached_now: bool,
 }
 
 /// One answered exercise.
@@ -521,6 +523,7 @@ impl LessonRun {
             message: done.record_week.then(|| WEEKLY_RECORD.to_string()),
             daily_xp: done.daily_xp,
             goal_xp: settings.daily_goal_xp,
+            goal_reached_now: goal_crossed(done.daily_xp, xp, settings.daily_goal_xp),
         })
     }
 }
@@ -900,6 +903,7 @@ mod tests {
                 message: None,
                 daily_xp: 17,
                 goal_xp: 20,
+                goal_reached_now: false,
             }
         );
         let mut run = LessonRun::start_lesson(&mut store, &lesson(1), "s2", &clock).unwrap();

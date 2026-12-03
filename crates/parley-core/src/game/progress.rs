@@ -16,6 +16,13 @@ pub fn minutes_for(exercises: u32) -> u32 {
     exercises.div_ceil(6).max(1)
 }
 
+/// Whether a session took the day across the daily goal: the day was below the goal before the
+/// session's XP and at or above it after. True for exactly one session a day (the goal setting
+/// at that moment counts).
+pub fn goal_crossed(daily_xp: u32, session_xp: u32, goal: u32) -> bool {
+    daily_xp.saturating_sub(session_xp) < goal && goal <= daily_xp
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -35,6 +42,15 @@ mod tests {
             9,
             "a zero setting counts as one a lesson"
         );
+    }
+
+    #[test]
+    fn the_goal_is_crossed_once() {
+        assert!(goal_crossed(27, 12, 20), "15 then 27");
+        assert!(!goal_crossed(39, 12, 20), "already past");
+        assert!(goal_crossed(25, 25, 20), "a first session past the goal");
+        assert!(!goal_crossed(19, 19, 20), "still short");
+        assert!(goal_crossed(20, 5, 20), "exactly at the goal");
     }
 
     #[test]
