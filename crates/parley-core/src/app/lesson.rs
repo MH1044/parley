@@ -810,10 +810,15 @@ fn lesson_outcome(
     };
     let done = |state: SkillState| matches!(state, SkillState::Practised | SkillState::Mastered);
     let last = unit.skills.last().is_some_and(|s| s.id == skill_id);
+    let written_story = course
+        .stories
+        .as_ref()
+        .is_some_and(|stories| stories.stories.iter().any(|story| story.unit == unit.id));
     let unit_complete = (last && !done(before) && done(after)).then(|| UnitComplete {
         n: n + 1,
         title: unit.title.clone(),
         story_skill_id: skill_id.to_string(),
+        written_story,
     });
     let outcome = SkillOutcome {
         id: skill.id.clone(),

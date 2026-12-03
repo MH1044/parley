@@ -189,6 +189,10 @@ export default function App() {
           started={screen.started}
           lang={screen.lang}
           onExit={endActivity(screen.lang)}
+          onStory={(story) => {
+            const lang = screen.lang
+            setNavigation((current) => begin(current, { name: 'story', lang, started: story }))
+          }}
         />
       )
       break

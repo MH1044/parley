@@ -212,6 +212,13 @@ speaker yet."; **Show in English**; **Hide the English**; "{surface}: {meaning}"
   ("{unit}: question {q} has no option {i}"). The rule tests mutate one valid fixture,
   `tests/fixtures/stories/valid-es.yaml` (two stories over the seed course), instead of eleven
   `bad-ST*.yaml` files.
+- **Continue does not skip the story (added after testing, 2026-12-03).** In testing, Continue
+  went from a unit's last lesson straight into the next unit, past the story. `PathView` gains
+  `story_next`: the first unit, before the next skill's unit, whose last skill was practised or
+  mastered through lessons (not tested out by placement), that has a written story with no story
+  session yet. Continue opens it before the next lesson; once it has been opened, Continue goes
+  on. The unit-complete moment of the lesson end (module 15) carries `written_story`, and offers
+  **Read the story** as its main button.
 - **Sessions.** A written story's session is kind `story` with `skill_id` the unit's id, so module
   07's count of a skill's story sessions, which numbers its AI and imported stories (an imported
   story plays at the next number), is unchanged by reading the written one. The alternative, a new

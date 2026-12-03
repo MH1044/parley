@@ -132,6 +132,8 @@ pub struct UnitComplete {
     pub n: usize,
     pub title: String,
     pub story_skill_id: String,
+    /// The unit has a written story to read now: **Read the story** (module 19).
+    pub written_story: bool,
 }
 
 /// One answered exercise.

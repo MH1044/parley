@@ -6,6 +6,8 @@ import { t } from '../../strings'
 interface Props {
   summary: LessonSummary
   onContinue: () => void
+  /** Read the story of the unit this lesson completed (module 19). */
+  onReadStory?: (skillId: string) => void
 }
 
 /**
@@ -14,7 +16,9 @@ interface Props {
  * that takes the day across the daily goal says so once, and a lesson that masters its skill or
  * completes its unit says so (module 15).
  */
-export default function Summary({ summary, onContinue }: Props) {
+export default function Summary({ summary, onContinue, onReadStory }: Props) {
+  const story =
+    summary.unit_complete?.written_story && onReadStory ? summary.unit_complete.story_skill_id : null
   return (
     <main className="summary">
       <h1>{t('summary.title')}</h1>
@@ -27,6 +31,11 @@ export default function Summary({ summary, onContinue }: Props) {
       {summary.unit_complete && (
         <section className="moment unit-complete">
           <h2>{t('summary.unit_complete', { n: summary.unit_complete.n, title: summary.unit_complete.title })}</h2>
+          {story && onReadStory && (
+            <button type="button" className="primary" autoFocus onClick={() => onReadStory(story)}>
+              {t('summary.read_story')}
+            </button>
+          )}
         </section>
       )}
       {summary.skill?.mastered_now && (
@@ -44,7 +53,7 @@ export default function Summary({ summary, onContinue }: Props) {
       )}
       {summary.message && <p className="record">{summary.message}</p>}
       <div className="actions">
-        <button type="button" className="primary" autoFocus onClick={onContinue}>
+        <button type="button" className={story ? undefined : 'primary'} autoFocus={!story} onClick={onContinue}>
           {t('summary.continue')}
         </button>
       </div>

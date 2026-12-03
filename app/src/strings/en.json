@@ -136,6 +136,7 @@
   "summary.goal_reached": "Goal reached: {goal} of {goal} XP.",
   "summary.skill_mastered": "Skill mastered: {skill}.",
   "summary.unit_complete": "Unit {n} complete: {title}",
+  "summary.read_story": "Read the story",
   "badge.mastered": "Mastered",
   "summary.days_in_a_row": "{n} days in a row.",
 

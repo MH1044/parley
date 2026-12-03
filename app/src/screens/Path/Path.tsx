@@ -228,15 +228,17 @@ export default function Path({ lang, onStart, onNothingToReview, onStats, onSett
           </>
         )}
         <nav className="actions">
-          {path?.next_skill_id && (
+          {(path?.next_skill_id || path?.story_next) && (
             <button
               type="button"
               className="primary"
               disabled={busy}
               onClick={() => {
-                // A skill's first lesson opens on its page, so its words are shown before they
-                // are asked (module 15); later lessons start at once.
-                if (path.next?.first_lesson) void openSkill(path.next.skill_id)
+                // A finished unit's story comes first (module 19); a skill's first lesson opens on
+                // its page, so its words are shown before they are asked (module 15); later
+                // lessons start at once.
+                if (path.story_next) void startWrittenStory(path.story_next.skill_id)
+                else if (path.next?.first_lesson) void openSkill(path.next.skill_id)
                 else if (path.next_skill_id) void startLesson(path.next_skill_id)
               }}
             >

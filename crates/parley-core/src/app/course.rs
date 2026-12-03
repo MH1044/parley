@@ -2,7 +2,7 @@
 
 use super::{Course, Parley, no_such_skill, not_started, open_store};
 use crate::api::{
-    CourseSummary, NextUp, PathSkill, PathStory, PathUnit, PathView, SkillDetail, Word,
+    CourseSummary, NextUp, PathSkill, PathStory, PathUnit, PathView, SkillDetail, StoryNext, Word,
     language_name,
 };
 use crate::content::{ItemKind, Lang};
@@ -108,6 +108,7 @@ impl Parley {
         let mut units = Vec::new();
         let mut next_skill_id = None;
         let mut next = None;
+        let mut story_next = None;
         for (index, unit) in course.syllabus.units.iter().enumerate() {
             let mut skills = Vec::new();
             for skill in &unit.skills {
@@ -161,6 +162,21 @@ impl Parley {
                 available: last.tested_out
                     || matches!(last.state, SkillState::Practised | SkillState::Mastered),
             });
+            // A unit finished through its lessons (not tested out) whose written story has not
+            // been opened, before the unit of the next skill.
+            if story_next.is_none()
+                && next.is_none()
+                && let (Some(_), Some(last)) = (&written_story, skills.last())
+                && !last.tested_out
+                && matches!(last.state, SkillState::Practised | SkillState::Mastered)
+                && store.story_sessions(&unit.id)? == 0
+            {
+                story_next = Some(StoryNext {
+                    skill_id: last.id.clone(),
+                    unit_n: index + 1,
+                    unit_title: unit.title.clone(),
+                });
+            }
             units.push(PathUnit {
                 id: unit.id.clone(),
                 n: index + 1,
@@ -184,6 +200,7 @@ impl Parley {
             units,
             next_skill_id,
             next,
+            story_next,
             due: store.due_count(lang, now)?,
             streak: state.length,
             freezes: state.freezes,

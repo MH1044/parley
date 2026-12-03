@@ -307,6 +307,10 @@ pub struct PathView {
     pub next_skill_id: Option<String>,
     /// What Continue starts (module 15): the skill of `next_skill_id` and its next lesson.
     pub next: Option<NextUp>,
+    /// A unit finished through its lessons whose written story has not been opened yet, before
+    /// the next skill's unit: Continue opens the story first, so a finished unit's reward is not
+    /// skipped (module 19). Units tested out by placement are not offered.
+    pub story_next: Option<StoryNext>,
     /// Cards due now.
     pub due: usize,
     pub streak: u32,
@@ -331,6 +335,15 @@ pub struct NextUp {
     pub first_lesson: bool,
     /// About how many minutes a lesson takes at the lesson-length setting.
     pub minutes: u32,
+}
+
+/// A finished unit's written story that Continue opens before the next lesson.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StoryNext {
+    /// The unit's last skill, as `lesson_start(.., "written_story")` takes it.
+    pub skill_id: String,
+    pub unit_n: usize,
+    pub unit_title: String,
 }
 
 /// A unit of the path, numbered from 1.

@@ -82,7 +82,9 @@ Unit 2: …"; the skills before it count as tested out and come back in your rev
 ("12 of 20 XP today") and stops full once the goal is met ("20 of 20 · goal reached", however far
 past it the day goes; the extra XP still counts in Stats and the weekly record), then
 **Continue** (the next lesson of the first skill you can learn; before a skill's first lesson it
-opens the skill's page, so you see its words before you are asked them), **Review (n)** with the number of
+opens the skill's page, so you see its words before you are asked them; and when you have just
+finished a unit through its lessons, its written story first, until you have opened it),
+**Review (n)** with the number of
 cards due, **Stats** and **Settings**. Before any AI is set up, a card says "Parley works without
 AI. Set it up for fresh lessons, answer checks and conversations." with **Set up AI**; once a
 provider is chosen, a chip says which ("AI: publik API" with the balance line under it, "AI: your
@@ -117,7 +119,8 @@ that first takes the day to the goal says so: "Goal reached: 20 of 20 XP.", with
 row." from the second day of a streak. A lesson that masters its skill shows the Mastered badge
 with "Skill mastered: Asking the way." and what you can now do ("You can now ask for directions
 and understand them."); the lesson that finishes a unit's last skill says "Unit 4 complete:
-Around town". Reviews end the same way. There is no limit on lessons.
+Around town" and, when the unit has a written story, offers **Read the story** as its main button.
+Reviews end the same way. There is no limit on lessons.
 
 **Reviews.** **Review** takes up to 20 due cards. With nothing due it says when the next review
 is ("Nothing to review. Next review: tomorrow at 09:00."), or, before your first lesson, "Nothing

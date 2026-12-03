@@ -269,12 +269,21 @@ export interface NextUp {
   minutes: number
 }
 
+/** A finished unit's written story that Continue opens before the next lesson. */
+export interface StoryNext {
+  skill_id: string
+  unit_n: number
+  unit_title: string
+}
+
 export interface PathView {
   lang: string
   units: PathUnit[]
   next_skill_id: string | null
   /** What Continue starts; absent from a reply that predates module 15. */
   next?: NextUp | null
+  /** A finished unit's written story not opened yet: Continue opens it first (module 19). */
+  story_next?: StoryNext | null
   due: number
   streak: number
   freezes: number
@@ -495,6 +504,8 @@ export interface UnitComplete {
   n: number
   title: string
   story_skill_id: string
+  /** The unit has a written story to read now (module 19). */
+  written_story?: boolean
 }
 
 export interface StatsDay {

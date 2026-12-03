@@ -22,7 +22,9 @@ use parley_core::env::{
     Clock, FailingNet, Fs, FsError, HttpRequest, HttpResponse, Net, NetError, SplitMix64,
 };
 use parley_core::error::AppError;
+use parley_core::exercise::{Body, Exercise, LessonSummary};
 use parley_core::grading::{Answer, Verdict};
+use parley_core::srs::SkillState;
 
 /// 2026-12-03T12:00:00Z.
 const NOW: i64 = 1_796_299_200_000;
@@ -549,6 +551,104 @@ fn t08_the_path_shows_banners_and_written_stories() {
     assert_eq!(written.skill_id, UNIT_1_LAST);
     assert!(!written.available, "its last skill is not practised yet");
     assert!(path.units[1].written_story.is_some());
+}
+
+/// The right answer to an exercise, as a learner would give it.
+fn right_answer(exercise: &Exercise) -> Answer {
+    match &exercise.body {
+        Body::PickMeaning { answer_index, .. } => Answer::Choice(*answer_index),
+        Body::MatchPairs { pairs, .. } => {
+            Answer::Pairs((0..pairs.len() as u32).map(|i| [i, i]).collect())
+        }
+        Body::FillGap { answer, .. } => Answer::Text(answer.clone()),
+        Body::TranslateToTarget { target, .. } => Answer::Text(target.clone()),
+        Body::TranslateToEn { accepted, .. } => Answer::Text(accepted[0].clone()),
+        Body::ListenType { text, .. } => Answer::Text(text.clone()),
+        Body::Speak { text, .. } => Answer::Text(text.clone()),
+    }
+}
+
+/// Plays one lesson of `skill` to its end, every answer right.
+fn finish_lesson(app: &mut Parley, skill: &str) -> LessonSummary {
+    let lesson = ok(app.lesson_start(skill, "learn"));
+    for exercise in &lesson.exercises {
+        ok(app.exercise_submit(
+            &lesson.session_id,
+            &exercise.id,
+            &right_answer(exercise),
+            Some(4_000),
+            false,
+        ));
+    }
+    ok(app.lesson_finish(&lesson.session_id))
+}
+
+// ---------------------------------------------------------------------------------------------
+// Acceptance tests.
+
+/// Plays lessons of every skill of unit 1 until each is practised; the summaries in order.
+fn finish_unit_1(app: &mut Parley) -> Vec<LessonSummary> {
+    let path = ok(app.path_get("es"));
+    let skills: Vec<String> = path.units[0].skills.iter().map(|s| s.id.clone()).collect();
+    let mut summaries = Vec::new();
+    for skill in skills {
+        for _ in 0..10 {
+            let summary = finish_lesson(app, &skill);
+            let state = summary.skill.as_ref().unwrap().state_after;
+            summaries.push(summary);
+            if matches!(state, SkillState::Practised | SkillState::Mastered) {
+                break;
+            }
+        }
+    }
+    summaries
+}
+
+/// Continue does not skip a finished unit's story: the path names it as `story_next` until it is
+/// opened, and the unit-complete moment says there is a story to read.
+#[test]
+fn t08b_continue_offers_a_finished_units_story_once() {
+    let dir = tempfile::tempdir().unwrap();
+    let net = CountingNet::default();
+    let mut app = started(dir.path(), &net);
+    assert_eq!(
+        ok(app.path_get("es")).story_next,
+        None,
+        "nothing finished yet"
+    );
+    let summaries = finish_unit_1(&mut app);
+    let complete: Vec<_> = summaries
+        .iter()
+        .filter_map(|s| s.unit_complete.as_ref())
+        .collect();
+    assert_eq!(complete.len(), 1);
+    assert!(
+        complete[0].written_story,
+        "unit 1 has a written story to read"
+    );
+
+    let path = ok(app.path_get("es"));
+    let next = path
+        .story_next
+        .expect("the finished unit's story comes next");
+    assert_eq!(
+        (
+            next.skill_id.as_str(),
+            next.unit_n,
+            next.unit_title.as_str()
+        ),
+        (UNIT_1_LAST, 1, "Hello")
+    );
+    assert!(path.next.is_some(), "the next lesson is still named");
+
+    let story = ok(app.lesson_start(&next.skill_id, "written_story"));
+    assert_eq!(story.kind, "story");
+    assert_eq!(
+        ok(app.path_get("es")).story_next,
+        None,
+        "an opened story is not offered again"
+    );
+    assert_eq!(net.calls(), 0);
 }
 
 #[allow(dead_code)]

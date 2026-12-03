@@ -9,6 +9,7 @@ import {
   explainAnswer,
   explainNotes,
   lessonFinish,
+  lessonStart,
   onAiStatus,
   sessionSkip,
   settingsGet,
@@ -46,6 +47,8 @@ interface Props {
   lang: string
   /** Back to the path, after the summary or on quitting. */
   onExit: () => void
+  /** A written story started from the lesson end (module 19): the story screen takes over. */
+  onStory?: (started: LessonStarted) => void
 }
 
 /** The correct answer of an exercise when it is in the course language, to be heard on the sheet. */
@@ -101,7 +104,7 @@ function firstAccepted(exercise: Exercise): string | null {
  * every later speaking exercise of the lesson with no grade, and so does a lesson opened while
  * speaking exercises are off, skipped for the hour, or without a microphone.
  */
-export default function Lesson({ started, lang, onExit }: Props) {
+export default function Lesson({ started, lang, onExit, onStory }: Props) {
   const exercises = started.exercises
   const [index, setIndex] = useState(0)
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT)
@@ -387,6 +390,18 @@ export default function Lesson({ started, lang, onExit }: Props) {
     }
   }
 
+  /** The completed unit's written story, from the lesson end (module 19). */
+  async function readStory(skillId: string) {
+    if (!onStory) return
+    try {
+      const story = await lessonStart(skillId, 'written_story')
+      if (story) onStory(story)
+    } catch {
+      // The path still offers the story; Continue goes back to it.
+      onExit()
+    }
+  }
+
   async function iWasRight() {
     if (busy || !exercise) return
     setBusy(true)
@@ -543,7 +558,13 @@ export default function Lesson({ started, lang, onExit }: Props) {
   })
 
   if (summary) {
-    return <Summary summary={summary} onContinue={onExit} />
+    return (
+      <Summary
+        summary={summary}
+        onContinue={onExit}
+        onReadStory={onStory ? (skillId) => void readStory(skillId) : undefined}
+      />
+    )
   }
 
   const author = exercise
