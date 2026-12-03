@@ -174,9 +174,7 @@ fn started_with(dir: &Path, clock: &TestClock, net: &CountingNet) -> Parley {
         Config {
             data_dir: dir.to_path_buf(),
             courses: seed_course(),
-            packs_lock: "schema = \"parley.packs/1\"
-"
-            .to_string(),
+            packs_lock: "schema = \"parley.packs/1\"\n".to_string(),
         },
         Env {
             clock: Box::new(clock.clone()),

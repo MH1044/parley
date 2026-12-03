@@ -377,6 +377,8 @@ function answerDefaults() {
   reply('path_get', () => PATH)
   reply('skill_get', (args) => (args.skill_id === LOCKED_SKILL.id ? LOCKED_SKILL : OPEN_SKILL))
   reply('placement_start', () => QUESTION_1)
+  // Module 18: the result is recorded when the learner chooses where to start.
+  reply('placement_choose', () => ({ ...COURSES[0], started: true, active: true, placement_done: true }))
   reply('placement_answer', () => {
     placementAnswers += 1
     return placementAnswers === 1 ? { next: QUESTION_2, result: null } : { next: null, result: AROUND_A1 }

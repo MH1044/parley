@@ -280,7 +280,8 @@ Every command returns `Result<T, AppError>`; `AppError` serialises as
 | `path_get` | `lang` | `Path {units[{id,title,skills[{id,title,state,mastery,cefr}]}]}` | 04 |
 | `skill_get` | `skill_id` | `SkillDetail` | 04 |
 | `placement_start` | `lang` | `PlacementQuestion` | 04 |
-| `placement_answer` | `session_id, answer` | `{next?: PlacementQuestion, result?: PlacementResult}` | 04 |
+| `placement_answer` | `session_id, answer` | `{next?: PlacementQuestion, result?: PlacementOutcome}` (nothing recorded; module 18) | 04, 18 |
+| `placement_choose` | `session_id, from_unit_one` | `CourseSummary` (applies the test: the units before the start tested out, or none from Unit 1) | 18 |
 | `lesson_start` | `skill_id, mode: learn/review/story/written_story` | `LessonStarted {session_id, origin, exercises, notice?, ai_error?, story?, reading?}` (`written_story`: the unit's written story with its reading view, no AI; module 19) | 04, 07, 19 |
 | `lesson_use_course_pack` | `skill_id` | `LessonStarted` (the template lesson while a fresh one is being written) | 07 |
 | `review_start` | `lang, limit` | `LessonStarted` | 04 |

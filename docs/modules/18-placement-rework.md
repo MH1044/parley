@@ -143,6 +143,16 @@ start at Unit {n}: {title}."; "You got {right} of {asked}. You'll start at Unit 
 - **The choice.** Until the learner chooses, the result is kept in memory with the test, as a
   lesson run is; closing Parley before choosing leaves the course started with nothing tested out,
   the same as **Start at Unit 1** without the recorded level.
+- **Made exact during implementation (2026-12-03).** `Placement::with_units(skills, units)`
+  carries each skill's unit; `Placement::new` keeps each skill its own unit, so module 02's own
+  tests and `simulate` keep their start at the estimate, and `simulate_with_units` and `parley
+  placement simulate` round down to a unit. A fill-the-gap question's sentence English travels on
+  `PlacementQuestion.sentence_en` rather than on the exercise, so no lesson format changes. The
+  score counts the questions shown and answered right ("You got 7 of 15."): a visit to a skill
+  with nothing left to ask, answered from its last answer without a question, is neither. The
+  path shows a tested-out skill as "Tested out" in place of its state while it reads practised or
+  mastered, so placement's single review is not shown as mastery; when its reviews slip, its
+  state shows again beside "Tested out".
 - **Worked values** (from the rules, for the golden cases): on `syllabus-mini` (N = 80, 10 skills a
   unit) with a learner right exactly below 23, the questions are at 20, 40, 30, 20, 25, 23, 21, 22,
   23, 22, 23, 22, 23, 22, 23; the reversals at 40, 20, 25, 21, 23, 22, 23, 22, 23, 22, 23; the
@@ -187,4 +197,4 @@ in `app/src/test/m18/`.
 
 ## Status
 
-Planned
+Done (2026-12-03)

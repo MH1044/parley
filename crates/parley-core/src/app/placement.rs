@@ -1,98 +1,275 @@
-//! The placement test: `placement_start` and `placement_answer` (module 02's staircase over the
-//! course's skills; docs/modules/04-app-shell-and-offline-course.md, Design notes).
+//! The placement test: `placement_start`, `placement_answer` and `placement_choose` (module 02's
+//! staircase over the course's skills; docs/modules/04-app-shell-and-offline-course.md and
+//! docs/modules/18-placement-rework.md, Design notes).
 //!
-//! The staircase may visit a skill many times. Each visit asks one of the skill's vocabulary items
-//! (else its other items), drawn with the injected generator from the item-and-form pairs this
-//! test has not asked yet: `translate_to_en` while any item is left in that form, then
-//! `translate_to_target`, so no item is asked twice in the same form. A skill with nothing left to
-//! ask gets its most recent answer again, without a question. Answers are graded offline at the
+//! The test asks exactly 15 questions, unless a beginner's ends early. Each question is about the
+//! staircase's skill and is drawn from all its items, in one of four types graded offline: by its
+//! number n, a typed `translate_to_en` of a word (n mod 4 = 1), a `fill_gap` on one of the skill's
+//! sentences with the gap on one of its words (2), a typed `translate_to_target` of a word (3), or
+//! a `match_pairs` of four of its words (0); a type the skill cannot make falls back to
+//! `translate_to_en`, then `fill_gap`, then `translate_to_target`. No item is asked twice in a test
+//! (the four words of a `match_pairs`, and both the sentence and the word of a `fill_gap`, count as
+//! asked); a skill with nothing left to ask gets its most recent answer again, without a question.
+//! Items and types are drawn with the injected generator. Answers are graded offline at the
 //! settings' accent leniency: correct, almost and typo count as right, an empty answer as wrong.
-//! Nothing is stored until the test ends; then the tested-out skills are recorded with the
-//! placement's session id.
+//! Nothing is recorded until the learner chooses where to start.
 
 use std::collections::HashMap;
 
-use super::{ActivePlacement, Course, Parley, not_available, not_started, open_store, session_id};
-use crate::api::{PlacementOutcome, PlacementQuestion, PlacementStep};
-use crate::content::{Item, ItemKind, Lang};
+use super::course::summary;
+use super::{ActivePlacement, Course, Parley, not_started, open_store, session_id};
+use crate::api::{CourseSummary, PlacementOutcome, PlacementQuestion, PlacementStep};
+use crate::content::items::{example_item_id, lemma_item_id};
+use crate::content::{Item, ItemKind, Lang, TaughtForms, tokenise};
 use crate::env::{Rng, below};
-use crate::error::AppError;
-use crate::exercise::{Body, Exercise, ExerciseType, Origin};
+use crate::error::{AppError, ErrorCode};
+use crate::exercise::{Body, Exercise, ExerciseType, Origin, english_order};
 use crate::grading::{Answer, Verdict, grade, grade_ctx, normalise};
-use crate::srs::{Placement, SkillRef};
+use crate::srs::{PLACEMENT_QUESTIONS, Placement, PlacementResult, SkillRef};
 
-/// The forms a placement question takes, in the order a skill's visits use them.
-const FORMS: [ExerciseType; 2] = [ExerciseType::TranslateToEn, ExerciseType::TranslateToTarget];
+/// "This placement test is no longer available." (`not_found`)
+fn no_test() -> AppError {
+    AppError::new(
+        ErrorCode::NotFound,
+        "This placement test is no longer available.",
+    )
+}
 
 /// What a placement test in progress has asked about one skill.
 #[derive(Debug, Default)]
 pub(crate) struct Asked {
-    /// The item-and-form pairs asked so far: an item id and the exercise type it was asked as.
-    pairs: Vec<(String, ExerciseType)>,
+    /// The ids of the skill's items asked so far, in any type.
+    items: Vec<String>,
     /// The learner's most recent answer to a question about the skill.
     last: Option<bool>,
 }
 
-/// `item` asked as `form`: a `translate_to_en` with the item's English answers, or a typed
-/// `translate_to_target` of its first English meaning (none for an item without one).
-fn body(item: &Item, form: ExerciseType) -> Option<Body> {
-    match form {
-        ExerciseType::TranslateToEn => Some(Body::TranslateToEn {
-            prompt_target: item.target.clone(),
-            accepted: item.accepted.to_en.clone(),
-        }),
-        ExerciseType::TranslateToTarget => Some(Body::TranslateToTarget {
-            prompt_en: item.en.first()?.clone(),
-            target: item.target.clone(),
-            accepted: item.accepted.to_target.clone(),
-            tiles: None,
-        }),
+impl Asked {
+    fn has(&self, id: &str) -> bool {
+        self.items.iter().any(|asked| asked == id)
+    }
+}
+
+/// The type question `n` prefers.
+fn preferred(n: usize) -> ExerciseType {
+    match n % 4 {
+        1 => ExerciseType::TranslateToEn,
+        2 => ExerciseType::FillGap,
+        3 => ExerciseType::TranslateToTarget,
+        _ => ExerciseType::MatchPairs,
+    }
+}
+
+/// The types tried after the preferred one, in order.
+const FALLBACKS: [ExerciseType; 3] = [
+    ExerciseType::TranslateToEn,
+    ExerciseType::FillGap,
+    ExerciseType::TranslateToTarget,
+];
+
+/// How many words a placement `match_pairs` shows.
+const PAIRS: usize = 4;
+
+/// One built question: its exercise, the items it asks, and the sentence's English for a
+/// `fill_gap`.
+struct Built {
+    exercise: Exercise,
+    items: Vec<String>,
+    sentence_en: Option<String>,
+}
+
+/// The skill's vocabulary items not asked yet, in syllabus order.
+fn open_words<'a>(course: &'a Course, skill: &str, asked: &Asked) -> Vec<&'a Item> {
+    course
+        .items
+        .iter()
+        .filter(|item| item.skill == skill && item.kind == ItemKind::Vocab && !asked.has(&item.id))
+        .collect()
+}
+
+fn exercise(n: usize, item_id: &str, kind: ExerciseType, body: Body) -> Exercise {
+    Exercise {
+        id: format!("p{n}"),
+        item_id: item_id.to_string(),
+        facet: kind.facet(),
+        origin: Origin::Template,
+        body,
+    }
+}
+
+/// A question of type `kind` about `skill`, or none when the skill cannot make one.
+fn build(
+    course: &Course,
+    skill: &str,
+    kind: ExerciseType,
+    asked: &Asked,
+    n: usize,
+    rng: &mut dyn Rng,
+) -> Option<Built> {
+    match kind {
+        ExerciseType::TranslateToEn => {
+            let open: Vec<&Item> = open_words(course, skill, asked)
+                .into_iter()
+                .filter(|item| !item.accepted.to_en.is_empty())
+                .collect();
+            if open.is_empty() {
+                return None;
+            }
+            let item = open[below(rng, open.len())];
+            let body = Body::TranslateToEn {
+                prompt_target: item.target.clone(),
+                accepted: item.accepted.to_en.clone(),
+            };
+            Some(Built {
+                exercise: exercise(n, &item.id, kind, body),
+                items: vec![item.id.clone()],
+                sentence_en: None,
+            })
+        }
+        ExerciseType::TranslateToTarget => {
+            let open: Vec<&Item> = open_words(course, skill, asked)
+                .into_iter()
+                .filter(|item| !item.en.is_empty())
+                .collect();
+            if open.is_empty() {
+                return None;
+            }
+            let item = open[below(rng, open.len())];
+            let body = Body::TranslateToTarget {
+                prompt_en: item.en[0].clone(),
+                target: item.target.clone(),
+                accepted: item.accepted.to_target.clone(),
+                tiles: None,
+            };
+            Some(Built {
+                exercise: exercise(n, &item.id, kind, body),
+                items: vec![item.id.clone()],
+                sentence_en: None,
+            })
+        }
+        ExerciseType::FillGap => fill_gap(course, skill, asked, n, rng),
+        ExerciseType::MatchPairs => {
+            let mut chosen: Vec<&Item> = Vec::new();
+            let mut open = open_words(course, skill, asked);
+            while chosen.len() < PAIRS && !open.is_empty() {
+                let item = open.swap_remove(below(rng, open.len()));
+                let Some(gloss) = item.en.first() else {
+                    continue;
+                };
+                let lang = item.lang;
+                let clash = chosen.iter().any(|other| {
+                    normalise(lang, &other.target) == normalise(lang, &item.target)
+                        || other
+                            .en
+                            .first()
+                            .is_some_and(|g| normalise(lang, g) == normalise(lang, gloss))
+                });
+                if !clash {
+                    chosen.push(item);
+                }
+            }
+            if chosen.len() < PAIRS {
+                return None;
+            }
+            let body = Body::MatchPairs {
+                pairs: chosen
+                    .iter()
+                    .map(|item| [item.target.clone(), item.en[0].clone()])
+                    .collect(),
+                english_order: Some(english_order(PAIRS, rng)),
+            };
+            Some(Built {
+                exercise: exercise(n, &chosen[0].id, kind, body),
+                items: chosen.iter().map(|item| item.id.clone()).collect(),
+                sentence_en: None,
+            })
+        }
         _ => None,
     }
 }
 
-/// The question of a visit to `skill`, numbered `n`, over the skill's vocabulary items (all its
-/// items when it has none): the first form of [`FORMS`] that some item has not been asked in,
-/// with the item drawn at random among those. So every item is asked in English before any comes
-/// back, and none comes back in a form it was asked in. None when nothing is left to ask, or the
-/// skill has no items.
+/// A `fill_gap` on one of the skill's sentences not asked yet, with the gap on the first form of
+/// one of the skill's single-word lemmas whose word is not asked yet either; the question is
+/// graded against that word's item and shows the sentence's English.
+fn fill_gap(
+    course: &Course,
+    skill_id: &str,
+    asked: &Asked,
+    n: usize,
+    rng: &mut dyn Rng,
+) -> Option<Built> {
+    let skill = course
+        .syllabus
+        .skills()
+        .map(|(_, skill)| skill)
+        .find(|skill| skill.id == skill_id)?;
+    let lang = course.syllabus.lang;
+    let mut options: Vec<Built> = Vec::new();
+    for example in &skill.examples {
+        let sentence_id = example_item_id(skill_id, example.id);
+        if asked.has(&sentence_id) {
+            continue;
+        }
+        let tokens = tokenise(lang, &example.target, &course.forms);
+        let mut at = 0;
+        let mut found = None;
+        for token in &tokens {
+            let Some(offset) = example.target[at..].find(&token.surface) else {
+                break;
+            };
+            let start = at + offset;
+            at = start + token.surface.len();
+            let lemma = skill.lemmas.iter().find(|lemma| {
+                !lemma.lemma.chars().any(char::is_whitespace)
+                    && TaughtForms::of(lemma).matches(token)
+                    && !asked.has(&lemma_item_id(skill_id, &lemma.lemma))
+            });
+            if let Some(lemma) = lemma {
+                found = Some((start, token.surface.clone(), lemma));
+                break;
+            }
+        }
+        let (Some((start, surface, lemma)), Some(english)) = (found, example.en.first()) else {
+            continue;
+        };
+        let word_id = lemma_item_id(skill_id, &lemma.lemma);
+        if !course.items.iter().any(|item| item.id == word_id) {
+            continue;
+        }
+        let sentence = format!(
+            "{}___{}",
+            &example.target[..start],
+            &example.target[start + surface.len()..]
+        );
+        let body = Body::FillGap {
+            sentence,
+            answer: surface,
+            full_sentence: example.target.clone(),
+            hint_en: lemma.en.first().cloned().unwrap_or_default(),
+        };
+        options.push(Built {
+            exercise: exercise(n, &word_id, ExerciseType::FillGap, body),
+            items: vec![sentence_id, word_id],
+            sentence_en: Some(english.clone()),
+        });
+    }
+    if options.is_empty() {
+        return None;
+    }
+    Some(options.swap_remove(below(rng, options.len())))
+}
+
+/// The question of a visit to `skill`, numbered `n`: its preferred type, then the fallbacks.
 fn question_for(
     course: &Course,
     skill: &SkillRef,
     asked: &Asked,
     n: usize,
     rng: &mut dyn Rng,
-) -> Option<Exercise> {
-    let in_skill = || course.items.iter().filter(|item| item.skill == skill.id);
-    let mut items: Vec<&Item> = in_skill()
-        .filter(|item| item.kind == ItemKind::Vocab)
-        .collect();
-    if items.is_empty() {
-        items = in_skill().collect();
-    }
-    FORMS.into_iter().find_map(|form| {
-        let mut open: Vec<(&Item, Body)> = items
-            .iter()
-            .filter(|item| {
-                !asked
-                    .pairs
-                    .iter()
-                    .any(|(id, kind)| *id == item.id && *kind == form)
-            })
-            .filter_map(|item| Some((*item, body(item, form)?)))
-            .collect();
-        if open.is_empty() {
-            return None;
-        }
-        let (item, chosen) = open.swap_remove(below(rng, open.len()));
-        Some(Exercise {
-            id: format!("p{n}"),
-            item_id: item.id.clone(),
-            facet: form.facet(),
-            origin: Origin::Template,
-            body: chosen,
-        })
-    })
+) -> Option<Built> {
+    std::iter::once(preferred(n))
+        .chain(FALLBACKS)
+        .find_map(|kind| build(course, &skill.id, kind, asked, n, rng))
 }
 
 /// The next question of a test in progress, numbered `n`, recorded in `asked`. A skill with
@@ -110,19 +287,36 @@ fn next_question(
     while let Some(skill) = placement.next_question() {
         let seen = asked.entry(skill.id.clone()).or_default();
         match question_for(course, &skill, seen, n, rng) {
-            Some(exercise) => {
-                seen.pairs.push((exercise.item_id.clone(), exercise.kind()));
+            Some(built) => {
+                seen.items.extend(built.items);
                 return Some(PlacementQuestion {
                     session_id: id.to_string(),
                     n,
+                    total: PLACEMENT_QUESTIONS,
                     skill_id: skill.id,
-                    exercise,
+                    exercise: built.exercise,
+                    sentence_en: built.sentence_en,
                 });
             }
             None => placement.answer(seen.last.unwrap_or(false)),
         }
     }
     None
+}
+
+/// The unit index of each skill of `skills`, from the course's syllabus.
+fn units_of(course: &Course, skills: &[SkillRef]) -> Vec<usize> {
+    skills
+        .iter()
+        .map(|skill| {
+            course
+                .syllabus
+                .units
+                .iter()
+                .position(|unit| unit.skills.iter().any(|s| s.id == skill.id))
+                .unwrap_or(0)
+        })
+        .collect()
 }
 
 impl Parley {
@@ -134,7 +328,9 @@ impl Parley {
             return Err(not_started());
         }
         let course = &self.content[&lang];
-        let mut placement = Placement::new(store.skills(lang)?);
+        let skills = store.skills(lang)?;
+        let units = units_of(course, &skills);
+        let mut placement = Placement::with_units(skills, units);
         let mut asked = HashMap::new();
         let rng = &mut *self.env.rng;
         let id = session_id("p", rng);
@@ -147,42 +343,56 @@ impl Parley {
                 placement,
                 question: question.clone(),
                 asked,
+                result: None,
+                right_shown: 0,
             },
         );
         Ok(question)
     }
 
-    /// Answers the current question: the next one, or, when the test ends, the outcome, with
-    /// the tested-out skills recorded.
+    /// Answers the current question: the next one, or, when the test ends, the outcome. Nothing
+    /// is recorded until `placement_choose`.
     pub fn placement_answer(
         &mut self,
         session_id: &str,
         answer: &Answer,
     ) -> Result<PlacementStep, AppError> {
         let store = open_store(&mut self.store)?;
+        // Module 04's message for an answer to a test that is gone.
         let active = self
             .placements
             .get_mut(session_id)
-            .ok_or_else(not_available)?;
+            .ok_or_else(super::not_available)?;
+        if active.result.is_some() {
+            return Err(AppError::new(
+                ErrorCode::InvalidInput,
+                "The placement test is finished.",
+            ));
+        }
         let lang = active.lang;
-        let course = self.content.get(&lang).ok_or_else(not_available)?;
+        let course = self.content.get(&lang).ok_or_else(no_test)?;
         let exercise = &active.question.exercise;
-        let right = match answer {
-            Answer::Text(text) if !normalise(lang, text).is_empty() => {
-                let ctx = grade_ctx(
-                    store,
-                    &course.forms,
-                    self.settings.accent(),
-                    exercise,
-                    answer,
-                )?;
-                matches!(
-                    grade(&ctx, exercise, answer).verdict,
-                    Verdict::Correct | Verdict::Almost | Verdict::Typo
-                )
-            }
-            _ => false,
+        let given = match answer {
+            Answer::Text(text) => !normalise(lang, text).is_empty(),
+            Answer::Pairs(pairs) => !pairs.is_empty(),
+            Answer::Choice(_) => false,
         };
+        let right = given && {
+            let ctx = grade_ctx(
+                store,
+                &course.forms,
+                self.settings.accent(),
+                exercise,
+                answer,
+            )?;
+            matches!(
+                grade(&ctx, exercise, answer).verdict,
+                Verdict::Correct | Verdict::Almost | Verdict::Typo
+            )
+        };
+        if right {
+            active.right_shown += 1;
+        }
         active
             .asked
             .entry(active.question.skill_id.clone())
@@ -208,17 +418,9 @@ impl Parley {
             .placement
             .result()
             .expect("a placement test without a next question is finished");
-        store.apply_placement(
-            lang,
-            &result,
-            self.env.clock.now_ms(),
-            session_id,
-            &self.settings.srs(),
-        )?;
-        self.placements.remove(session_id);
         let skills = store.skills(lang)?;
         let start = skills
-            .get(result.estimate.min(skills.len().saturating_sub(1)))
+            .get(result.start.min(skills.len().saturating_sub(1)))
             .map(|skill| skill.id.clone())
             .unwrap_or_default();
         let (start_unit, start_unit_title) = course
@@ -230,17 +432,56 @@ impl Parley {
             .map_or((1, String::new()), |(index, unit)| {
                 (index + 1, unit.title.clone())
             });
+        let outcome = PlacementOutcome {
+            estimate: result.estimate,
+            label: result.label.clone(),
+            tested_out: result.tested_out.len(),
+            right: active.right_shown,
+            asked: active.question.n,
+            start_skill_id: start,
+            start_unit,
+            start_unit_title,
+        };
+        active.result = Some(result);
         Ok(PlacementStep {
             next: None,
-            result: Some(PlacementOutcome {
-                estimate: result.estimate,
-                label: result.label,
-                tested_out: result.tested_out.len(),
-                start_skill_id: start,
-                start_unit,
-                start_unit_title,
-            }),
+            result: Some(outcome),
         })
+    }
+
+    /// Applies a finished placement test as the learner chose (module 18): **Start at Unit {n}**
+    /// tests out the skills before the start unit, each card reviewed once Good (module 02);
+    /// **Start at Unit 1** tests out none and still records the estimate and label.
+    pub fn placement_choose(
+        &mut self,
+        session_id: &str,
+        from_unit_one: bool,
+    ) -> Result<CourseSummary, AppError> {
+        let active = self.placements.get(session_id).ok_or_else(no_test)?;
+        let Some(result) = &active.result else {
+            return Err(AppError::new(
+                ErrorCode::InvalidInput,
+                "Finish the placement test first.",
+            ));
+        };
+        let lang = active.lang;
+        let mut applied: PlacementResult = result.clone();
+        if from_unit_one {
+            applied.tested_out.clear();
+        }
+        let now = self.env.clock.now_ms();
+        let srs = self.settings.srs();
+        let store = open_store(&mut self.store)?;
+        store.apply_placement(lang, &applied, now, session_id, &srs)?;
+        let row = store.course(lang)?;
+        self.placements.remove(session_id);
+        let active_course = self.settings.active_course.clone();
+        Ok(summary(
+            lang,
+            &self.content[&lang],
+            row,
+            active_course.as_deref(),
+        ))
     }
 }
 
@@ -254,14 +495,10 @@ mod tests {
     use super::super::test_support::{MONDAY_NOON, NO_PACKS, TestClock, TestFs, config, parley};
     use super::super::{Env, Parley};
     use crate::api::{PlacementOutcome, PlacementQuestion};
-    use crate::content::{Cefr, Lang};
+    use crate::content::Lang;
     use crate::env::{FailingNet, SplitMix64};
     use crate::exercise::{Body, ExerciseType};
     use crate::grading::Answer;
-    use crate::srs::{Facet, Placement, SkillRef};
-
-    const TO_EN: ExerciseType = ExerciseType::TranslateToEn;
-    const TO_TARGET: ExerciseType = ExerciseType::TranslateToTarget;
 
     /// The vocabulary of the test courses below: Spanish number words and their English.
     const WORDS: [(&str, &str); 15] = [
@@ -288,7 +525,7 @@ mod tests {
     }
 
     /// A Spanish syllabus of one unit whose skill `i` has `sizes[i]` vocabulary items (number
-    /// words, none shared, taken in order) and no examples.
+    /// words, none shared, taken in order) and no examples, so no `fill_gap` can be made.
     fn syllabus(sizes: &[usize]) -> String {
         let mut text = String::from(
             "schema: parley.syllabus/1\nlang: es\nname: Counting\nvariety: Spain Spanish\n\
@@ -333,19 +570,22 @@ mod tests {
         app
     }
 
-    /// The answer the question accepts first.
-    fn right_answer(question: &PlacementQuestion) -> String {
+    /// The right answer to a question: the first accepted text, or every pair matched.
+    fn right_answer(question: &PlacementQuestion) -> Answer {
         match &question.exercise.body {
             Body::TranslateToEn { accepted, .. } | Body::TranslateToTarget { accepted, .. } => {
-                accepted[0].clone()
+                Answer::Text(accepted[0].clone())
             }
-            other => panic!("a placement question is a translation: {other:?}"),
+            Body::FillGap { answer, .. } => Answer::Text(answer.clone()),
+            Body::MatchPairs { pairs, .. } => {
+                Answer::Pairs((0..pairs.len() as u32).map(|i| [i, i]).collect())
+            }
+            other => panic!("not a placement question: {other:?}"),
         }
     }
 
-    /// A whole placement test of the Spanish course: the learner answers a question for which
-    /// `knows` is true with its first accepted answer, and any other with "I don't know" (an
-    /// empty text). Every question asked, in order, and the outcome.
+    /// A whole test: a question for which `knows` is true gets its right answer, any other "I
+    /// don't know" (an empty text). Every question asked, in order, and the outcome.
     fn take(
         app: &mut Parley,
         mut knows: impl FnMut(&PlacementQuestion) -> bool,
@@ -353,14 +593,12 @@ mod tests {
         let mut question = app.placement_start("es").unwrap();
         let mut asked = Vec::new();
         loop {
-            let text = if knows(&question) {
+            let answer = if knows(&question) {
                 right_answer(&question)
             } else {
-                String::new()
+                Answer::Text(String::new())
             };
-            let step = app
-                .placement_answer(&question.session_id, &Answer::Text(text))
-                .unwrap();
+            let step = app.placement_answer(&question.session_id, &answer).unwrap();
             asked.push(question);
             match (step.next, step.result) {
                 (Some(next), None) => question = next,
@@ -377,102 +615,19 @@ mod tests {
             .unwrap_or_else(|| panic!("{} is a test skill", question.skill_id))
     }
 
-    /// The number word a question is about.
-    fn lemma(question: &PlacementQuestion) -> &str {
-        let prefix = format!("{}#l:", question.skill_id);
-        question
-            .exercise
-            .item_id
-            .strip_prefix(&prefix)
-            .unwrap_or_else(|| panic!("a vocabulary item of the skill: {question:?}"))
-    }
-
-    /// Each question of a test course is numbered in order and is a translation of one of its
-    /// skill's number words, into English (receptive) or into Spanish, typed (productive); no
-    /// item is asked twice in the same form.
-    fn check_questions(asked: &[PlacementQuestion]) {
-        let mut pairs = BTreeSet::new();
-        for (i, question) in asked.iter().enumerate() {
-            let ex = &question.exercise;
-            assert_eq!((question.n, ex.id.clone()), (i + 1, format!("p{}", i + 1)));
-            let word = lemma(question);
-            let (_, en) = WORDS
+    /// The item ids a question asks: its own, and for match the pairs the four words'.
+    fn items_of(question: &PlacementQuestion) -> Vec<String> {
+        match &question.exercise.body {
+            Body::MatchPairs { pairs, .. } => pairs
                 .iter()
-                .find(|(w, _)| *w == word)
-                .unwrap_or_else(|| panic!("{word} is a test word"));
-            match &ex.body {
-                Body::TranslateToEn {
-                    prompt_target,
-                    accepted,
-                } => {
-                    assert_eq!(ex.facet, Facet::Receptive);
-                    assert_eq!(
-                        (prompt_target.as_str(), accepted.clone()),
-                        (word, vec![en.to_string()])
-                    );
-                }
-                Body::TranslateToTarget {
-                    prompt_en,
-                    target,
-                    accepted,
-                    tiles,
-                } => {
-                    assert_eq!(ex.facet, Facet::Productive);
-                    assert_eq!((prompt_en.as_str(), target.as_str()), (*en, word));
-                    assert_eq!(accepted, &vec![word.to_string()]);
-                    assert_eq!(tiles, &None, "a placement answer is typed");
-                }
-                other => panic!("a placement question is a translation: {other:?}"),
-            }
-            assert!(
-                pairs.insert((ex.item_id.clone(), ex.kind())),
-                "question {} asks {} as {} again",
-                question.n,
-                ex.item_id,
-                ex.kind()
-            );
+                .map(|pair| format!("{}#l:{}", question.skill_id, pair[0]))
+                .collect(),
+            _ => vec![question.exercise.item_id.clone()],
         }
     }
 
-    /// The questions about skill `at` asked every one of its `size` items in English, in some
-    /// order, before any came back; the ones that came back were asked in Spanish
-    /// (`check_questions` shows each only once).
-    fn check_visits(asked: &[PlacementQuestion], at: usize, size: usize) {
-        let visits: Vec<&PlacementQuestion> = asked.iter().filter(|q| index(q) == at).collect();
-        assert!(
-            visits.len() > size,
-            "skill {at} is asked about more than {size} times"
-        );
-        let (first, again) = visits.split_at(size);
-        assert!(
-            first.iter().all(|q| q.exercise.kind() == TO_EN),
-            "{first:?}"
-        );
-        let words: BTreeSet<&str> = first.iter().map(|q| lemma(q)).collect();
-        assert_eq!(
-            words.len(),
-            size,
-            "every item of skill {at} before a repeat"
-        );
-        assert!(
-            again.iter().all(|q| q.exercise.kind() == TO_TARGET),
-            "{again:?}"
-        );
-        assert!(again.iter().all(|q| words.contains(lemma(q))));
-    }
-
-    /// The skills of a test course as module 02's staircase takes them.
-    fn skill_refs(count: usize) -> Vec<SkillRef> {
-        (0..count)
-            .map(|i| SkillRef {
-                id: skill(i),
-                cefr: Cefr::A1,
-            })
-            .collect()
-    }
-
     #[test]
-    fn a_beginner_s_test_ends_at_the_first_skill() {
+    fn a_beginner_s_test_ends_at_the_first_skill_and_records_nothing_until_chosen() {
         let dir = tempfile::tempdir().unwrap();
         let mut app = parley(dir.path());
         assert_eq!(
@@ -482,20 +637,13 @@ mod tests {
         app.course_start("es").unwrap();
         let first = app.placement_start("es").unwrap();
         assert!(first.session_id.starts_with("p-"));
-        assert_eq!((first.n, first.exercise.id.as_str()), (1, "p1"));
-        let Body::TranslateToEn { prompt_target, .. } = &first.exercise.body else {
-            panic!("{:?}", first.exercise);
-        };
-        // One of the vocabulary items of Greetings, the example syllabus's only skill.
-        assert!(first.exercise.item_id.starts_with("es.a1.u01.s01#l:"));
-        assert!(
-            [
-                "hola", "adiós", "bueno", "el día", "la noche", "tal", "gracias"
-            ]
-            .contains(&prompt_target.as_str()),
-            "{prompt_target}"
+        assert_eq!((first.n, first.total), (1, 15));
+        assert_eq!(first.exercise.id, "p1");
+        assert_eq!(first.exercise.kind(), ExerciseType::TranslateToEn);
+        refused(
+            app.placement_choose(&first.session_id, false),
+            "Finish the placement test first.",
         );
-        // One skill: four empty answers at the first skill end the test.
         let mut step = app
             .placement_answer(&first.session_id, &Answer::Text(String::new()))
             .unwrap();
@@ -506,144 +654,62 @@ mod tests {
                 .placement_answer(&next.session_id, &Answer::Text(String::new()))
                 .unwrap();
         }
-        assert_eq!(asked, 4);
+        assert_eq!(
+            asked, 4,
+            "one skill: four empty answers at the first skill end it"
+        );
         let outcome = step.result.unwrap();
         assert_eq!(outcome.label, "Pre-A1");
+        assert_eq!((outcome.right, outcome.asked), (0, 4));
         assert_eq!((outcome.start_unit, outcome.tested_out), (1, 0));
-        assert_eq!(outcome.start_skill_id, "es.a1.u01.s01");
+        assert!(
+            !app.course_list().unwrap()[0].placement_done,
+            "nothing is recorded before the choice"
+        );
+        app.placement_choose(&first.session_id, false).unwrap();
         assert!(app.course_list().unwrap()[0].placement_done);
         assert_eq!(
-            app.placement_answer(&first.session_id, &Answer::Text("x".into()))
+            app.placement_choose(&first.session_id, false)
                 .unwrap_err()
                 .message,
-            "This exercise is no longer available."
+            "This placement test is no longer available."
         );
     }
 
-    #[test]
-    fn a_learner_who_answers_everything_wrong_never_sees_an_item_twice_in_the_same_form() {
-        let dir = tempfile::tempdir().unwrap();
-        let mut app = started(dir.path(), &[2, 3, 3, 3], 7);
-        let (asked, outcome) = take(&mut app, |_| false);
-        check_questions(&asked);
-        // Module 02 over four skills starts at index 1 with step 1: one wrong answer there, then
-        // four in a row at index 0 end the test.
-        let skills: Vec<usize> = asked.iter().map(index).collect();
-        assert_eq!(skills, [1, 0, 0, 0, 0]);
-        // The first skill has two items: both in English, then both in Spanish.
-        let forms: Vec<ExerciseType> = asked[1..].iter().map(|q| q.exercise.kind()).collect();
-        assert_eq!(forms, [TO_EN, TO_EN, TO_TARGET, TO_TARGET]);
-        let in_english: BTreeSet<&str> = asked[1..3].iter().map(lemma).collect();
-        let in_spanish: BTreeSet<&str> = asked[3..].iter().map(lemma).collect();
-        assert_eq!(in_english, BTreeSet::from(["dos", "uno"]));
-        assert_eq!(in_spanish, in_english);
-        assert_eq!(
-            (outcome.estimate, outcome.label.as_str(), outcome.tested_out),
-            (0, "Pre-A1", 0)
-        );
+    fn refused<T: std::fmt::Debug>(result: Result<T, crate::error::AppError>, message: &str) {
+        assert_eq!(result.unwrap_err().message, message);
     }
 
     #[test]
-    fn a_learner_who_reverses_around_a_skill_gets_its_other_items_before_a_repeat() {
+    fn no_item_is_asked_twice_and_the_types_rotate() {
         let dir = tempfile::tempdir().unwrap();
-        let mut app = started(dir.path(), &[2, 4, 3, 2], 7);
-        // A learner who knows the first two skills: the staircase alternates between indices 1
-        // and 2, every answer after the first a reversal, and stops at 12 questions with 11
-        // reversals. Estimate: the mean of the reversals after the first two, 2, 1, 2, 1, 2, 1,
-        // 2, 1, 2, is (2·14 + 9) / 18 = 2.
-        let (asked, outcome) = take(&mut app, |q| index(q) < 2);
-        check_questions(&asked);
-        let skills: Vec<usize> = asked.iter().map(index).collect();
-        assert_eq!(skills, [1, 2, 1, 2, 1, 2, 1, 2, 1, 2, 1, 2]);
-        // Six visits each: skill 1's four items, then two of them in Spanish; skill 2's three
-        // items, then all three in Spanish.
-        check_visits(&asked, 1, 4);
-        check_visits(&asked, 2, 3);
-        assert_eq!(
-            (outcome.estimate, outcome.label.as_str(), outcome.tested_out),
-            (2, "Pre-A1", 2)
-        );
-        assert_eq!(outcome.start_skill_id, skill(2));
-    }
-
-    #[test]
-    fn once_a_skill_s_items_are_all_asked_in_english_the_next_visit_asks_in_spanish() {
-        let dir = tempfile::tempdir().unwrap();
-        let mut app = started(dir.path(), &[3, 3, 3, 3], 7);
-        // Wrong in English and right in Spanish: index 1, then index 0 three times (its three
-        // items in English); the fourth visit there asks in Spanish.
-        let (asked, _) = take(&mut app, |q| q.exercise.kind() == TO_TARGET);
-        check_questions(&asked);
-        let skills: Vec<usize> = asked.iter().map(index).collect();
-        assert_eq!(skills[..5], [1, 0, 0, 0, 0]);
-        let in_english: BTreeSet<&str> = asked[1..4].iter().map(lemma).collect();
-        assert_eq!(in_english, BTreeSet::from(["dos", "tres", "uno"]));
-        assert!(asked[1..4].iter().all(|q| q.exercise.kind() == TO_EN));
-        let fifth = &asked[4];
-        assert_eq!(fifth.exercise.kind(), TO_TARGET);
-        assert!(in_english.contains(lemma(fifth)));
-        // The Spanish answer is graded offline and counts as right: the staircase moves up.
-        assert_eq!(index(&asked[5]), 1);
-    }
-
-    #[test]
-    fn a_skill_with_nothing_left_to_ask_is_answered_from_its_last_answer() {
-        // The first skill has one item: one question in English, one in Spanish, then nothing.
-        let dir = tempfile::tempdir().unwrap();
-        let mut app = started(dir.path(), &[1, 3, 3, 3], 7);
-        // A learner who knows only the first skill. The staircase alternates between indices 1
-        // and 0; from the third visit on, index 0 has nothing left and gets its last answer,
-        // right, again without a question, so the staircase climbs straight back to index 1.
-        // Twelve answers, eight of them asked.
+        // Two skills of 8 and 7 words, the first known: the staircase moves between them, so
+        // question 4 finds four words of its skill not asked yet.
+        let mut app = started(dir.path(), &[8, 7], 5);
         let (asked, outcome) = take(&mut app, |q| index(q) < 1);
-        check_questions(&asked);
-        let skills: Vec<usize> = asked.iter().map(index).collect();
-        assert_eq!(skills, [1, 0, 1, 0, 1, 1, 1, 1]);
-        assert_eq!((lemma(&asked[1]), asked[1].exercise.kind()), ("uno", TO_EN));
-        assert_eq!(
-            (lemma(&asked[3]), asked[3].exercise.kind()),
-            ("uno", TO_TARGET)
-        );
-        check_visits(&asked, 1, 3);
-        // Module 02's staircase given the same twelve answers, the four unasked ones included.
-        let mut oracle = Placement::new(skill_refs(4));
-        for knows in [false, true].repeat(6) {
-            assert!(oracle.next_question().is_some());
-            oracle.answer(knows);
+        let mut seen = BTreeSet::new();
+        for question in &asked {
+            for item in items_of(question) {
+                assert!(seen.insert(item.clone()), "{item} asked twice");
+            }
+            assert_ne!(question.exercise.kind(), ExerciseType::PickMeaning);
+            assert_eq!(question.total, 15);
         }
-        let reference = oracle
-            .result()
-            .expect("twelve answers with eleven reversals end it");
-        assert_eq!(reference.questions, [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0]);
-        assert_eq!(
-            (outcome.estimate, outcome.label, outcome.tested_out),
-            (
-                reference.estimate,
-                reference.label,
-                reference.tested_out.len()
-            )
+        let kinds: BTreeSet<ExerciseType> = asked.iter().map(|q| q.exercise.kind()).collect();
+        assert!(kinds.contains(&ExerciseType::MatchPairs), "{kinds:?}");
+        assert!(kinds.contains(&ExerciseType::TranslateToEn), "{kinds:?}");
+        assert!(
+            kinds.contains(&ExerciseType::TranslateToTarget),
+            "{kinds:?}"
         );
-
-        // When that last answer was wrong, the staircase gets a wrong answer: one question at
-        // index 1, the item in English and in Spanish at index 0, then two answers there without
-        // a question make four wrong in a row at index 0, which ends the test.
-        let dir = tempfile::tempdir().unwrap();
-        let mut app = started(dir.path(), &[1, 3, 3, 3], 7);
-        let (asked, outcome) = take(&mut app, |_| false);
-        check_questions(&asked);
-        let skills: Vec<usize> = asked.iter().map(index).collect();
-        assert_eq!(skills, [1, 0, 0]);
-        assert_eq!(
-            (outcome.estimate, outcome.label.as_str(), outcome.tested_out),
-            (0, "Pre-A1", 0)
-        );
+        assert_eq!(outcome.asked, asked.len());
     }
 
     #[test]
     fn the_same_seed_asks_the_same_questions() {
         let questions = |seed: u64| {
             let dir = tempfile::tempdir().unwrap();
-            let mut app = started(dir.path(), &[2, 4, 3, 2], seed);
+            let mut app = started(dir.path(), &[4, 4, 4, 3], seed);
             let (asked, _) = take(&mut app, |q| index(q) < 2);
             asked
                 .into_iter()
@@ -654,9 +720,7 @@ mod tests {
                 .collect::<Vec<_>>()
         };
         let first = questions(11);
-        assert_eq!(first.len(), 12);
         assert_eq!(questions(11), first);
-        // The items come from the generator: other seeds ask them in other orders.
         assert!((12..=16).any(|seed| questions(seed) != first));
     }
 }

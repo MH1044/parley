@@ -17,5 +17,7 @@ pub use self::fsrs::{
 pub use self::mastery::{
     CardRef, SkillState, due_queue, mastery_of, queue_order, skill_mastery, skill_state,
 };
-pub use self::placement::{Placement, PlacementResult, SkillRef, simulate};
+pub use self::placement::{
+    PLACEMENT_QUESTIONS, Placement, PlacementResult, SkillRef, simulate, simulate_with_units,
+};
 pub use self::rating::{Outcome, Verdict, rating_for};

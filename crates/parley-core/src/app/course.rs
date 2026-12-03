@@ -15,7 +15,7 @@ use crate::srs::{SkillState, skill_mastery, skill_state};
 use crate::store::{CourseRow, Store, StoreError};
 
 /// One course as the language list shows it.
-fn summary(
+pub(crate) fn summary(
     lang: Lang,
     course: &Course,
     row: Option<CourseRow>,

@@ -73,6 +73,8 @@ export const COMMANDS = [
   'publik_sign_in_skip',
   // Module 16: quiet without voice or AI.
   'explain_notes',
+  // Module 18: placement rework.
+  'placement_choose',
 ] as const
 
 export type Command = (typeof COMMANDS)[number]
@@ -376,14 +378,21 @@ export interface Explained {
 export interface PlacementQuestion {
   session_id: string
   n: number
+  /** How many questions the test asks: "Question {n} of {total}" (module 18). */
+  total?: number
   skill_id: string
   exercise: Exercise
+  /** The English of a fill-the-gap question's sentence (module 18). */
+  sentence_en?: string | null
 }
 
 export interface PlacementOutcome {
   estimate: number
   label: string
   tested_out: number
+  /** Questions answered right, and asked: "You got 7 of 15." (module 18) */
+  right?: number
+  asked?: number
   start_skill_id: string
   start_unit: number
   start_unit_title: string
@@ -800,6 +809,11 @@ export function placementStart(lang: string): Promise<PlacementQuestion> {
 
 export function placementAnswer(sessionId: string, answer: Answer): Promise<PlacementStep> {
   return call<PlacementStep>('placement_answer', { session_id: sessionId, answer })
+}
+
+/** Start at Unit {n} (`fromUnitOne` false) or Start at Unit 1, once the test has ended. */
+export function placementChoose(sessionId: string, fromUnitOne: boolean): Promise<CourseSummary> {
+  return call<CourseSummary>('placement_choose', { session_id: sessionId, from_unit_one: fromUnitOne })
 }
 
 export function lessonStart(

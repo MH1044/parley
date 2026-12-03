@@ -13,7 +13,7 @@ use std::process::{Command, Output};
 use parley_core::content::{Forms, parse_syllabus};
 use parley_core::env::{Rng, SplitMix64};
 use parley_core::srs::{
-    Card, DAY_MS, Facet, Rating, ReviewLog, SkillRef, SrsParams, Verdict, simulate,
+    Card, DAY_MS, Facet, Rating, ReviewLog, SkillRef, SrsParams, Verdict, simulate_with_units,
 };
 use parley_core::store::{ReviewContext, Store, StoreError};
 use serde_json::{Value, json};
@@ -550,7 +550,10 @@ fn placement_simulate_seed_slip_and_json() {
     let again = run(&["--slip", "0.1", "--seed", "7", "--json"]);
     assert_eq!(seeded.stdout, again.stdout, "the same seed, the same run");
 
-    let expected = simulate(mini_skills(), 40, 0.1, &mut SplitMix64::new(7));
+    // Module 18: the command rounds the start down to a unit (ten skills a unit in the mini
+    // syllabus) and prints the right answers and the start.
+    let units: Vec<usize> = (0..80).map(|i| i / 10).collect();
+    let expected = simulate_with_units(mini_skills(), units, 40, 0.1, &mut SplitMix64::new(7));
     let expected_json = json!({
         "skills": 80,
         "questions": expected.questions,
@@ -558,6 +561,8 @@ fn placement_simulate_seed_slip_and_json() {
         "reversals": expected.reversals,
         "estimate": expected.estimate,
         "label": expected.label,
+        "right": expected.right,
+        "start": expected.start,
         "tested_out": expected.tested_out,
     });
     assert_same_json(&stdout_json(&seeded), &expected_json, "(root)");

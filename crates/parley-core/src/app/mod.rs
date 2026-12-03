@@ -150,6 +150,12 @@ pub(crate) struct ActivePlacement {
     pub question: api::PlacementQuestion,
     /// What the test has asked about each skill, by skill id.
     pub asked: HashMap<String, placement::Asked>,
+    /// The result once the last question is answered, kept until the learner chooses where to
+    /// start (module 18).
+    pub result: Option<crate::srs::PlacementResult>,
+    /// The questions shown and answered right so far ("You got 7 of 15."): a visit to a skill
+    /// with nothing left to ask, answered from its last answer, is neither.
+    pub right_shown: usize,
 }
 
 /// The app's state and every command's logic.

@@ -12,7 +12,10 @@
     23,
     22,
     23,
-    22
+    22,
+    23,
+    22,
+    23
   ],
   "answers": [
     true,
@@ -26,7 +29,10 @@
     false,
     true,
     false,
-    true
+    true,
+    false,
+    true,
+    false
   ],
   "reversals": [
     40,
@@ -36,10 +42,15 @@
     23,
     22,
     23,
-    22
+    22,
+    23,
+    22,
+    23
   ],
   "estimate": 23,
   "label": "around A1",
+  "right": 7,
+  "start": 20,
   "tested_out": [
     "es.a1.u01.s01",
     "es.a1.u01.s02",
@@ -60,9 +71,6 @@
     "es.a1.u02.s07",
     "es.a1.u02.s08",
     "es.a1.u02.s09",
-    "es.a1.u02.s10",
-    "es.a1.u03.s01",
-    "es.a1.u03.s02",
-    "es.a1.u03.s03"
+    "es.a1.u02.s10"
   ]
 }

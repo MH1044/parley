@@ -21,7 +21,6 @@ use parley_core::api::{
     COMMANDS, LessonStarted, PackProgress, PackState, language_name, megabytes, next_review_notice,
 };
 use parley_core::app::{Config, CourseFiles, Env, PackSentence, Parley, attributions};
-use parley_core::content::items::{lemma_item_id, vocab_target};
 use parley_core::content::{
     Lang, PackInfo, PackInput, Syllabus, build_pack, pack_info, parse_packs_lock, parse_syllabus,
 };
@@ -364,26 +363,6 @@ fn skill_refs(syllabus: &Syllabus) -> Vec<SkillRef> {
         .map(|(_, skill)| SkillRef {
             id: skill.id.clone(),
             cefr: skill.cefr,
-        })
-        .collect()
-}
-
-/// The vocabulary items of a skill: each one's id, target and English answers.
-fn vocabulary(syllabus: &Syllabus, skill_id: &str) -> Vec<(String, String, Vec<String>)> {
-    let (_, skill) = syllabus
-        .skills()
-        .find(|(_, skill)| skill.id == skill_id)
-        .unwrap_or_else(|| panic!("{skill_id} is a syllabus skill"));
-    assert!(!skill.lemmas.is_empty(), "every seed skill has lemmas");
-    skill
-        .lemmas
-        .iter()
-        .map(|lemma| {
-            (
-                lemma_item_id(&skill.id, &lemma.lemma),
-                vocab_target(syllabus.lang, lemma),
-                lemma.en.clone(),
-            )
         })
         .collect()
 }
@@ -1060,15 +1039,22 @@ fn t04_a_full_run_works_with_a_network_that_fails_every_call() {
     let settings = ok(app.settings_set(&json!({"daily_goal_xp": 30})));
     assert_eq!(to_json(&settings)["daily_goal_xp"], json!(30));
 
-    // Placement: a learner who knows exactly the first three skills, answered from each
-    // question's own exercise; module 02's staircase is the reference. By hand, with N = 8:
-    // questions at 2, 4, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2; reversals 4, 2, 3, 2, 3, 2, 3, 2, 3, 2;
-    // estimate (2·20 + 8) / 16 = 3; label "around A1"; skills 0 to 2 tested out.
-    // Every visit to a skill asks one of its vocabulary items not asked before; no skill is
-    // visited more often than it has words (index 2 six times of 8, index 3 five of 14, index 4
-    // once of 8), so every question translates into English.
-    const KNOWN: usize = 3;
-    let mut oracle = Placement::new(skills.clone());
+    // Placement (module 18 replaced module 04's questions and result): a learner who knows
+    // exactly the four skills of unit 1, answered from each question's own exercise; module 02's
+    // staircase with module 18's 15 questions is the reference. By hand, with N = 8: questions at
+    // 2, 4, then 3 and 4 by turns (15 in all); reversals from the second question on; estimate
+    // the mean of the reversals after the first two, (2·42 + 12) / 24 = 4; label "around A1";
+    // the start, the first skill of skill 4's unit, is unit 2, so unit 1's four skills are
+    // tested out once the learner chooses. No item is asked twice, and nothing is recorded
+    // before the choice. A skill whose words are all asked (a match the pairs takes four at
+    // once) is answered from its last answer without a question; for this learner that is the
+    // answer they would give, so the staircase is the same and only fewer questions show.
+    const KNOWN: usize = 4;
+    let units: Vec<usize> = skills
+        .iter()
+        .map(|s| usize::from(!s.id.starts_with("es.a1.u01")))
+        .collect();
+    let mut oracle = Placement::with_units(skills.clone(), units);
     let mut question = ok(app.placement_start("es"));
     let placement_session = question.session_id.clone();
     assert_session_id(&placement_session, "p-");
@@ -1076,46 +1062,57 @@ fn t04_a_full_run_works_with_a_network_that_fails_every_call() {
     let mut asked_items: Vec<String> = Vec::new();
     let outcome = loop {
         asked += 1;
-        let expected = oracle
+        let mut expected = oracle
             .next_question()
             .expect("module 02's staircase asks another question");
+        while expected.id != question.skill_id {
+            // A visit answered without a question.
+            let index = skills.iter().position(|s| s.id == expected.id).unwrap();
+            oracle.answer(index < KNOWN);
+            expected = oracle
+                .next_question()
+                .expect("module 02's staircase asks another question");
+        }
         assert_eq!(question.session_id, placement_session);
-        assert_eq!(question.n, asked);
+        assert_eq!((question.n, question.total), (asked, 15));
         assert_eq!(question.skill_id, expected.id, "question {asked}");
         let ex = &question.exercise;
-        let words = vocabulary(&syllabus, &question.skill_id);
-        let (item_id, target, english) = words
-            .iter()
-            .find(|(id, _, _)| *id == ex.item_id)
-            .unwrap_or_else(|| panic!("a vocabulary item of the skill: {}", show(ex)));
-        assert!(
-            !asked_items.contains(item_id),
-            "question {asked} asks {item_id} again"
-        );
-        asked_items.push(item_id.clone());
         assert_eq!(ex.id, format!("p{asked}"));
-        assert_eq!(ex.facet, Facet::Receptive);
         assert_eq!(ex.origin, Origin::Template);
-        let Body::TranslateToEn {
-            prompt_target,
-            accepted,
-        } = &ex.body
-        else {
-            panic!("a placement question is translate_to_en: {}", show(ex));
+        let (items, right) = match &ex.body {
+            Body::TranslateToEn { accepted, .. } | Body::TranslateToTarget { accepted, .. } => {
+                (vec![ex.item_id.clone()], Answer::Text(accepted[0].clone()))
+            }
+            Body::FillGap { answer, .. } => {
+                (vec![ex.item_id.clone()], Answer::Text(answer.clone()))
+            }
+            Body::MatchPairs { pairs, .. } => (
+                pairs
+                    .iter()
+                    .map(|pair| format!("{}#l:{}", question.skill_id, pair[0]))
+                    .collect(),
+                Answer::Pairs((0..pairs.len() as u32).map(|i| [i, i]).collect()),
+            ),
+            other => panic!("not a placement question: {other:?}"),
         };
-        assert_eq!(prompt_target, target);
-        assert_eq!(accepted, english);
+        for item in items {
+            assert!(
+                !asked_items.contains(&item),
+                "question {asked} asks {item} again"
+            );
+            asked_items.push(item);
+        }
         let index = skills
             .iter()
             .position(|skill| skill.id == question.skill_id)
             .expect("a course skill");
         let knows = index < KNOWN;
         // "I don't know" sends an empty text, which counts as wrong.
-        let answer = Answer::Text(if knows {
-            accepted[0].clone()
+        let answer = if knows {
+            right
         } else {
-            String::new()
-        });
+            Answer::Text(String::new())
+        };
         oracle.answer(knows);
         let step = ok(app.placement_answer(&placement_session, &answer));
         match (step.next, step.result) {
@@ -1127,21 +1124,25 @@ fn t04_a_full_run_works_with_a_network_that_fails_every_call() {
     let reference = oracle.result().expect("module 02's staircase has finished");
     assert_eq!(
         reference.questions,
-        vec![2, 4, 3, 2, 3, 2, 3, 2, 3, 2, 3, 2]
+        vec![2, 4, 3, 4, 3, 4, 3, 4, 3, 4, 3, 4, 3, 4, 3]
     );
-    assert_eq!(asked, reference.questions.len());
-    assert_eq!(outcome.estimate, 3);
+    assert!(asked <= reference.questions.len());
+    assert_eq!(outcome.asked, asked);
+    assert_eq!((reference.estimate, reference.start), (4, 4));
+    assert_eq!(outcome.estimate, 4);
     assert_eq!(outcome.label, "around A1");
-    assert_eq!(outcome.tested_out, 3);
-    assert_eq!(outcome.start_skill_id, "es.a1.u01.s04");
-    assert_eq!(outcome.start_unit, 1);
-    assert_eq!(outcome.start_unit_title, "Hello");
+    assert_eq!(outcome.tested_out, 4);
+    assert_eq!(outcome.start_skill_id, "es.a1.u02.s01");
+    assert_eq!(outcome.start_unit, 2);
+    assert_eq!(outcome.start_unit_title, "Day to day");
     let es = ok(app.course_list())
         .into_iter()
         .find(|c| c.lang == "es")
         .expect("Spanish is listed");
-    assert!(es.placement_done);
-    assert_eq!(es.cefr_estimate.as_deref(), Some("around A1"));
+    assert!(!es.placement_done, "nothing is recorded before the choice");
+    let chosen = ok(app.placement_choose(&placement_session, false));
+    assert!(chosen.placement_done);
+    assert_eq!(chosen.cefr_estimate.as_deref(), Some("around A1"));
     let launch = ok(app.app_start());
     assert!(launch.onboarded);
     assert_eq!(launch.active_course.as_deref(), Some("es"));
@@ -1149,20 +1150,20 @@ fn t04_a_full_run_works_with_a_network_that_fails_every_call() {
     // Tested-out skills: every card reviewed Good just now, so retrievability 1 and mastery 1.
     let path = ok(app.path_get("es"));
     let shown: Vec<_> = path.units.iter().flat_map(|u| u.skills.iter()).collect();
-    for skill in &shown[..3] {
+    for skill in &shown[..4] {
         assert!(skill.tested_out, "{} is tested out", skill.id);
         assert_eq!(skill.state, SkillState::Mastered, "{}", skill.id);
         assert!((skill.mastery - 1.0).abs() < 1e-9, "{}", skill.mastery);
     }
-    assert!(!shown[3].tested_out);
-    assert_eq!(shown[3].state, SkillState::Available);
-    assert_eq!(path.next_skill_id.as_deref(), Some("es.a1.u01.s04"));
+    assert!(!shown[4].tested_out);
+    assert_eq!(shown[4].state, SkillState::Available);
+    assert_eq!(path.next_skill_id.as_deref(), Some("es.a1.u02.s01"));
 
     // A lesson: one wrong answer, the rest right.
     let lesson_day = LocalDate::parse("2026-10-12").expect("a date");
-    let lesson = ok(app.lesson_start("es.a1.u01.s04", "learn"));
+    let lesson = ok(app.lesson_start("es.a1.u02.s01", "learn"));
     assert_run_shape(&lesson, "lesson");
-    assert_eq!(lesson.skill_id.as_deref(), Some("es.a1.u01.s04"));
+    assert_eq!(lesson.skill_id.as_deref(), Some("es.a1.u02.s01"));
     assert!(lesson.exercises.len() <= 12, "lesson_length 12");
     assert_eq!(lesson.notice, None);
     let lesson_verdicts = answer_all(&mut app, &lesson, true);
@@ -1242,14 +1243,16 @@ fn t04_a_full_run_works_with_a_network_that_fails_every_call() {
     let ids: Vec<&str> = stats.skills.iter().map(|s| s.id.as_str()).collect();
     let expected_ids: Vec<&str> = skills.iter().map(|s| s.id.as_str()).collect();
     assert_eq!(ids, expected_ids);
-    assert_eq!(stats.skills[3].title, "Numbers and age");
+    // The lesson was of unit 2's first skill, the start (module 18); unit 1 is tested out.
+    assert_eq!(stats.skills[3].state, SkillState::Mastered, "tested out");
+    assert_eq!(stats.skills[4].title, "Family");
     assert_eq!(
-        stats.skills[3].state,
+        stats.skills[4].state,
         SkillState::Learning,
         "five of its items introduced"
     );
     assert_eq!(
-        stats.skills[4].state,
+        stats.skills[5].state,
         SkillState::Locked,
         "it requires the skill being learnt"
     );

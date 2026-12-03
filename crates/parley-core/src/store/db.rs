@@ -1744,6 +1744,8 @@ mod tests {
             reversals: vec![],
             estimate: 1,
             label: "Pre-A1".into(),
+            right: 0,
+            start: 1,
             tested_out: vec!["es.a1.u01.s01".into()],
         };
         store

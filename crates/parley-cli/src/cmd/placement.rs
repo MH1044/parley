@@ -6,7 +6,7 @@ use std::path::Path;
 
 use parley_core::content::{Report, load_syllabus};
 use parley_core::env::SplitMix64;
-use parley_core::srs::{SkillRef, simulate};
+use parley_core::srs::{SkillRef, simulate_with_units};
 use serde::Serialize;
 
 use super::{missing, not_found, parse, print_json, shown, unknown, usage};
@@ -28,6 +28,10 @@ struct Simulated {
     reversals: Vec<usize>,
     estimate: usize,
     label: String,
+    /// Questions answered right (module 18).
+    right: usize,
+    /// The first skill of the estimate's unit, where the learner starts (module 18).
+    start: usize,
     tested_out: Vec<String>,
 }
 
@@ -99,8 +103,14 @@ fn simulate_command(args: &[String], out: &mut dyn Write, err: &mut dyn Write) -
             cefr: skill.cefr,
         })
         .collect();
+    let units: Vec<usize> = syllabus
+        .units
+        .iter()
+        .enumerate()
+        .flat_map(|(index, unit)| std::iter::repeat_n(index, unit.skills.len()))
+        .collect();
     let count = skills.len();
-    let result = simulate(skills, boundary, slip, &mut SplitMix64::new(seed));
+    let result = simulate_with_units(skills, units, boundary, slip, &mut SplitMix64::new(seed));
     print_json(
         out,
         &Simulated {
@@ -110,6 +120,8 @@ fn simulate_command(args: &[String], out: &mut dyn Write, err: &mut dyn Write) -
             reversals: result.reversals,
             estimate: result.estimate,
             label: result.label,
+            right: result.right,
+            start: result.start,
             tested_out: result.tested_out,
         },
     );

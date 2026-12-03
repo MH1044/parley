@@ -290,7 +290,12 @@ export default function Path({ lang, onStart, onNothingToReview, onStats, onSett
                 <button type="button" onClick={() => void openSkill(skill.id)}>
                   {skill.title}
                 </button>
-                <span className="state">{stateLabel(skill.state)}</span>
+                {/* A skill the placement test passed over says so, not "Mastered": its cards
+                    were reviewed once by placement, not learnt here (module 18). Once its
+                    reviews show it slipping, its state shows again. */}
+                {!(skill.tested_out && (skill.state === 'practised' || skill.state === 'mastered')) && (
+                  <span className="state">{stateLabel(skill.state)}</span>
+                )}
                 {skill.tested_out && <span className="tested-out">{t('path.tested_out')}</span>}
               </li>
             ))}

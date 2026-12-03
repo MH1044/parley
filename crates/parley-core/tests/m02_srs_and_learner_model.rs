@@ -1980,8 +1980,10 @@ fn reference_staircase(n: usize, mut correct_at: impl FnMut(usize) -> bool) -> S
             .rev()
             .take_while(|&(&q, &a)| q == 0 && !a)
             .count();
+        // Module 18's stop rule: exactly 15 questions, or the early exit (module 02's 12 to 20
+        // with 8 reversals is no longer used).
         let asked = run.questions.len();
-        if asked >= 20 || (asked >= 12 && run.reversals.len() >= 8) || wrong_at_zero >= 4 {
+        if asked >= 15 || wrong_at_zero >= 4 {
             break;
         }
     }
@@ -2058,22 +2060,21 @@ fn ask_all(boundary: usize) -> (Vec<usize>, PlacementResult) {
     (asked, result)
 }
 
-// Bullet 11: N = 80, a learner correct exactly below index 23: the spec's hand-worked run.
+// Bullet 11: N = 80, a learner correct exactly below index 23: module 18's hand-worked run (15
+// questions, docs/modules/18-placement-rework.md, Worked values).
 #[test]
 fn t11_placement_with_the_boundary_at_23() {
+    let questions = vec![20, 40, 30, 20, 25, 23, 21, 22, 23, 22, 23, 22, 23, 22, 23];
     let hand_worked = Staircase {
-        questions: vec![20, 40, 30, 20, 25, 23, 21, 22, 23, 22, 23, 22],
-        answers: [20, 40, 30, 20, 25, 23, 21, 22, 23, 22, 23, 22]
-            .iter()
-            .map(|&i| i < 23)
-            .collect(),
-        reversals: vec![40, 20, 25, 21, 23, 22, 23, 22],
+        answers: questions.iter().map(|&i| i < 23).collect(),
+        questions,
+        reversals: vec![40, 20, 25, 21, 23, 22, 23, 22, 23, 22, 23],
         estimate: 23,
     };
     assert_eq!(
-        mean_half_up(&[25, 21, 23, 22, 23, 22]),
+        mean_half_up(&[25, 21, 23, 22, 23, 22, 23, 22, 23]),
         23,
-        "round(136 / 6)"
+        "round(204 / 9)"
     );
     assert_eq!(
         reference_staircase(80, below(23)),
@@ -2086,11 +2087,12 @@ fn t11_placement_with_the_boundary_at_23() {
     assert_result(&result, &hand_worked, "around A1", "question by question");
     let simulated = simulate(mini_skills(), 23, 0.0, &mut SplitMix64::new(0));
     assert_result(&simulated, &hand_worked, "around A1", "simulate");
-    assert_eq!(simulated.questions.len(), 12);
+    assert_eq!(simulated.questions.len(), 15);
 }
 
 // Bullet 12: boundary 0 stops early after 5 questions at estimate 0, "Pre-A1"; boundary 80 asks
-// 20 questions ending at 79, estimate 79, "around A2"; an empty course finishes at once.
+// 15 questions (module 18) ending at 79, estimate 79, "around A2"; an empty course finishes at
+// once.
 #[test]
 fn t12_placement_at_the_extremes() {
     let zero = Staircase {
@@ -2111,10 +2113,10 @@ fn t12_placement_at_the_extremes() {
     );
 
     let mut top_questions = vec![20, 40, 60];
-    top_questions.extend([79; 17]);
+    top_questions.extend([79; 12]);
     let top = Staircase {
         questions: top_questions,
-        answers: vec![true; 20],
+        answers: vec![true; 15],
         reversals: vec![],
         estimate: 79,
     };
@@ -2146,8 +2148,8 @@ fn t12_placement_at_the_extremes() {
 }
 
 // Bullet 13: 200 seeded learners with slip 0.1 and boundaries uniform over 0 to 80: at least 85%
-// of estimates within ±4 of the boundary; every run asks 12 to 20 questions or exits early at
-// index 0. Each run also equals the reference staircase with the Design notes' learner.
+// of estimates within ±4 of the boundary; every run asks 15 questions (module 18) or exits early
+// at index 0. Each run also equals the reference staircase with the Design notes' learner.
 #[test]
 fn t13_noisy_learners_are_placed_near_their_boundary() {
     let skills = mini_skills();
@@ -2168,13 +2170,10 @@ fn t13_noisy_learners_are_placed_near_their_boundary() {
         );
 
         let asked = result.questions.len();
-        let early_exit = (5..12).contains(&asked)
+        let early_exit = (5..15).contains(&asked)
             && result.questions[asked - 4..].iter().all(|&q| q == 0)
             && result.answers[asked - 4..].iter().all(|&a| !a);
-        assert!(
-            (12..=20).contains(&asked) || early_exit,
-            "{what}: {asked} questions"
-        );
+        assert!(asked == 15 || early_exit, "{what}: {asked} questions");
         if result.estimate.abs_diff(boundary) <= 4 {
             within += 1;
         }
@@ -2211,6 +2210,8 @@ fn t14_tested_out_cards_get_one_placement_review() {
         reversals: vec![40, 20, 25, 21, 23, 22, 23, 22],
         estimate: 23,
         label: "around A1".to_string(),
+        right: 0,
+        start: 23,
         tested_out: skill_ids(0..23),
     };
     let placed_at = T0 + HOUR;

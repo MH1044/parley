@@ -43,6 +43,13 @@
   "placement.result": "You're {label}. You'll start at Unit {n}: {title}.",
   "placement.result_pre_a1": "You'll start at Unit {n}: {title}.",
   "placement.go": "Go to my path",
+  "placement.question_of": "Question {n} of {total}",
+  "placement.progress": "Placement progress",
+  "placement.result_score": "You got {right} of {asked}. You're {label}. You'll start at Unit {n}: {title}.",
+  "placement.result_score_pre_a1": "You got {right} of {asked}. You'll start at Unit {n}: {title}.",
+  "placement.start_at": "Start at Unit {n}",
+  "placement.start_at_one": "Start at Unit 1",
+  "placement.in_english": "In English: {sentence}",
 
   "path.today": "{xp} of {goal} XP today",
   "goal.name": "Today's goal",

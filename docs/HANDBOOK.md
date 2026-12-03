@@ -70,13 +70,18 @@ partway installs nothing; for a language with no pack in `content/packs.lock.tom
 **Download** when the pack's address answers that there is no such file, it says "No course pack is published for Spanish yet. Parley works without it, with
 fewer example sentences." instead, and **Continue** goes on without it); *Daily goal* (10, 20, 30 or
 50 XP a day, 20 by default); and *Where to start*: **Take the placement test (about 5 minutes)**
-or **Start from the beginning**. The placement test asks you to translate a word of one skill
-after another into English (**I don't know** is always fine); a skill it comes back to asks
-another of its words, and once it has asked them all, one of them again into the language you are
-learning, so no word is asked twice the same way. Each new question puts the cursor in the
-answer box, whether you answered the last one with Enter, **Next** or **I don't know**, so you can
-type straight away. It ends with where you start, such as "You're around A1. You'll start at
-Unit 2: …"; the skills before it count as tested out and come back in your reviews.
+or **Start from the beginning**. The placement test asks 15 questions ("Question 4 of 15", with a
+progress bar), or fewer when the first few show you are starting from scratch. Each is about one
+skill's words, verbs or phrases, in turn: a word into English, a gap in one of the skill's
+sentences (with the sentence's English under it), a word into the language you are learning, and
+four words to match with their meanings (**I don't know** is always fine). No word is asked twice.
+Each new question puts the cursor in the answer box, whether you answered the last one with
+Enter, **Next** or **I don't know**, so you can type straight away. It ends with your score and
+where you start, such as "You got 7 of 15. You're around A1. You'll start at Unit 3: Food and
+drink.", and two buttons: **Start at Unit 3** and **Start at Unit 1** (just **Go to my path** when
+you start at Unit 1). Nothing is recorded until you choose. The units before your start count as
+tested out: the path marks their skills "Tested out", and their words come back in your reviews,
+so a wrong guess is caught.
 
 **The path.** Your streak ("3 day streak") and today's goal, a ring that fills with today's XP
 ("12 of 20 XP today") and stops full once the goal is met ("20 of 20 · goal reached", however far
@@ -696,33 +701,35 @@ reviewed, and mastered when it is practised and its mastery is at least 85%.
 ### The placement test: `parley placement simulate`
 
 The placement test walks up and down the course's skills: a right answer moves it up, a wrong
-one down, and every change of direction halves the step. It stops after 20 questions, after 12
-or more once the direction has changed 8 times, or early after 4 wrong answers in a row at the
-first skill. The estimate is the average of the turning points after the first two (or of the
-last four questions when there are fewer than three); the skills below it are tested out, and
+one down, and every change of direction halves the step. It asks 15 questions, or stops early
+after 4 wrong answers in a row at the first skill. The estimate is the average of the turning
+points after the first two (or of the last four questions when there are fewer than three), and
 the label is "Pre-A1" below the fourth skill, otherwise "around" and the estimate's CEFR level.
+The start is the first skill of the estimate's unit, and the skills below the start are tested
+out; `right` counts the right answers.
 
 `parley placement simulate` runs it against a simulated learner who answers correctly exactly
-below skill index `--boundary`. On the Spanish course, a learner who knows its first five skills:
+below skill index `--boundary`. On the 80-skill test syllabus (ten skills a unit), a learner who
+knows its first 23 skills (`tested_out`, shortened here, lists skills 0 to 19):
 
 ```
-parley placement simulate --syllabus content/es/syllabus.yaml --boundary 5
-{"skills":8,"questions":[2,4,6,5,4,5,4,5,4,5,4,5],"answers":[true,true,false,false,true,false,true,false,true,false,true,false],"reversals":[6,4,5,4,5,4,5,4,5],"estimate":5,"label":"around A1","tested_out":["es.a1.u01.s01","es.a1.u01.s02","es.a1.u01.s03","es.a1.u01.s04","es.a1.u02.s01"]}
+parley placement simulate --syllabus tests/fixtures/generated/syllabus-mini/xx/syllabus.yaml --boundary 23
+{"skills":80,"questions":[20,40,30,20,25,23,21,22,23,22,23,22,23,22,23],"answers":[true,false,false,true,false,false,true,true,false,true,false,true,false,true,false],"reversals":[40,20,25,21,23,22,23,22,23,22,23],"estimate":23,"label":"around A1","right":7,"start":20,"tested_out":["es.a1.u01.s01",…,"es.a1.u02.s10"]}
 ```
 
 A beginner stops early:
 
 ```
-parley placement simulate --syllabus content/es/syllabus.yaml --boundary 0
-{"skills":8,"questions":[2,0,0,0,0],"answers":[false,false,false,false,false],"reversals":[],"estimate":0,"label":"Pre-A1","tested_out":[]}
+parley placement simulate --syllabus tests/fixtures/generated/syllabus-mini/xx/syllabus.yaml --boundary 0
+{"skills":80,"questions":[20,0,0,0,0],"answers":[false,false,false,false,false],"reversals":[],"estimate":0,"label":"Pre-A1","right":0,"start":0,"tested_out":[]}
 ```
 
 `--slip <p>` flips each answer with probability `p` (default 0), drawn from a SplitMix64
 generator seeded with `--seed <s>` (default 0), so a run is the same on every machine:
 
 ```
-parley placement simulate --syllabus content/es/syllabus.yaml --boundary 5 --slip 0.2 --seed 7
-{"skills":8,"questions":[2,4,3,4,5,4,5,4,5,6,5,6],"answers":[true,false,true,true,false,true,false,true,true,false,true,false],"reversals":[4,3,5,4,5,4,6,5,6],"estimate":5,"label":"around A1","tested_out":["es.a1.u01.s01","es.a1.u01.s02","es.a1.u01.s03","es.a1.u01.s04","es.a1.u02.s01"]}
+parley placement simulate --syllabus tests/fixtures/generated/syllabus-mini/xx/syllabus.yaml --boundary 23 --slip 0.2 --seed 7
+{"skills":80,"questions":[20,40,60,50,40,30,20,25,23,24,23,24,23,22,23],"answers":[true,true,false,false,false,false,true,false,true,false,true,false,false,true,false],"reversals":[60,20,25,23,24,23,24,22,23],"estimate":23,"label":"around A1","right":6,"start":20,"tested_out":["es.a1.u01.s01",…,"es.a1.u02.s10"]}
 ```
 
 `--boundary` and `--seed` must be whole numbers and `--slip` a number from 0 to 1

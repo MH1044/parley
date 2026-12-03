@@ -15,19 +15,9 @@
     79,
     79,
     79,
-    79,
-    79,
-    79,
-    79,
-    79,
     79
   ],
   "answers": [
-    true,
-    true,
-    true,
-    true,
-    true,
     true,
     true,
     true,
@@ -47,6 +37,8 @@
   "reversals": [],
   "estimate": 79,
   "label": "around A2",
+  "right": 15,
+  "start": 70,
   "tested_out": [
     "es.a1.u01.s01",
     "es.a1.u01.s02",
@@ -117,15 +109,6 @@
     "es.a2.u07.s07",
     "es.a2.u07.s08",
     "es.a2.u07.s09",
-    "es.a2.u07.s10",
-    "es.a2.u08.s01",
-    "es.a2.u08.s02",
-    "es.a2.u08.s03",
-    "es.a2.u08.s04",
-    "es.a2.u08.s05",
-    "es.a2.u08.s06",
-    "es.a2.u08.s07",
-    "es.a2.u08.s08",
-    "es.a2.u08.s09"
+    "es.a2.u07.s10"
   ]
 }

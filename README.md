@@ -217,18 +217,19 @@ cargo run -q -p parley-cli -- srs replay review-log.json
 prints `{"cards":[...]}`, one card per item and facet the log mentions (`--retention <r>`
 changes the due dates only). `docs/HANDBOOK.md` shows a complete log and its output.
 
-The placement test is a staircase over the course's skills that asks 12 to 20 questions (fewer
-for a beginner), estimates where to start and gives a CEFR label. Against a simulated learner
+The placement test is a staircase over the course's skills that asks 15 questions (fewer for a
+beginner) in four kinds about each skill's words, verbs and phrases, gives a score, a CEFR label
+and a start at a whole unit, and lets the learner start at Unit 1 instead. Against a simulated learner
 who knows exactly the skills below a boundary:
 
 ```sh
-cargo run -q -p parley-cli -- placement simulate --syllabus content/es/syllabus.yaml --boundary 5
+cargo run -q -p parley-cli -- placement simulate --syllabus tests/fixtures/generated/syllabus-mini/xx/syllabus.yaml --boundary 0
 ```
 
-prints
+prints (a beginner, who stops early)
 
 ```
-{"skills":8,"questions":[2,4,6,5,4,5,4,5,4,5,4,5],"answers":[true,true,false,false,true,false,true,false,true,false,true,false],"reversals":[6,4,5,4,5,4,5,4,5],"estimate":5,"label":"around A1","tested_out":["es.a1.u01.s01","es.a1.u01.s02","es.a1.u01.s03","es.a1.u01.s04","es.a1.u02.s01"]}
+{"skills":80,"questions":[20,0,0,0,0],"answers":[false,false,false,false,false],"reversals":[],"estimate":0,"label":"Pre-A1","right":0,"start":0,"tested_out":[]}
 ```
 
 `--slip <p>` flips each answer with probability `p` and `--seed <s>` seeds the generator.

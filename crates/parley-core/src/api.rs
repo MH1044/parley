@@ -84,6 +84,8 @@ pub const COMMANDS: &[&str] = &[
     "publik_sign_in_skip",
     // Module 16: quiet without voice or AI.
     "explain_notes",
+    // Module 18: placement rework.
+    "placement_choose",
 ];
 
 /// The event every AI command that changes the status emits it on, with the [`crate::ai::AiStatus`].
@@ -420,8 +422,12 @@ pub struct PlacementQuestion {
     pub session_id: String,
     /// The question's number, from 1.
     pub n: usize,
+    /// How many questions the test asks: "Question {n} of {total}" (module 18).
+    pub total: usize,
     pub skill_id: String,
     pub exercise: Exercise,
+    /// The English of a `fill_gap` question's whole sentence: "In English: …".
+    pub sentence_en: Option<String>,
 }
 
 /// Result of `placement_answer`: the next question, or the outcome once the test ends.
@@ -439,6 +445,9 @@ pub struct PlacementOutcome {
     pub label: String,
     /// How many skills were tested out.
     pub tested_out: usize,
+    /// How many questions were answered right, and how many were asked: "You got 7 of 15."
+    pub right: usize,
+    pub asked: usize,
     pub start_skill_id: String,
     /// The unit of the start skill, numbered from 1.
     pub start_unit: usize,
@@ -701,7 +710,7 @@ mod tests {
             serde_json::to_string(&status).unwrap(),
             r#"{"lang":"es","state":"not_published","version":null,"bytes":null,"size":null}"#
         );
-        assert_eq!(COMMANDS.len(), 57);
+        assert_eq!(COMMANDS.len(), 58);
         assert_eq!(COMMANDS[0], "app_start");
         assert_eq!(COMMANDS[22], "backup_import");
         assert_eq!(COMMANDS[23], "ai_status");
@@ -740,7 +749,7 @@ mod tests {
                 "publik_sign_in_skip"
             ]
         );
-        assert_eq!(&COMMANDS[56..], ["explain_notes"]);
+        assert_eq!(&COMMANDS[56..], ["explain_notes", "placement_choose"]);
         assert_eq!(
             (MIC_LEVEL_EVENT, MIC_LIMIT_EVENT, MODEL_PROGRESS_EVENT),
             ("mic://level", "mic://limit", "model://progress")
