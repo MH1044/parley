@@ -117,6 +117,21 @@ answer first.").
 
 ## Design notes
 
+- **Tiles built in the interface, and accent letters (decided after testing, 2026-12-03).** In
+  testing, a learner using only the mouse could not answer any typed exercise, and a UK keyboard
+  could not type é or ç. Scope 5 to 7 are built in the interface, not the core:
+  `tilesFor(exercise, lesson)` gives a translation into English, a listening exercise and a gap
+  the words of their answer (punctuation at the edges dropped) and up to three other words of the
+  same language from the rest of the lesson, shuffled from the exercise's id, so the same
+  exercise always shows the same tiles; a translation into the course language keeps the tiles
+  its exercise carries. A tiles answer is sent as text and graded exactly like a typed one, so the
+  lesson format, the schema, grading and module 07's recorded fixtures are unchanged, and
+  `word_bank_en` and `gap_tiles` are not needed. The gap's distractors are other words of the
+  lesson, not the other forms of the gap's lemma; with "right verb, wrong form" now almost, a
+  lemma's other forms are graded kindly when typed. **Type** / **Tiles** sits above every typed
+  answer, is saved in `answer_input` and used from then on; 1 to 9 add a tile and Backspace
+  removes the last. Under a typed answer in the course language, a row of its accented and special
+  letters types the letter at the cursor and leaves the focus in the box.
 - **Two directions apart (added after testing, 2026-12-03).** In testing, a lesson translated
   five sentences into English and then asked the same five back into French, each straight after
   the screen that showed it, and reviews did the same; the fill step put a card's two directions
@@ -237,4 +252,5 @@ module 03's composer fixture shape); UI tests in `app/src/test/m17/`.
 
 ## Status
 
-In progress: an item's two directions spaced apart (2026-12-03)
+In progress: an item's two directions spaced apart; tiles for every typed exercise with Type /
+Tiles in the lesson, and accent letters (2026-12-03)

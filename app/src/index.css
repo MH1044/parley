@@ -792,3 +792,27 @@ button.matched .match-key {
   color: var(--text);
   background: var(--border);
 }
+
+/* Type or Tiles above a typed answer, and the accent letters under it (module 17). */
+.answer-with {
+  display: flex;
+  gap: 0.4rem;
+  margin: 0.5rem 0;
+}
+
+.answer-with button[aria-pressed='true'] {
+  color: var(--accent-text);
+  background: var(--accent);
+}
+
+.accent-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.4rem;
+}
+
+.accent-key {
+  min-width: 2.2rem;
+  padding: 0.2rem 0.4rem;
+}

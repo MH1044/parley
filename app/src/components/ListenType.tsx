@@ -1,4 +1,4 @@
-import { useId } from 'react'
+import { useId, type ReactNode } from 'react'
 import { t } from '../strings'
 import PlayButton from './PlayButton'
 
@@ -16,6 +16,12 @@ interface Props {
   onChange: (value: string) => void
   /** Can't listen now: this and every later listening exercise of the lesson are skipped. */
   onCantListen: () => void
+  /** Type or Tiles, above the answer (module 17). */
+  answerWith?: ReactNode
+  /** The answer from tiles, shown in place of the box when Tiles is chosen (module 17). */
+  bank?: ReactNode
+  /** The accent letters under the box, given the box's id to type into. */
+  accents?: (inputId: string) => ReactNode
 }
 
 /**
@@ -31,27 +37,34 @@ export default function ListenType({
   checked,
   onChange,
   onCantListen,
+  answerWith,
+  bank,
+  accents,
 }: Props) {
   const id = useId()
   return (
     <div className="exercise listen-type">
       <h1>{t('exercise.listen_type')}</h1>
       <PlayButton text={text} lang={lang} sessionId={sessionId} autoPlay={autoPlay} />
-      <div className="answer">
-        <label htmlFor={id}>{t('exercise.answer')}</label>
-        <input
-          id={id}
-          type="text"
-          lang={lang}
-          value={value}
-          disabled={checked}
-          autoComplete="off"
-          autoCorrect="off"
-          spellCheck={false}
-          autoFocus
-          onChange={(event) => onChange(event.target.value)}
-        />
-      </div>
+      {answerWith}
+      {bank ?? (
+        <div className="answer">
+          <label htmlFor={id}>{t('exercise.answer')}</label>
+          <input
+            id={id}
+            type="text"
+            lang={lang}
+            value={value}
+            disabled={checked}
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            autoFocus
+            onChange={(event) => onChange(event.target.value)}
+          />
+          {accents?.(id)}
+        </div>
+      )}
       <div className="actions">
         <button type="button" className="link" disabled={checked} onClick={onCantListen}>
           {t('listen.cant_listen')}

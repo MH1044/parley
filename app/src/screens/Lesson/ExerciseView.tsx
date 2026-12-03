@@ -6,7 +6,7 @@ import PlayButton from '../../components/PlayButton'
 import SpeakExercise, { type SpeakProps } from '../../components/SpeakExercise'
 import WordBank from '../../components/WordBank'
 import { t } from '../../strings'
-import { choosePair, lemmaToForm, meaningOrder, usesWordBank, type Draft } from './draft'
+import { accentsOf, choosePair, lemmaToForm, meaningOrder, usesWordBank, type Draft } from './draft'
 
 interface Props {
   exercise: Exercise
@@ -26,6 +26,77 @@ interface Props {
   onCantListen?: () => void
   /** The take, the check and its result of a speaking exercise (module 10). */
   speak?: SpeakProps
+  /** The exercise's tiles (`tilesFor`), when it is a typed one (module 17). */
+  tiles?: string[] | null
+  /** Type or Tiles chosen: saved and used from then on (module 17). */
+  onAnswerWith?: (tiles: boolean) => void
+}
+
+interface AccentKeysProps {
+  /** The answer box the letters type into, at its cursor. */
+  inputId: string
+  letters: string[]
+  value: string
+  disabled: boolean
+  onChange: (value: string) => void
+}
+
+/**
+ * The accent and special letters of the course language under a typed answer, so a learner
+ * without them on the keyboard can type "é" or "ß" (added after testing, 2026-12-03). A press
+ * types the letter at the box's cursor and leaves the focus in the box.
+ */
+function AccentKeys({ inputId, letters, value, disabled, onChange }: AccentKeysProps) {
+  if (letters.length === 0) return null
+  function type(letter: string) {
+    const box = document.getElementById(inputId)
+    const input = box instanceof HTMLInputElement ? box : null
+    const start = input?.selectionStart ?? value.length
+    const end = input?.selectionEnd ?? value.length
+    onChange(value.slice(0, start) + letter + value.slice(end))
+    const caret = start + letter.length
+    requestAnimationFrame(() => {
+      input?.focus()
+      input?.setSelectionRange(caret, caret)
+    })
+  }
+  return (
+    <div className="accent-keys" role="group" aria-label={t('accents.label')}>
+      {letters.map((letter) => (
+        <button
+          key={letter}
+          type="button"
+          className="accent-key"
+          tabIndex={-1}
+          disabled={disabled}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => type(letter)}
+        >
+          {letter}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+interface AnswerWithProps {
+  tiles: boolean
+  disabled: boolean
+  onChange: (tiles: boolean) => void
+}
+
+/** Type or Tiles: a two-button group above a typed answer, the one in use pressed (module 17). */
+function AnswerWith({ tiles, disabled, onChange }: AnswerWithProps) {
+  return (
+    <div className="answer-with" role="group" aria-label={t('answer_with.label')}>
+      <button type="button" aria-pressed={!tiles} disabled={disabled} onClick={() => onChange(false)}>
+        {t('answer_with.type')}
+      </button>
+      <button type="button" aria-pressed={tiles} disabled={disabled} onClick={() => onChange(true)}>
+        {t('answer_with.tiles')}
+      </button>
+    </div>
+  )
 }
 
 interface AnswerBoxProps {
@@ -33,10 +104,12 @@ interface AnswerBoxProps {
   lang: string
   disabled: boolean
   onChange: (value: string) => void
+  /** The accent letters under the box: the course language's, none for English. */
+  accents?: string[]
 }
 
 /** The text box a typed answer goes in. */
-function AnswerBox({ value, lang, disabled, onChange }: AnswerBoxProps) {
+function AnswerBox({ value, lang, disabled, onChange, accents = [] }: AnswerBoxProps) {
   const id = useId()
   return (
     <div className="answer">
@@ -53,6 +126,7 @@ function AnswerBox({ value, lang, disabled, onChange }: AnswerBoxProps) {
         autoFocus
         onChange={(event) => onChange(event.target.value)}
       />
+      <AccentKeys inputId={id} letters={accents} value={value} disabled={disabled} onChange={onChange} />
     </div>
   )
 }
@@ -74,15 +148,34 @@ export default function ExerciseView({
   autoPlay = false,
   onCantListen,
   speak,
+  tiles = null,
+  onAnswerWith,
 }: Props) {
-  const textBox = (answerLang: string) => (
-    <AnswerBox
-      value={draft.text}
-      lang={answerLang}
+  const bankOn = usesWordBank(exercise, wordBank, tiles)
+  const textBox = (answerLang: string) =>
+    bankOn ? (
+      bank()
+    ) : (
+      <AnswerBox
+        value={draft.text}
+        lang={answerLang}
+        disabled={checked}
+        onChange={(text) => onDraft({ ...draft, text })}
+        accents={answerLang === lang ? accentsOf(lang) : []}
+      />
+    )
+  const bank = () => (
+    <WordBank
+      tiles={tiles ?? (exercise.type === 'translate_to_target' ? (exercise.tiles ?? []) : [])}
+      chosen={draft.tiles}
       disabled={checked}
-      onChange={(text) => onDraft({ ...draft, text })}
+      onChange={(chosen) => onDraft({ ...draft, tiles: chosen })}
     />
   )
+  const answerWith =
+    tiles && tiles.length > 0 && onAnswerWith ? (
+      <AnswerWith tiles={bankOn} disabled={checked} onChange={onAnswerWith} />
+    ) : null
 
   switch (exercise.type) {
     case 'pick_meaning':
@@ -119,16 +212,8 @@ export default function ExerciseView({
           <p className="prompt" lang="en">
             {exercise.prompt_en}
           </p>
-          {usesWordBank(exercise, wordBank) ? (
-            <WordBank
-              tiles={exercise.tiles ?? []}
-              chosen={draft.tiles}
-              disabled={checked}
-              onChange={(chosen) => onDraft({ ...draft, tiles: chosen })}
-            />
-          ) : (
-            textBox(lang)
-          )}
+          {answerWith}
+          {textBox(lang)}
         </div>
       )
     case 'translate_to_en':
@@ -144,6 +229,7 @@ export default function ExerciseView({
             sessionId={sessionId}
             autoPlay={autoPlay}
           />
+          {answerWith}
           {textBox('en')}
         </div>
       )
@@ -165,6 +251,7 @@ export default function ExerciseView({
               </>
             )}
           </p>
+          {answerWith}
           {textBox(lang)}
         </div>
       )
@@ -179,6 +266,17 @@ export default function ExerciseView({
           checked={checked}
           onChange={(text) => onDraft({ ...draft, text })}
           onCantListen={() => onCantListen?.()}
+          answerWith={answerWith}
+          bank={bankOn ? bank() : undefined}
+          accents={(inputId) => (
+            <AccentKeys
+              inputId={inputId}
+              letters={accentsOf(lang)}
+              value={draft.text}
+              disabled={checked}
+              onChange={(text) => onDraft({ ...draft, text })}
+            />
+          )}
         />
       )
     case 'speak':

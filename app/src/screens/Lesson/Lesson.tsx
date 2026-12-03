@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   aiStatus,
   asAppError,
@@ -13,6 +13,7 @@ import {
   onAiStatus,
   sessionSkip,
   settingsGet,
+  settingsSet,
   speakCheck,
   speakingStatus,
   ttsPrefetch,
@@ -38,6 +39,8 @@ import {
   meaningOrder,
   pairKey,
   rowLetter,
+  tilesFor,
+  usesWordBank,
   type Draft,
 } from './draft'
 
@@ -114,6 +117,8 @@ export default function Lesson({ started, lang, onExit, onStory }: Props) {
   const [quitting, setQuitting] = useState(false)
   const [summary, setSummary] = useState<LessonSummary | null>(null)
   const [wordBank, setWordBank] = useState(false)
+  // Type or Tiles changed in this lesson; until then the saved setting decides.
+  const chosenInput = useRef(false)
   // Play prompts aloud (audio.autoplay), read when the lesson opens.
   const [autoplay, setAutoplay] = useState(false)
   // Can't listen now was chosen: listening exercises are skipped for the rest of the lesson.
@@ -144,6 +149,16 @@ export default function Lesson({ started, lang, onExit, onStory }: Props) {
   const quitTitle = useId()
 
   const exercise = exercises[index]
+  // The tiles of the exercise shown, when it has a typed answer (module 17).
+  const tiles = useMemo(() => (exercise ? tilesFor(exercise, exercises) : null), [exercise, exercises])
+
+  /** Type or Tiles: used from now on, and saved for the next lessons. */
+  function answerWith(useTiles: boolean) {
+    chosenInput.current = true
+    setWordBank(useTiles)
+    setDraft((current) => ({ ...current, text: '', tiles: [] }))
+    settingsSet({ answer_input: useTiles ? 'word_bank' : 'typing' }).catch(() => {})
+  }
 
   useEffect(() => {
     shownAt.current = Date.now()
@@ -181,7 +196,7 @@ export default function Lesson({ started, lang, onExit, onStory }: Props) {
     settingsGet().then(
       (settings) => {
         if (cancelled) return
-        if (settings?.answer_input === 'word_bank') setWordBank(true)
+        if (settings?.answer_input === 'word_bank' && !chosenInput.current) setWordBank(true)
         if (settings?.audio?.autoplay) setAutoplay(true)
         if (typeof settings?.speaking?.pass_threshold === 'number') {
           setPassMark(settings.speaking.pass_threshold)
@@ -222,7 +237,7 @@ export default function Lesson({ started, lang, onExit, onStory }: Props) {
       await checkSpeech(false)
       return
     }
-    const answer = answerOf(exercise, draft, wordBank)
+    const answer = answerOf(exercise, draft, wordBank, tiles)
     if (!answer) {
       setError(
         exercise.type === 'pick_meaning'
@@ -508,6 +523,24 @@ export default function Lesson({ started, lang, onExit, onStory }: Props) {
         target instanceof HTMLTextAreaElement ||
         (target instanceof HTMLInputElement && target.type === 'text')
       const plain = !event.ctrlKey && !event.metaKey && !event.altKey
+      // Tiles: 1 to 9 add the tile with that number, Backspace removes the last one added.
+      if (!grade && !typing && plain && tiles && usesWordBank(exercise, wordBank, tiles)) {
+        if (event.key === 'Backspace') {
+          if (draft.tiles.length > 0) {
+            event.preventDefault()
+            setDraft({ ...draft, tiles: draft.tiles.slice(0, -1) })
+          }
+          return
+        }
+        if (/^[1-9]$/.test(event.key)) {
+          const tile = Number(event.key) - 1
+          if (tile < tiles.length && !draft.tiles.includes(tile)) {
+            event.preventDefault()
+            setDraft({ ...draft, tiles: [...draft.tiles, tile] })
+          }
+          return
+        }
+      }
       if (!grade && !typing && plain && exercise.type === 'match_pairs') {
         if (event.key === 'Backspace') {
           if (draft.half) {
@@ -533,7 +566,7 @@ export default function Lesson({ started, lang, onExit, onStory }: Props) {
             event.preventDefault()
             void checkSpeech(false)
           }
-        } else if (answerOf(exercise, draft, wordBank)) {
+        } else if (answerOf(exercise, draft, wordBank, tiles)) {
           event.preventDefault()
           void check()
         }
@@ -585,6 +618,8 @@ export default function Lesson({ started, lang, onExit, onStory }: Props) {
           lang={lang}
           language={languageName(lang)}
           wordBank={wordBank}
+          tiles={tiles}
+          onAnswerWith={answerWith}
           draft={draft}
           checked={grade !== null}
           onDraft={setDraft}

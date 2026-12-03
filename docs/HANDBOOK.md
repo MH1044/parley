@@ -99,13 +99,18 @@ be able to do, its grammar note, its words, and **Start lesson (about 2 min)** (
 the lesson length in Settings); a locked skill says which skill to finish first.
 
 **Lessons.** "Exercise 3 of 12" at the top, then one of: *What does el día mean?* (four choices),
-*Translate into Spanish* or *Translate into English* (typed, or built from a word bank when the
-settings say so), *Fill the gap* with an English hint (which names the word when the gap wants
+*Translate into Spanish* or *Translate into English* (typed, or built from tiles), *Fill the gap* with an English hint (which names the word when the gap wants
 another form of it: "can (pouvoir)" for *peux*), and *Match the pairs*: the words numbered
 from 1 on the left, their meanings lettered from A on the right in a shuffled order that never
 lines up with the words; choose a word and a meaning, either way round, to make a pair. Both
 halves of a pair then show the word's number in the pair's own colour, and nothing on the screen
-moves; **Start over**, under the columns, undoes every pair. A sentence you have just translated
+moves; **Start over**, under the columns, undoes every pair. Every exercise you type an answer
+to (translations, gaps and listening) has **Type** and **Tiles** above the answer: with tiles,
+you build the answer from its words and a few others of the lesson, with the mouse or with 1 to 9
+(Backspace takes the last one back), and it is checked exactly as if you had typed it. Your
+choice is remembered for later lessons (Settings > Learning, *Answer with*). Under an answer in the
+language you are learning, a row of its accented letters (é è ê à ç … in French; á é í ó ú ñ ü ¿ ¡
+in Spanish; ä ö ü ß in German) types the letter where the cursor is. A sentence you have just translated
 one way is not asked the other way within the next three exercises, in lessons and in reviews,
 unless the session is too short to keep them apart. **Check**, in the bar at the foot of
 the window, shows the result above it: Correct, Almost, Typo, Wrong or Not checked, the reason,

@@ -104,6 +104,10 @@
   "word_bank.chosen": "Chosen words",
   "word_bank.remove": "Remove {word}",
   "word_bank.clear": "Clear",
+  "answer_with.label": "Answer with",
+  "answer_with.type": "Type",
+  "answer_with.tiles": "Tiles",
+  "accents.label": "Letters with accents",
 
   "match.targets": "Words",
   "match.meanings": "Meanings",
