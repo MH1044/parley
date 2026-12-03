@@ -47,7 +47,7 @@ units:
           - {id: 8, target: "Oui, s'il vous plaît.", en: ["Yes, please."]}
           - {id: 9, target: "Salut ! Comment ça va ?", en: ["Hi! How are you?", "Hi! How is it going?"]}
           - {id: 10, target: "Comment ça va ?", en: ["How are you?", "How is it going?"]}
-          - {id: 11, target: "Je vais bien.", en: ["I am fine.", "I am doing fine."]}
+          - {id: 11, target: "Je vais bien.", en: ["I am fine.", "I am doing fine.", "I am well."]}
           - {id: 12, target: "Comment vas-tu ?", en: ["How are you?", "How are you doing?"]}
           - {id: 13, target: "Vous allez bien ?", en: ["Are you well?", "Are you OK?"]}
           - {id: 14, target: "Elle va bien.", en: ["She is fine.", "She is well."]}

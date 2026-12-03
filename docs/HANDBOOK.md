@@ -734,7 +734,9 @@ exits 1 with the report `parley content validate --json` prints.
 An answer is compared after normalising both sides: case, punctuation, typographic apostrophes
 and extra spaces never count (`¿Qué  TAL?` is `qué tal`). Then, in order:
 
-- **exact**: it matches an accepted answer: correct.
+- **exact**: it matches an accepted answer: correct. An answer in English also matches with its
+  contractions written out on both sides: "it's not far" is right for "It is not far.", "I
+  cannot find it" for "I can't find it", "What's your name?" for "What is your name?".
 - **article** (vocabulary nouns): the noun without its article is almost ("Almost: remember the
   article: el día"); the noun with another article is wrong ("Día is masculine: el día.").
 - **accent**: it differs only in accents, or in German writes `ae`, `oe`, `ue`, `ss` or drops the

@@ -85,6 +85,52 @@ pub(crate) fn display_words(s: &str) -> Vec<String> {
     }
 }
 
+/// Pronouns and question words whose `'s` stands for `is` ("it's" → "it is"); a name's `'s` is a
+/// possessive and stays.
+const IS_BEFORE: [&str; 12] = [
+    "it", "he", "she", "that", "what", "where", "there", "here", "who", "how", "when", "why",
+];
+
+/// An English normal form with its contractions written out, so an answer and an accepted answer
+/// that differ only there compare equal: "it's not far" and "it is not far" both read "it is not
+/// far". `n't` becomes ` not` ("can't" and "can not" become "cannot", "won't" "will not",
+/// "shan't" "shall not"), `'re` ` are`, `'ve` ` have`, `'ll` ` will`, `'d` ` would`, "i'm" "i
+/// am", "let's" "let us", and `'s` ` is` after the pronouns and question words of [`IS_BEFORE`].
+/// Takes and gives a normal form (lower case, `'` as the apostrophe).
+pub(crate) fn english_expanded(norm: &str) -> String {
+    let mut out: Vec<String> = Vec::new();
+    for word in norm.split(' ') {
+        let expanded: Option<String> = match word {
+            "can't" | "cannot" => Some("cannot".into()),
+            "won't" => Some("will not".into()),
+            "shan't" => Some("shall not".into()),
+            "i'm" => Some("i am".into()),
+            "let's" => Some("let us".into()),
+            _ => {
+                if let Some(stem) = word.strip_suffix("n't") {
+                    Some(format!("{stem} not"))
+                } else if let Some(stem) = word.strip_suffix("'re") {
+                    Some(format!("{stem} are"))
+                } else if let Some(stem) = word.strip_suffix("'ve") {
+                    Some(format!("{stem} have"))
+                } else if let Some(stem) = word.strip_suffix("'ll") {
+                    Some(format!("{stem} will"))
+                } else if let Some(stem) = word.strip_suffix("'d") {
+                    Some(format!("{stem} would"))
+                } else if let Some(stem) = word.strip_suffix("'s")
+                    && IS_BEFORE.contains(&stem)
+                {
+                    Some(format!("{stem} is"))
+                } else {
+                    None
+                }
+            }
+        };
+        out.push(expanded.unwrap_or_else(|| word.to_string()));
+    }
+    out.join(" ").replace("can not", "cannot")
+}
+
 /// The words of a normal form; none for the empty text.
 pub(crate) fn words(norm: &str) -> Vec<&str> {
     if norm.is_empty() {
@@ -128,6 +174,35 @@ pub(crate) fn accent_equal(lang: Lang, a: &str, b: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn english_contractions_are_written_out() {
+        for (short, long) in [
+            ("it's not far", "it is not far"),
+            (
+                "i'm looking for the station",
+                "i am looking for the station",
+            ),
+            ("what's your name", "what is your name"),
+            ("i can't find it", "i cannot find it"),
+            ("i can not find it", "i cannot find it"),
+            ("we don't know", "we do not know"),
+            ("they're here", "they are here"),
+            ("i've been there", "i have been there"),
+            ("she'll come", "she will come"),
+            ("i won't go", "i will not go"),
+            ("let's go", "let us go"),
+            ("there's a bank", "there is a bank"),
+        ] {
+            assert_eq!(english_expanded(short), english_expanded(long), "{short}");
+        }
+        assert_eq!(
+            english_expanded("ana's brother"),
+            "ana's brother",
+            "a possessive stays"
+        );
+        assert_eq!(english_expanded("hello"), "hello");
+    }
 
     #[test]
     fn the_spec_examples_normalise_as_written() {

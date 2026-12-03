@@ -12,7 +12,7 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-use super::normalise::{accent_equal, display_words, normalise, words};
+use super::normalise::{accent_equal, display_words, english_expanded, normalise, words};
 use super::typo::typo_match;
 use crate::content::{Forms, Gender, ItemKind, Lang, nfc};
 use crate::error::AppError;
@@ -438,9 +438,19 @@ pub fn grade(ctx: &GradeCtx, ex: &Exercise, answer: &Answer) -> Grade {
         return wrong(kind, first);
     }
 
-    // 1. Exact.
+    // 1. Exact; an answer in English also with its contractions written out ("it's" and "it
+    // is", "can't" and "cannot"), so a natural English answer is not left unchecked.
     if candidates.iter().any(|c| c.norm == given) {
         return correct(kind);
+    }
+    if kind == ExerciseType::TranslateToEn {
+        let expanded = english_expanded(&given);
+        if candidates
+            .iter()
+            .any(|c| english_expanded(&c.norm) == expanded)
+        {
+            return correct(kind);
+        }
     }
 
     // 2. Article.
@@ -772,6 +782,46 @@ mod tests {
 
     fn text(s: &str) -> Answer {
         Answer::Text(s.into())
+    }
+
+    fn to_en(accepted: &[&str]) -> Exercise {
+        exercise(Body::TranslateToEn {
+            prompt_target: "x".into(),
+            accepted: accepted.iter().map(|s| s.to_string()).collect(),
+        })
+    }
+
+    /// English answers match with their contractions written out, either way round; a
+    /// contraction is not an accent or a typo, so the verdict is correct.
+    #[test]
+    fn english_contractions_are_correct() {
+        let forms = forms();
+        let ctx = ctx(&forms, Lang::Fr, AccentLeniency::Lenient);
+        for (accepted, answer) in [
+            ("It is not far.", "it's not far"),
+            (
+                "Excuse me, I am looking for the station.",
+                "Excuse me, I'm looking for the station",
+            ),
+            ("What is your name?", "What's your name?"),
+            ("I can't find the station.", "I cannot find the station"),
+            ("We don't know.", "we do not know"),
+        ] {
+            let grade = grade(&ctx, &to_en(&[accepted]), &text(answer));
+            assert_eq!(grade.verdict, Verdict::Correct, "{answer} for {accepted}");
+        }
+        let unrelated = grade(&ctx, &to_en(&["It is not far."]), &text("it's very far"));
+        assert_eq!(
+            unrelated.verdict,
+            Verdict::Unchecked,
+            "only contractions are written out"
+        );
+        let french = grade(&ctx, &to_target(&["C'est loin."]), &text("c est loin"));
+        assert_ne!(
+            french.verdict,
+            Verdict::Correct,
+            "answers in French are untouched"
+        );
     }
 
     #[test]
