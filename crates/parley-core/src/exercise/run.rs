@@ -19,7 +19,7 @@ use crate::grading::{
     AccentLeniency, Answer, Grade, Verdict, accept_learner_answer, grade, grade_ctx, normalise,
 };
 use crate::speech::{SpeakScore, speak_grade, speak_rating};
-use crate::srs::{self, Facet, Outcome, SrsParams, rating_for};
+use crate::srs::{self, Facet, Outcome, SkillState, SrsParams, rating_for};
 use crate::store::{ReviewContext, SessionEnd, SessionStart, Store, StoreError};
 
 /// The learner's settings a run uses.
@@ -105,6 +105,33 @@ pub struct LessonSummary {
     pub goal_xp: u32,
     /// This session took the day across the daily goal (module 15): "Goal reached".
     pub goal_reached_now: bool,
+    /// The lesson's skill before and after it (module 15); none for a review, a practice or a
+    /// story. Set by the app, which knows the syllabus.
+    pub skill: Option<SkillOutcome>,
+    /// The lesson took the unit's last skill to practised, so the unit is done and its story
+    /// opens: "Unit 4 complete: Around town".
+    pub unit_complete: Option<UnitComplete>,
+}
+
+/// A lesson's skill at its end (module 15): its state before the lesson started and after it
+/// finished, and the can-do line told to the learner ("You can now …") for "Skill mastered".
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct SkillOutcome {
+    pub id: String,
+    pub title: String,
+    pub can_now: String,
+    pub state_before: SkillState,
+    pub state_after: SkillState,
+    /// The lesson took the skill to Mastered.
+    pub mastered_now: bool,
+}
+
+/// A unit the lesson finished: its number, title, and the skill whose story the unit ends with.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct UnitComplete {
+    pub n: usize,
+    pub title: String,
+    pub story_skill_id: String,
 }
 
 /// One answered exercise.
@@ -524,6 +551,8 @@ impl LessonRun {
             daily_xp: done.daily_xp,
             goal_xp: settings.daily_goal_xp,
             goal_reached_now: goal_crossed(done.daily_xp, xp, settings.daily_goal_xp),
+            skill: None,
+            unit_complete: None,
         })
     }
 }
@@ -904,6 +933,8 @@ mod tests {
                 daily_xp: 17,
                 goal_xp: 20,
                 goal_reached_now: false,
+                skill: None,
+                unit_complete: None,
             }
         );
         let mut run = LessonRun::start_lesson(&mut store, &lesson(1), "s2", &clock).unwrap();

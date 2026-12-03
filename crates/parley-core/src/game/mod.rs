@@ -6,7 +6,7 @@ pub mod progress;
 pub mod streak;
 pub mod xp;
 
-pub use progress::{goal_crossed, lessons_about, minutes_for};
+pub use progress::{can_now, goal_crossed, lessons_about, minutes_for};
 pub use streak::{
     DayRow, FreezeEvent, FreezeKind, StreakState, WEEKLY_RECORD, streak, weekly_record,
 };

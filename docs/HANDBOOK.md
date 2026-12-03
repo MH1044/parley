@@ -114,7 +114,10 @@ the XP earned, how many of the checked answers were correct ("10 of 10 correct")
 left unchecked ("2 not checked"; an unchecked answer is never counted as wrong, and a skipped
 listening or speaking exercise counts in neither) and the streak. The lesson, review or story
 that first takes the day to the goal says so: "Goal reached: 20 of 20 XP.", with "3 days in a
-row." from the second day of a streak. Reviews end the same way. There is no limit on lessons.
+row." from the second day of a streak. A lesson that masters its skill shows the Mastered badge
+with "Skill mastered: Asking the way." and what you can now do ("You can now ask for directions
+and understand them."); the lesson that finishes a unit's last skill says "Unit 4 complete:
+Around town". Reviews end the same way. There is no limit on lessons.
 
 **Reviews.** **Review** takes up to 20 due cards. With nothing due it says when the next review
 is ("Nothing to review. Next review: tomorrow at 09:00."), or, before your first lesson, "Nothing

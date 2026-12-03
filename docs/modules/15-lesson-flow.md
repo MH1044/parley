@@ -194,6 +194,13 @@ about two lessons, 4 to 5 minutes."; 50 → "50 XP is about two or three lessons
   (module 03 already appends only the events not yet stored); nothing about earning changes (I7).
 - **Mastered now.** The skill's state is read before the run starts and after `finish`;
   `mastered_now` is `state_before ≠ mastered` and `state_after = mastered`.
+- **Unit complete and "You can now" (added after testing, 2026-12-03).** A learner who finished a
+  unit heard nothing, so the lesson end also says "Unit {n} complete: {title}" when the lesson
+  took the unit's last skill from below practised to practised or mastered, which is when the
+  unit's story opens (`unit_complete`, with the skill whose story it is). "Skill mastered" is
+  followed by the skill's can-do line told to the learner ("I can ask the way." → "You can now
+  ask the way.", `game::can_now`: I, me, my, mine, myself, "I am" and "I was" become the
+  learner's), with the Mastered badge.
 - **Enter at the lesson end** starts the next lesson, the main button; Esc goes back to the path. A
   lesson end is not a history step (module 04), and the skill page opened from **Notes** is a
   dialog, so module 04's dialog rules apply (Esc closes it first).
@@ -258,4 +265,4 @@ values come from this spec and modules 02 and 03.
 
 ## Status
 
-In progress: Scope 1, the goal moment of Scope 5 and 10, Scope 7 (2026-12-03)
+In progress: Scope 1, Scope 5 and 10 (the goal and skill-mastered moments, and unit complete), Scope 7 (2026-12-03)

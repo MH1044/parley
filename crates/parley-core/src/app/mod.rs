@@ -27,7 +27,7 @@ use crate::exercise::LessonRun;
 use crate::settings::{
     AiSettings, SETTINGS_FILE, SETTINGS_NOTICE, Settings, apply_patch, parse_settings,
 };
-use crate::srs::Placement;
+use crate::srs::{Placement, SkillState};
 use crate::store::{Store, StoreError};
 
 mod audio;
@@ -125,6 +125,9 @@ pub(crate) struct ActiveRun {
     pub skill_id: Option<String>,
     /// A 402 stopped automatic judging for the rest of this run (module 08).
     pub judging_stopped: bool,
+    /// The state of a learn-mode lesson's skill when the lesson started, for "Skill mastered"
+    /// and "Unit complete" at its end (module 15).
+    pub skill_before: Option<SkillState>,
 }
 
 /// A placement test in progress and its current question.

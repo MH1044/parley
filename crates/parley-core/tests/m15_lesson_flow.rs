@@ -7,6 +7,8 @@
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicI64, Ordering};
 
 use parley_core::app::{Config, CourseFiles, Env, Parley};
 use parley_core::content::Lang;
@@ -15,6 +17,7 @@ use parley_core::error::AppError;
 use parley_core::exercise::{Body, Exercise, LessonSummary};
 use parley_core::game::{goal_crossed, lessons_about, minutes_for};
 use parley_core::grading::Answer;
+use parley_core::srs::SkillState;
 
 /// 2026-12-03T12:00:00Z.
 const NOW: i64 = 1_796_299_200_000;
@@ -44,11 +47,23 @@ fn ok<T>(result: Result<T, AppError>) -> T {
     }
 }
 
-struct FixedClock;
+/// A clock the test moves; it starts at `NOW`.
+#[derive(Clone)]
+struct TestClock(Arc<AtomicI64>);
 
-impl Clock for FixedClock {
+impl TestClock {
+    fn new() -> TestClock {
+        TestClock(Arc::new(AtomicI64::new(NOW)))
+    }
+
+    fn advance(&self, ms: i64) {
+        self.0.fetch_add(ms, Ordering::SeqCst);
+    }
+}
+
+impl Clock for TestClock {
     fn now_ms(&self) -> i64 {
-        NOW
+        self.0.load(Ordering::SeqCst)
     }
 
     fn utc_offset_minutes(&self) -> i32 {
@@ -119,14 +134,21 @@ fn seed_course() -> BTreeMap<Lang, CourseFiles> {
 
 /// The app over `dir` with the seed course started, every network call failing.
 fn started(dir: &Path) -> Parley {
+    started_with(dir, &TestClock::new())
+}
+
+/// The same on a clock the test moves.
+fn started_with(dir: &Path, clock: &TestClock) -> Parley {
     let mut app = Parley::new(
         Config {
             data_dir: dir.to_path_buf(),
             courses: seed_course(),
-            packs_lock: "schema = \"parley.packs/1\"\n".to_string(),
+            packs_lock: "schema = \"parley.packs/1\"
+"
+            .to_string(),
         },
         Env {
-            clock: Box::new(FixedClock),
+            clock: Box::new(clock.clone()),
             rng: Box::new(SplitMix64::new(15)),
             fs: Box::new(DirFs(dir.to_path_buf())),
             net: Box::new(FailingNet),
@@ -253,4 +275,93 @@ fn t08_goal_crossing() {
     let second = finish_lesson(&mut app, GREETINGS);
     assert!(!second.goal_reached_now, "only once a day");
     assert_eq!(second.daily_xp, first.xp + second.xp);
+}
+
+/// Acceptance test 11: the lesson that takes its skill to Mastered says so once; the next lesson
+/// of the mastered skill does not. With the clock fixed, a reviewed card's recall is certain, so
+/// the skill is mastered by the lesson that reviews its last item.
+#[test]
+fn t11_skill_mastered_is_marked_once() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut app = started(dir.path());
+    let mut mastered_at = None;
+    for n in 1..=10 {
+        let summary = finish_lesson(&mut app, GREETINGS);
+        let skill = summary.skill.expect("a lesson reports its skill");
+        assert_eq!(
+            (skill.id.as_str(), skill.title.as_str()),
+            (GREETINGS, "Greetings")
+        );
+        if skill.mastered_now {
+            assert_eq!(skill.state_after, SkillState::Mastered);
+            assert_ne!(skill.state_before, SkillState::Mastered);
+            assert_eq!(
+                skill.can_now,
+                "You can now say hello and goodbye and ask how someone is."
+            );
+            mastered_at = Some(n);
+            break;
+        }
+    }
+    let n = mastered_at.expect("Greetings is mastered within ten lessons");
+    assert!(n > 1, "the first lesson does not introduce every item");
+    let again = finish_lesson(&mut app, GREETINGS).skill.unwrap();
+    assert_eq!(again.state_before, SkillState::Mastered);
+    assert!(
+        !again.mastered_now,
+        "a skill already mastered is not marked again"
+    );
+}
+
+/// Unit complete: only the lesson that takes the unit's last skill to practised or mastered says
+/// "Unit 1 complete: Hello", and names that skill as the story's.
+#[test]
+fn t11b_the_unit_is_complete_once() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut app = started(dir.path());
+    let path = ok(app.path_get("es"));
+    let unit = &path.units[0];
+    let last = unit.skills.last().unwrap().id.clone();
+    let mut completed = Vec::new();
+    for skill in unit.skills.iter().map(|s| s.id.clone()).collect::<Vec<_>>() {
+        for _ in 0..10 {
+            let summary = finish_lesson(&mut app, &skill);
+            if let Some(done) = summary.unit_complete {
+                completed.push((skill.clone(), done));
+            }
+            let state = summary.skill.unwrap().state_after;
+            if matches!(state, SkillState::Practised | SkillState::Mastered) {
+                break;
+            }
+        }
+    }
+    assert_eq!(completed.len(), 1, "one lesson completes the unit");
+    let (skill, done) = &completed[0];
+    assert_eq!(skill, &last);
+    assert_eq!((done.n, done.title.as_str()), (1, "Hello"));
+    assert_eq!(done.story_skill_id, last);
+    assert!(finish_lesson(&mut app, &last).unit_complete.is_none());
+}
+
+/// A review's summary reports no skill.
+#[test]
+fn t11c_a_review_reports_no_skill() {
+    let dir = tempfile::tempdir().unwrap();
+    let clock = TestClock::new();
+    let mut app = started_with(dir.path(), &clock);
+    let _ = finish_lesson(&mut app, GREETINGS);
+    clock.advance(30 * 86_400_000);
+    let review = ok(app.review_start("es", 20));
+    assert!(!review.exercises.is_empty(), "a month later, cards are due");
+    for exercise in &review.exercises {
+        ok(app.exercise_submit(
+            &review.session_id,
+            &exercise.id,
+            &right_answer(exercise),
+            Some(4_000),
+            false,
+        ));
+    }
+    let summary = ok(app.lesson_finish(&review.session_id));
+    assert!(summary.skill.is_none() && summary.unit_complete.is_none());
 }

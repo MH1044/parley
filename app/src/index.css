@@ -453,6 +453,33 @@ button.matched .match-key {
   font-weight: 600;
 }
 
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.badge.mastered {
+  color: var(--accent-text);
+  background: var(--accent);
+}
+
+.badge svg {
+  fill: currentColor;
+}
+
+.unit-complete h2 {
+  margin: 0;
+}
+
+.can-now {
+  font-weight: 400;
+}
+
 .skills {
   list-style: none;
   padding: 0;

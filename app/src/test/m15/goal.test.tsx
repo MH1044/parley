@@ -67,3 +67,42 @@ describe('the goal moment at the lesson end (acceptance test 10)', () => {
     expect(screen.queryByText(/Goal reached/)).toBeNull()
   })
 })
+
+describe('skill mastered and unit complete (acceptance test 11)', () => {
+  const mastered = {
+    id: 'fr.a1.u04.s03',
+    title: 'Asking the way',
+    can_now: 'You can now ask for directions and understand them.',
+    state_before: 'practised' as const,
+    state_after: 'mastered' as const,
+    mastered_now: true,
+  }
+
+  it('marks a skill the lesson mastered, with its badge and can-do line', () => {
+    render(<Summary summary={summary({ skill: mastered })} onContinue={() => {}} />)
+    expect(screen.getByText('Skill mastered: Asking the way.')).toBeInTheDocument()
+    expect(screen.getByText('You can now ask for directions and understand them.')).toBeInTheDocument()
+    expect(screen.getByText('Mastered')).toBeInTheDocument()
+  })
+
+  it('says nothing for a skill that was already mastered', () => {
+    render(
+      <Summary
+        summary={summary({ skill: { ...mastered, state_before: 'mastered', mastered_now: false } })}
+        onContinue={() => {}}
+      />,
+    )
+    expect(screen.queryByText(/Skill mastered/)).toBeNull()
+    expect(screen.queryByText('Mastered')).toBeNull()
+  })
+
+  it('marks a completed unit', () => {
+    render(
+      <Summary
+        summary={summary({ unit_complete: { n: 4, title: 'Around town', story_skill_id: 'fr.a1.u04.s04' } })}
+        onContinue={() => {}}
+      />,
+    )
+    expect(screen.getByRole('heading', { name: 'Unit 4 complete: Around town' })).toBeInTheDocument()
+  })
+})

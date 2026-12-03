@@ -30,12 +30,13 @@ use crate::error::{AppError, ErrorCode};
 use crate::exercise::compose::kind_for;
 use crate::exercise::{
     Allowed, Capabilities, ComposeRequest, Lesson, LessonRun, LessonSummary, Origin, Plan,
-    PlanEntry, RunError, RunSettings, Submission, TemplateCtx, compose, give_english_order,
-    template_lesson,
+    PlanEntry, RunError, RunSettings, SkillOutcome, Submission, TemplateCtx, UnitComplete, compose,
+    give_english_order, template_lesson,
 };
+use crate::game::can_now;
 use crate::grading::{Answer, Grade};
 use crate::settings::Settings;
-use crate::srs::due_queue;
+use crate::srs::{SkillState, due_queue, skill_state};
 use crate::store::{Store, StoreError};
 
 /// The chosen provider's client, or why there is none.
@@ -249,6 +250,13 @@ impl Parley {
         if let Some(micros) = shown.cost_micros {
             store.add_session_cost(&id, micros)?;
         }
+        // The skill's state now, before any answer reviews its cards, so the lesson's end can
+        // say what the lesson changed (module 15).
+        let skill_before = if learn {
+            Some(skill_state(store, &lesson.skill_id, clock.now_ms())?)
+        } else {
+            None
+        };
         self.runs.insert(
             id.clone(),
             ActiveRun {
@@ -256,6 +264,7 @@ impl Parley {
                 run,
                 skill_id: learn.then(|| lesson.skill_id.clone()),
                 judging_stopped: false,
+                skill_before,
             },
         );
         Ok(LessonStarted {
@@ -671,6 +680,7 @@ impl Parley {
                 run,
                 skill_id: None,
                 judging_stopped: false,
+                skill_before: None,
             },
         );
         Ok(LessonStarted {
@@ -754,11 +764,60 @@ impl Parley {
         }
         let store = open_store(&mut self.store)?;
         let active = self.runs.remove(session_id).ok_or_else(not_available)?;
-        active
+        let clock = &*self.env.clock;
+        let mut summary = active
             .run
-            .finish(store, &run_settings(&self.settings), &*self.env.clock)
-            .map_err(run_error)
+            .finish(store, &run_settings(&self.settings), clock)
+            .map_err(run_error)?;
+        if let (Some(skill_id), Some(before)) = (&active.skill_id, active.skill_before) {
+            let after = skill_state(store, skill_id, clock.now_ms())?;
+            if let Some(course) = self.content.get(&active.lang) {
+                let (outcome, unit) = lesson_outcome(course, skill_id, before, after);
+                summary.skill = outcome;
+                summary.unit_complete = unit;
+            }
+        }
+        Ok(summary)
     }
+}
+
+/// What a lesson did to its skill (module 15): the skill's states before and after, with
+/// "Skill mastered" when it reached Mastered, and the unit it completed when it took the unit's
+/// last skill to practised or mastered, which opens the unit's story.
+fn lesson_outcome(
+    course: &Course,
+    skill_id: &str,
+    before: SkillState,
+    after: SkillState,
+) -> (Option<SkillOutcome>, Option<UnitComplete>) {
+    let Some((n, unit)) = course
+        .syllabus
+        .units
+        .iter()
+        .enumerate()
+        .find(|(_, unit)| unit.skills.iter().any(|s| s.id == skill_id))
+    else {
+        return (None, None);
+    };
+    let Some(skill) = unit.skills.iter().find(|s| s.id == skill_id) else {
+        return (None, None);
+    };
+    let done = |state: SkillState| matches!(state, SkillState::Practised | SkillState::Mastered);
+    let last = unit.skills.last().is_some_and(|s| s.id == skill_id);
+    let unit_complete = (last && !done(before) && done(after)).then(|| UnitComplete {
+        n: n + 1,
+        title: unit.title.clone(),
+        story_skill_id: skill_id.to_string(),
+    });
+    let outcome = SkillOutcome {
+        id: skill.id.clone(),
+        title: skill.title.clone(),
+        can_now: can_now(&skill.can_do),
+        state_before: before,
+        state_after: after,
+        mastered_now: before != SkillState::Mastered && after == SkillState::Mastered,
+    };
+    (Some(outcome), unit_complete)
 }
 
 #[cfg(test)]

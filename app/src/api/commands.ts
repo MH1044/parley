@@ -451,6 +451,28 @@ export interface LessonSummary {
   goal_xp: number
   /** This session took the day across the daily goal (module 15): "Goal reached". */
   goal_reached_now?: boolean
+  /** A lesson's skill before and after it (module 15); null for a review, practice or story. */
+  skill?: SkillOutcome | null
+  /** The lesson took the unit's last skill to practised: "Unit 4 complete: Around town". */
+  unit_complete?: UnitComplete | null
+}
+
+/** A lesson's skill at its end (module 15). */
+export interface SkillOutcome {
+  id: string
+  title: string
+  /** The can-do line told to the learner: "You can now ask the way." */
+  can_now: string
+  state_before: SkillState
+  state_after: SkillState
+  mastered_now: boolean
+}
+
+/** The unit a lesson completed, and the skill whose story it ends with (module 15). */
+export interface UnitComplete {
+  n: number
+  title: string
+  story_skill_id: string
 }
 
 export interface StatsDay {

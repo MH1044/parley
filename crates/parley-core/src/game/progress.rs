@@ -23,6 +23,68 @@ pub fn goal_crossed(daily_xp: u32, session_xp: u32, goal: u32) -> bool {
     daily_xp.saturating_sub(session_xp) < goal && goal <= daily_xp
 }
 
+/// A skill's can-do line ("I can say my name and ask someone their name.") told to the learner
+/// once the skill is mastered: "You can now say your name and ask someone their name." Words
+/// for the speaker become words for the learner; a line that does not start "I can " is
+/// returned as it is. "small words for me, him, her and them" keeps its "me", which names the
+/// word being taught, not the learner.
+pub fn can_now(can_do: &str) -> String {
+    let Some(rest) = can_do.strip_prefix("I can ") else {
+        return can_do.to_string();
+    };
+    let mut words: Vec<String> = Vec::new();
+    let tokens: Vec<&str> = rest.split(' ').collect();
+    let mut i = 0;
+    while i < tokens.len() {
+        let token = tokens[i];
+        let (word, tail) = split_punctuation(token);
+        let next = tokens.get(i + 1).map(|t| split_punctuation(t).0);
+        let swapped = match (word, next) {
+            ("I", Some("am")) => {
+                i += 1;
+                let (_, am_tail) = split_punctuation(tokens[i]);
+                // "where I am or was" reads "where you are or were".
+                if tokens.get(i + 1) == Some(&"or")
+                    && tokens.get(i + 2).map(|t| split_punctuation(t).0) == Some("was")
+                {
+                    let (_, was_tail) = split_punctuation(tokens[i + 2]);
+                    i += 2;
+                    format!("you are or were{was_tail}")
+                } else {
+                    format!("you are{am_tail}")
+                }
+            }
+            ("I", Some("was")) => {
+                i += 1;
+                let (_, was_tail) = split_punctuation(tokens[i]);
+                format!("you were{was_tail}")
+            }
+            ("I", _) => format!("you{tail}"),
+            ("I'm", _) => format!("you're{tail}"),
+            ("my", _) => format!("your{tail}"),
+            ("mine", _) => format!("yours{tail}"),
+            ("myself", _) => format!("yourself{tail}"),
+            ("me", Some("him")) if tail == "," => token.to_string(),
+            ("me", _) => format!("you{tail}"),
+            _ => token.to_string(),
+        };
+        words.push(swapped);
+        i += 1;
+    }
+    format!("You can now {}", words.join(" "))
+}
+
+/// A word and the punctuation after it: ("name", ".") for "name.".
+fn split_punctuation(token: &str) -> (&str, &str) {
+    let end = token
+        .char_indices()
+        .rev()
+        .take_while(|(_, c)| matches!(c, '.' | ',' | ';' | ':' | '!' | '?'))
+        .last()
+        .map_or(token.len(), |(i, _)| i);
+    token.split_at(end)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -51,6 +113,39 @@ mod tests {
         assert!(goal_crossed(25, 25, 20), "a first session past the goal");
         assert!(!goal_crossed(19, 19, 20), "still short");
         assert!(goal_crossed(20, 5, 20), "exactly at the goal");
+    }
+
+    #[test]
+    fn can_do_lines_speak_to_the_learner() {
+        assert_eq!(
+            can_now("I can say my name and ask someone their name."),
+            "You can now say your name and ask someone their name."
+        );
+        assert_eq!(
+            can_now("I can say that I am hungry, thirsty, hot or cold and talk about meals."),
+            "You can now say that you are hungry, thirsty, hot or cold and talk about meals."
+        );
+        assert_eq!(
+            can_now("I can say what I did yesterday and what I was doing."),
+            "You can now say what you did yesterday and what you were doing."
+        );
+        assert_eq!(
+            can_now("I can say where I am going and where I am or was, in town or in the country."),
+            "You can now say where you are going and where you are or were, in town or in the country."
+        );
+        assert_eq!(
+            can_now("I can say how I enjoy myself and what is mine."),
+            "You can now say how you enjoy yourself and what is yours."
+        );
+        assert_eq!(
+            can_now("I can use small words for me, him, her and them instead of repeating a name."),
+            "You can now use small words for me, him, her and them instead of repeating a name."
+        );
+        assert_eq!(
+            can_now("I can tell someone about something that happened to me."),
+            "You can now tell someone about something that happened to you."
+        );
+        assert_eq!(can_now("Order a coffee."), "Order a coffee.");
     }
 
     #[test]

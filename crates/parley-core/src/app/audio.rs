@@ -981,6 +981,7 @@ mod tests {
                 run,
                 skill_id: None,
                 judging_stopped: false,
+                skill_before: None,
             },
         );
     }
