@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { AiStatus, AppError, Exercise, Grade, Verdict } from '../api/commands'
+import type { AiStatus, AppError, Exercise, ExplainNotes, Grade, Verdict } from '../api/commands'
 import { t, type StringKey } from '../strings'
 import AiBanner from './AiBanner'
 
@@ -11,11 +11,15 @@ const VERDICT_KEYS: Record<Verdict, StringKey> = {
   unchecked: 'result.unchecked',
 }
 
-/** What Explain shows: the explanation being written, written, or why it could not be. */
+/**
+ * What Explain shows: the explanation being written, written, or why it could not be; or, without
+ * AI (and under an AI error), the course's own notes (module 16).
+ */
 export type ExplainView =
   | { state: 'loading' }
   | { state: 'done'; text: string; tip: string | null }
   | { state: 'error'; error: AppError }
+  | { state: 'notes'; notes: ExplainNotes; error: AppError | null }
 
 interface Props {
   /** The grade to show; none yet while the AI judge decides the first time. */
@@ -37,6 +41,8 @@ interface Props {
   onCheckWithAi?: () => void
   /** Explain, after an answer that was almost right or wrong. */
   onExplain?: () => void
+  /** "More detailed explanations: set up AI (optional)" under an explanation from the notes. */
+  onSetUpAi?: () => void
   /** Reconnect succeeded: the new status. */
   onStatus?: (status: AiStatus) => void
   /** Play and Slow for the correct answer, when it is in the course language (module 09). */
@@ -65,6 +71,7 @@ export default function ResultSheet({
   onIWasRight,
   onCheckWithAi,
   onExplain,
+  onSetUpAi,
   onStatus,
   answerPlay,
   modelAnswer,
@@ -126,6 +133,33 @@ export default function ResultSheet({
         <div className="explanation">
           <p>{explain.text}</p>
           {explain.tip && <p className="tip">{t('result.tip', { tip: explain.tip })}</p>}
+        </div>
+      )}
+      {explain?.state === 'notes' && (
+        <div className="explanation notes">
+          {explain.error && (
+            <AiBanner
+              error={explain.error}
+              claimState={claimState}
+              onRetry={onExplain}
+              onStatus={onStatus}
+            />
+          )}
+          <p>{t('result.model_answer', { answer: explain.notes.answer })}</p>
+          {explain.notes.word && (
+            <p>{t('explain.word', { target: explain.notes.word.target, meaning: explain.notes.word.en })}</p>
+          )}
+          {explain.notes.grammar_note && (
+            <>
+              <h3>{t('explain.from', { skill: explain.notes.skill_title })}</h3>
+              <p>{explain.notes.grammar_note}</p>
+            </>
+          )}
+          {!explain.error && onSetUpAi && (
+            <button type="button" className="link" onClick={onSetUpAi}>
+              {t('explain.set_up')}
+            </button>
+          )}
         </div>
       )}
       {explain?.state === 'error' && (

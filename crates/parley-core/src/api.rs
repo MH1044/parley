@@ -82,6 +82,8 @@ pub const COMMANDS: &[&str] = &[
     "publik_sign_in_start",
     "publik_sign_in_check",
     "publik_sign_in_skip",
+    // Module 16: quiet without voice or AI.
+    "explain_notes",
 ];
 
 /// The event every AI command that changes the status emits it on, with the [`crate::ai::AiStatus`].
@@ -677,7 +679,7 @@ mod tests {
             serde_json::to_string(&status).unwrap(),
             r#"{"lang":"es","state":"not_published","version":null,"bytes":null,"size":null}"#
         );
-        assert_eq!(COMMANDS.len(), 56);
+        assert_eq!(COMMANDS.len(), 57);
         assert_eq!(COMMANDS[0], "app_start");
         assert_eq!(COMMANDS[22], "backup_import");
         assert_eq!(COMMANDS[23], "ai_status");
@@ -709,13 +711,14 @@ mod tests {
             ]
         );
         assert_eq!(
-            &COMMANDS[53..],
+            &COMMANDS[53..56],
             [
                 "publik_sign_in_start",
                 "publik_sign_in_check",
                 "publik_sign_in_skip"
             ]
         );
+        assert_eq!(&COMMANDS[56..], ["explain_notes"]);
         assert_eq!(
             (MIC_LEVEL_EVENT, MIC_LIMIT_EVENT, MODEL_PROGRESS_EVENT),
             ("mic://level", "mic://limit", "model://progress")

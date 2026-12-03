@@ -1,11 +1,13 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import {
+  aiStatus,
   asAppError,
   errorMessage,
   exerciseCheck,
   exerciseIWasRight,
   exerciseSubmit,
   explainAnswer,
+  explainNotes,
   lessonFinish,
   onAiStatus,
   sessionSkip,
@@ -127,6 +129,8 @@ export default function Lesson({ started, lang, onExit }: Props) {
   // The AI judge is deciding the answer (a translation's submission, or Check with AI).
   const [checking, setChecking] = useState(false)
   const [explain, setExplain] = useState<ExplainView | null>(null)
+  // A provider is chosen and agreed to; until ai_status answers, Explain uses the notes.
+  const [aiReady, setAiReady] = useState(false)
   const [setup, setSetup] = useState(false)
   // The AI action that opened the setup dialog, run again after its Continue.
   const afterSetup = useRef<(() => void) | null>(null)
@@ -147,11 +151,20 @@ export default function Lesson({ started, lang, onExit }: Props) {
     latest.current = { index, listenOff, graded: grade !== null || speakResult !== null }
   })
 
-  // The status arrives after every AI call; the 402 link's label follows its claim state.
+  // The status arrives after every AI call; the 402 link's label follows its claim state, and
+  // Explain asks the AI only while a provider is chosen and agreed to.
   useEffect(() => {
     let cancelled = false
+    aiStatus(false).then(
+      (status) => {
+        if (!cancelled && status) setAiReady(status.provider !== 'unset' && !status.needs_consent)
+      },
+      () => {},
+    )
     const unlisten = onAiStatus((status) => {
-      if (!cancelled) setClaimState(status.claim_state)
+      if (cancelled) return
+      setClaimState(status.claim_state)
+      setAiReady(status.provider !== 'unset' && !status.needs_consent)
     })
     return () => {
       cancelled = true
@@ -330,9 +343,18 @@ export default function Lesson({ started, lang, onExit }: Props) {
     }
   }
 
+  /**
+   * Explain. Without AI it explains from the course's own notes, with no call and no dialog
+   * (module 16); with a provider it asks the AI, and when that fails the notes show under the
+   * error.
+   */
   async function explainThis() {
     if (!exercise) return
     const exerciseId = exercise.id
+    if (!aiReady) {
+      await explainFromNotes(exerciseId, null)
+      return
+    }
     setExplain({ state: 'loading' })
     try {
       const result = await explainAnswer(started.session_id, exerciseId)
@@ -341,15 +363,27 @@ export default function Lesson({ started, lang, onExit }: Props) {
     } catch (reason) {
       if (onScreen.current !== exerciseId) return
       const appError = asAppError(reason)
-      if (appError?.code === 'needs_consent') {
-        setExplain(null)
-        askForSetup(() => void explainThis())
-      } else {
-        setExplain({
-          state: 'error',
-          error: appError ?? { code: '', message: errorMessage(reason), action: null },
-        })
-      }
+      await explainFromNotes(
+        exerciseId,
+        appError?.code === 'needs_consent'
+          ? null
+          : (appError ?? { code: '', message: errorMessage(reason), action: null }),
+      )
+    }
+  }
+
+  /** The notes explanation, under `error` when the AI's explanation failed. */
+  async function explainFromNotes(exerciseId: string, error: AppError | null) {
+    try {
+      const notes = await explainNotes(started.session_id, exerciseId)
+      if (onScreen.current !== exerciseId) return
+      setExplain(notes ? { state: 'notes', notes, error } : null)
+    } catch (reason) {
+      if (onScreen.current !== exerciseId) return
+      setExplain({
+        state: 'error',
+        error: error ?? asAppError(reason) ?? { code: '', message: errorMessage(reason), action: null },
+      })
     }
   }
 
@@ -572,6 +606,7 @@ export default function Lesson({ started, lang, onExit }: Props) {
           onIWasRight={() => void iWasRight()}
           onCheckWithAi={() => void checkWithAi()}
           onExplain={exercise?.type === 'speak' ? undefined : () => void explainThis()}
+          onSetUpAi={() => askForSetup(() => void explainThis())}
           onStatus={(status) => setClaimState(status.claim_state)}
           modelAnswer={exercise ? firstAccepted(exercise) : null}
           answerPlay={
@@ -624,7 +659,10 @@ export default function Lesson({ started, lang, onExit }: Props) {
       </div>
       {setup && (
         <AiSetupDialog
-          onStatus={(status) => setClaimState(status.claim_state)}
+          onStatus={(status) => {
+            setClaimState(status.claim_state)
+            setAiReady(status.provider !== 'unset' && !status.needs_consent)
+          }}
           onClose={(proceed) => {
             setSetup(false)
             const action = afterSetup.current

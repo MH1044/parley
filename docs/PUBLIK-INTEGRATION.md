@@ -133,8 +133,11 @@ action (I12); **Continue with publik API** then uses the credential signing in m
 `POST /installs`. The exact strings are in `docs/modules/21-publik-sign-in.md`, Messages.
 
 The consent dialog appears the first time the learner **triggers** an AI action: tapping "Set up
-AI" on the path card, "Check with AI" or "Explain" on a result sheet, the Conversation, Photo or Your
-media tab, a speaking exercise with no transcriber, the Story node, or the natural-voice switch. It
+AI" on the path card, "Check with AI" on a result sheet, "More detailed explanations: set up AI
+(optional)" under an explanation from the course's notes, the Conversation, Photo or Your media
+tab, a speaking exercise with no transcriber, the Story node, or the natural-voice switch.
+**Explain** without AI set up opens nothing: it explains from the course's notes, with no call
+(module 16). It
 never appears at launch or during onboarding (invariant I12), and a lesson never waits for it:
 with `ai.provider = unset`, lessons are built offline without asking.
 

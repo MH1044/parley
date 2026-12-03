@@ -322,6 +322,7 @@ Every command returns `Result<T, AppError>`; `AppError` serialises as
 | `media_translate_all` | `media_id, confirmed` | `{translated}` (+ `media://progress`) | 12 |
 | `publik_sign_in_start` / `publik_sign_in_check` | | `SignInStep {state: waiting/signed_in/unreachable/failed, message?}` (start opens publik's sign-in page from Rust; on `signed_in` both answer the first-launch screen, start usage counting and emit `ai://status`) | 21 |
 | `publik_sign_in_skip` | | `()` (**Use Parley without signing in**; sends nothing) | 21 |
+| `explain_notes` | `session_id, exercise_id` | `ExplainNotes {answer, word?, skill_title, grammar_note?}` (**Explain** without AI, from the course; no call) | 16 |
 
 Result types are defined in `crates/parley-core/src/api.rs` and mirrored in `app/src/api/commands.ts`
 by hand; a test compares the two lists of command names.

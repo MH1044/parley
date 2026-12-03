@@ -635,15 +635,16 @@ fn t02_after_use_parley_without_signing_in_the_offline_core_works() {
 // Acceptance test 20: one list of commands, and the copy rule.
 // ---------------------------------------------------------------------------------------------
 
-/// Acceptance test 20: `COMMANDS` holds 56 names ending with the three sign-in commands,
+/// Acceptance test 20: `COMMANDS` holds the three sign-in commands as names 54 to 56, appended
+/// after module 10's in the spec's order (later modules append after them),
 /// `app/src/api/commands.ts` lists the same names in order, and the desktop registers every one.
 #[test]
 fn t20_commands_has_56_names_in_the_core_the_ui_and_the_desktop() {
-    assert_eq!(COMMANDS.len(), 56, "{COMMANDS:?}");
+    assert!(COMMANDS.len() >= 56, "{COMMANDS:?}");
     assert_eq!(
-        &COMMANDS[COMMANDS.len() - 3..],
+        &COMMANDS[53..56],
         SIGN_IN_COMMANDS.as_slice(),
-        "appended at the end, in the spec's order"
+        "appended after module 10's, in the spec's order"
     );
     let ts = read("app/src/api/commands.ts");
     assert_eq!(

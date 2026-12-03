@@ -155,6 +155,13 @@ your speaking uses AI: about $0.0005 a try with publik API, or free with the loc
   "Explain" it read as a wall of privacy and payment text. The panel answers the question the
   learner has at that moment (does this cost money, can I skip it) and keeps the full text one
   press away.
+- **`explain_notes` (made exact during implementation).** It returns `ExplainNotes { answer, word:
+  Option<Word>, skill_title, grammar_note }`, `word` being the vocabulary item's target and first
+  meaning (the `Word` of `skill_get`), so the interface writes "{target}: {meaning}". The interface
+  reads `ai_status` when the lesson opens and calls `explain_answer` only while a provider is
+  chosen and agreed to; an `explain_answer` that still answers `needs_consent` shows the notes too.
+  The commands list keeps module 21's three sign-in commands as names 54 to 56; module 21's tests
+  that read them as the last three now read them at those places.
 - **Explain without AI.** The grammar note is the skill's own (`grammar_note`, at most 120 words,
   module 01), written for exactly that skill; the item is the exercise's, so a review explains each
   exercise from its own skill. A skill without a note shows the answer and meaning only. No AI
@@ -232,4 +239,4 @@ to 18 keep passing; module 06's test 18 (the dialog's exact text) keeps passing 
 
 ## Status
 
-Planned
+In progress: Scope 6 (2026-12-03)

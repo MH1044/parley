@@ -484,12 +484,18 @@ describe('Explain (acceptance test 12)', () => {
     await expectText(`Tip: ${EXPLAINED.tip}`)
   })
 
-  it('needs_consent opens the AI setup dialog', async () => {
+  // Module 16 replaced the dialog here: without AI, Explain shows the course's own notes, and
+  // its last line is the way to set AI up.
+  it('without AI explains from the notes, whose last line opens the AI setup dialog', async () => {
     aiStatus = STATUS_UNSET
     reply('exercise_submit', () => ALMOST)
     reply('explain_answer', () => Promise.reject(appError('needs_consent', NOT_SET_UP)))
+    reply('explain_notes', () => ({ answer: 'un café', word: null, skill_title: 'At the café', grammar_note: null }))
     const result = await answerCoffee()
     fireEvent.click(within(result).getByRole('button', { name: EXPLAIN }))
+    await expectText('A correct answer: un café', result)
+    expect(callsOf('explain_answer')).toHaveLength(0)
+    fireEvent.click(within(result).getByRole('button', { name: 'More detailed explanations: set up AI (optional)' }))
     expect(await screen.findByRole('dialog', { name: 'Set up AI features' })).toBeInTheDocument()
   })
 })

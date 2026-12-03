@@ -71,6 +71,8 @@ export const COMMANDS = [
   'publik_sign_in_start',
   'publik_sign_in_check',
   'publik_sign_in_skip',
+  // Module 16: quiet without voice or AI.
+  'explain_notes',
 ] as const
 
 export type Command = (typeof COMMANDS)[number]
@@ -821,6 +823,22 @@ export function exerciseCheck(sessionId: string, exerciseId: string): Promise<Gr
 /** Explain: why an answer was almost right or wrong. */
 export function explainAnswer(sessionId: string, exerciseId: string): Promise<Explained> {
   return call<Explained>('explain_answer', { session_id: sessionId, exercise_id: exerciseId })
+}
+
+/** A word a skill teaches and its first English meaning. */
+export interface ExplainNotes {
+  /** A correct answer to the exercise. */
+  answer: string
+  /** For a vocabulary item, the word and its first meaning. */
+  word: Word | null
+  /** The skill the exercise's item belongs to, and its grammar note. */
+  skill_title: string
+  grammar_note: string | null
+}
+
+/** Explain without AI (module 16): the answer, the word's meaning and the skill's note. */
+export function explainNotes(sessionId: string, exerciseId: string): Promise<ExplainNotes> {
+  return call<ExplainNotes>('explain_notes', { session_id: sessionId, exercise_id: exerciseId })
 }
 
 export function lessonFinish(sessionId: string): Promise<LessonSummary> {

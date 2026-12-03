@@ -19,7 +19,8 @@ use crate::ai::{
     JUDGE_OFFLINE, JudgeRequest, Judgement, apply_judgement, explain_charged,
     request_judgement_charged, verdict_grade,
 };
-use crate::content::{Cefr, Lang};
+use crate::api::Word;
+use crate::content::{Cefr, ItemKind, Lang};
 use crate::error::{AppError, ErrorCode};
 use crate::exercise::{Body, Exercise, ExerciseType};
 use crate::grading::grade::prompt_is_items_own;
@@ -103,6 +104,17 @@ pub struct Explained {
     pub text: String,
     pub tip: Option<String>,
     pub cached: bool,
+}
+
+/// `explain_notes`'s result (module 16): Explain without AI, from the course's own notes. The
+/// correct answer; for a vocabulary item, the word and its first meaning; the exercise's skill
+/// and its grammar note, when it has one.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ExplainNotes {
+    pub answer: String,
+    pub word: Option<Word>,
+    pub skill_title: String,
+    pub grammar_note: Option<String>,
 }
 
 /// "AI features are not set up yet." (`needs_consent`): the interface opens the AI setup dialog.
@@ -518,6 +530,59 @@ impl Parley {
                 grammar_note,
             },
             now_ms: self.env.clock.now_ms(),
+        })
+    }
+
+    /// Explain from the course's notes (module 16): the same refusals as `explain_begin` (an
+    /// unknown session or exercise, an answer that is not `almost` or `wrong`, `match_pairs`),
+    /// but no client, no call, no consent and no cost, so it works offline and without AI (I3).
+    pub fn explain_notes(
+        &mut self,
+        session_id: &str,
+        exercise_id: &str,
+    ) -> Result<ExplainNotes, AppError> {
+        let active = self.runs.get(session_id).ok_or_else(not_available)?;
+        let state = active.run.state(exercise_id).map_err(run_error)?;
+        let ex = state.exercise;
+        let Some((_, grade, _)) = state.answered else {
+            return Err(not_explainable());
+        };
+        if !matches!(grade.verdict, Verdict::Almost | Verdict::Wrong) {
+            return Err(not_explainable());
+        }
+        let Some((_, expected)) = prompt_and_expected(ex) else {
+            return Err(not_explainable());
+        };
+        let lang = active.lang;
+        let item_id = ex.item_id.clone();
+        let item = self
+            .content
+            .get(&lang)
+            .and_then(|course| course.items.iter().find(|item| item.id == item_id))
+            .cloned();
+        let word = item
+            .as_ref()
+            .filter(|item| item.kind == ItemKind::Vocab)
+            .and_then(|item| {
+                item.en.first().map(|en| Word {
+                    target: item.target.clone(),
+                    en: en.clone(),
+                })
+            });
+        let skill = item.as_ref().and_then(|item| {
+            self.content.get(&lang).and_then(|course| {
+                course
+                    .syllabus
+                    .skills()
+                    .map(|(_, skill)| skill)
+                    .find(|skill| skill.id == item.skill)
+            })
+        });
+        Ok(ExplainNotes {
+            answer: expected,
+            word,
+            skill_title: skill.map(|s| s.title.clone()).unwrap_or_default(),
+            grammar_note: skill.and_then(|s| s.grammar_note.clone()),
         })
     }
 

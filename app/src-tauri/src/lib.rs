@@ -107,6 +107,7 @@ pub fn run() {
             commands::ai::publik_sign_in_start,
             commands::ai::publik_sign_in_check,
             commands::app::publik_sign_in_skip,
+            commands::lesson::explain_notes,
         ])
         .build(tauri::generate_context!())
         .expect("Parley could not open its window");

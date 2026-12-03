@@ -57,9 +57,10 @@ describe('Sign in with publik strings (Messages)', () => {
 })
 
 describe('Commands (acceptance test 20)', () => {
-  it('commands.ts lists 56 commands ending with the three sign-in commands', () => {
-    expect(COMMANDS).toHaveLength(56)
-    expect(COMMANDS.slice(-3)).toEqual(['publik_sign_in_start', 'publik_sign_in_check', 'publik_sign_in_skip'])
+  // Later modules append their commands after these three.
+  it('commands.ts lists the three sign-in commands as names 54 to 56', () => {
+    expect(COMMANDS.length).toBeGreaterThanOrEqual(56)
+    expect(COMMANDS.slice(53, 56)).toEqual(['publik_sign_in_start', 'publik_sign_in_check', 'publik_sign_in_skip'])
     expect(new Set(COMMANDS).size).toBe(COMMANDS.length)
   })
 })

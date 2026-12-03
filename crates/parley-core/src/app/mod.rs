@@ -41,7 +41,9 @@ mod stats;
 mod story;
 
 pub use audio::{PrefetchBegin, SpeechJob, SpeechOutcome, SpeechWait, TtsBegin};
-pub use judge::{ExplainJob, ExplainOutcome, Explained, JudgeBegin, JudgeJob, JudgeOutcome};
+pub use judge::{
+    ExplainJob, ExplainNotes, ExplainOutcome, Explained, JudgeBegin, JudgeJob, JudgeOutcome,
+};
 pub use lesson::{AiAccess, JobOutcome, LessonBegin, LessonJob};
 pub use pack::{InstalledPack, LockedPack, PackInstallError, PackSentence, attributions};
 pub use speak::{

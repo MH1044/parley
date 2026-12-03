@@ -242,7 +242,11 @@ AI answer could not be used."), **Try again**. **I was right** always works.
 the pairs), **Explain** shows "Explaining…", then up to 80 words of plain English about the mistake
 and often "Tip: …". It sends the exercise, the expected answer, your answer, the verdict with its
 error tags, the level and the skill's grammar note, nothing else. Asking again shows the same
-explanation at no cost. Offline it says "Explanations need a connection or a local model."
+explanation at no cost. Offline it says "Explanations need a connection or a local model." and
+shows the course's own explanation under it. Without AI set up, **Explain** needs no AI at all: it
+shows "A correct answer: …", the word and its meaning ("la carne: meat"), the skill's grammar note
+under "From Food and drink", and the line "More detailed explanations: set up AI (optional)",
+which opens the AI setup only if you press it.
 
 **Course packs.** *Settings > Data > Course packs*: **Export a course pack** saves the AI lessons
 and stories of your active course as `parley-course-<lang>.json` ("Exported 3 lessons and 1

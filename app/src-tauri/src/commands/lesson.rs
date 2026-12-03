@@ -19,7 +19,7 @@ use std::path::PathBuf;
 
 use parley_core::ai::LessonChecks;
 use parley_core::api::{AI_STATUS_EVENT, LessonStarted};
-use parley_core::app::{AiAccess, Explained, JudgeBegin, LessonBegin};
+use parley_core::app::{AiAccess, ExplainNotes, Explained, JudgeBegin, LessonBegin};
 use parley_core::coursepack::{CoursePackReport, CoursePackSummary};
 use parley_core::error::AppError;
 use parley_core::exercise::LessonSummary;
@@ -177,6 +177,17 @@ pub async fn explain_answer(
     })
     .await
     .map_err(|_| unfinished())?
+}
+
+/// **Explain** without AI (module 16): the answer, the word's meaning and the skill's note, from
+/// the course itself; no call is made.
+#[tauri::command(rename_all = "snake_case")]
+pub fn explain_notes(
+    state: State<'_, AppState>,
+    session_id: String,
+    exercise_id: String,
+) -> Result<ExplainNotes, AppError> {
+    state.with(|p| p.explain_notes(&session_id, &exercise_id))
 }
 
 #[tauri::command(rename_all = "snake_case")]
