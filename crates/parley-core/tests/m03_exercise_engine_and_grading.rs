@@ -573,7 +573,8 @@ fn t04_german_umlaut_and_eszett_alternatives() {
         &grade(&ctx, &street, &text("die Strasse")),
         Verdict::Almost,
         &[Tag::Accent],
-        Some("Almost: mind the accent: Straße"),
+        // ß is a letter, not an accent (changed after testing, 2026-12-03).
+        Some("Almost: mind the ß: Straße"),
         Some("die Straße"),
         &["Straße"],
         Some(Rating::Hard),

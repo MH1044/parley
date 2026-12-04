@@ -204,7 +204,8 @@ for `translate_to_en`; none for `pick_meaning` and `match_pairs`. Facet: `recept
 `pick_meaning`, `translate_to_en`, `listen_type` and `match_pairs`; `productive` for the others.
 
 User-facing messages: "Almost: mind the accent: {words}", "Wrong: mind the accent: {words}", "Note
-the accent: {words}", "Almost: remember the article: {target}", "{Noun} is {masculine|feminine|
+the accent: {words}" (with "the ß" or "the accent and the ß" in place of "the accent" for German
+ß written as "ss"), "Almost: remember the article: {target}", "{Noun} is {masculine|feminine|
 neuter}: {target}.", "Typo: {words}", "Type an answer first.", "This exercise was already
 checked.", "This exercise is no longer available.", "New weekly record!". `{words}` is the expected
 spelling of the words concerned, joined with ", "; `{Noun}` is the noun with its first letter in
@@ -286,7 +287,10 @@ one line on stderr and nothing on stdout, in module 01's wording):
   3. accent: the first candidate accent-equal to `A`: lenient → `almost`, `[accent]`, "Almost: mind
      the accent: {words}", Hard; strict → `wrong`, `[accent]`, "Wrong: mind the accent: {words}",
      Again; ignore → `correct`, `[accent]`, "Note the accent: {words}", Good. `{words}`: the
-     candidate's display words at the positions whose normalised words differ.
+     candidate's display words at the positions whose normalised words differ. "the accent"
+     becomes "the ß" when every such word differs only by an "ss" written for its ß, and "the
+     accent and the ß" when some do and some do not ("Almost: mind the ß: Straße"; changed after
+     testing, 2026-12-03, because ß is a letter, not an accent). The tag stays `[accent]`.
   4. typo: the first candidate with the same word count n > 0 where the differing words (not
      equal and not accent-equal) number from 1 to `max(1, n / 4)` (integer division), and each
      has an optimal string alignment distance of exactly 1 between the F2 forms, is at least 4

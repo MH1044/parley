@@ -523,7 +523,8 @@ pub fn grade(ctx: &GradeCtx, ex: &Exercise, answer: &Answer) -> Grade {
         .find(|c| accent_equal(ctx.lang, &given, &c.norm))
     {
         let given_words = words(&given);
-        let positions: Vec<usize> = words(&candidate.norm)
+        let expected_words = words(&candidate.norm);
+        let positions: Vec<usize> = expected_words
             .iter()
             .enumerate()
             .filter(|(i, word)| given_words.get(*i) != Some(*word))
@@ -531,12 +532,25 @@ pub fn grade(ctx: &GradeCtx, ex: &Exercise, answer: &Answer) -> Grade {
             .collect();
         let named = words_at(candidate, &positions);
         let list = named.join(", ");
+        // German ß is a letter, not an accent (added after testing, 2026-12-03: "heissen" for
+        // "heißen" said "mind the accent"): a word written with "ss" for its ß is named as such.
+        let eszett_only = |i: &usize| {
+            let expected = expected_words[*i];
+            expected.contains('ß')
+                && given_words.get(*i).copied() == Some(expected.replace('ß', "ss").as_str())
+        };
+        let eszett = positions.iter().filter(|i| eszett_only(i)).count();
+        let what = if eszett == 0 {
+            "the accent"
+        } else if eszett == positions.len() {
+            "the ß"
+        } else {
+            "the accent and the ß"
+        };
         let (verdict, message) = match ctx.leniency {
-            AccentLeniency::Lenient => {
-                (Verdict::Almost, format!("Almost: mind the accent: {list}"))
-            }
-            AccentLeniency::Strict => (Verdict::Wrong, format!("Wrong: mind the accent: {list}")),
-            AccentLeniency::Ignore => (Verdict::Correct, format!("Note the accent: {list}")),
+            AccentLeniency::Lenient => (Verdict::Almost, format!("Almost: mind {what}: {list}")),
+            AccentLeniency::Strict => (Verdict::Wrong, format!("Wrong: mind {what}: {list}")),
+            AccentLeniency::Ignore => (Verdict::Correct, format!("Note {what}: {list}")),
         };
         return graded(
             kind,
@@ -993,6 +1007,38 @@ mod tests {
             grade(&es, &listen("Straße"), &text("strasse")).verdict,
             Verdict::Wrong
         );
+    }
+
+    /// ß is named as ß, not as an accent (added after testing): alone, beside an accent, and
+    /// under the strict and ignore settings.
+    #[test]
+    fn sharp_s_written_ss_is_named_as_such() {
+        let forms = forms();
+        let c = ctx(&forms, Lang::De, AccentLeniency::Lenient);
+        let g = grade(&c, &listen("Wie heißen Sie?"), &text("Wie heissen Sie?"));
+        assert_eq!(g.verdict, Verdict::Almost);
+        assert_eq!(g.message.as_deref(), Some("Almost: mind the ß: heißen"));
+        assert_eq!(g.tags, [Tag::Accent], "the tag is unchanged");
+        let g = grade(
+            &c,
+            &listen("Die Straße ist schön."),
+            &text("Die Strasse ist schoen."),
+        );
+        assert_eq!(
+            g.message.as_deref(),
+            Some("Almost: mind the accent and the ß: Straße, schön")
+        );
+        let g = grade(&c, &listen("Das Mädchen"), &text("das Madchen"));
+        assert_eq!(
+            g.message.as_deref(),
+            Some("Almost: mind the accent: Mädchen")
+        );
+        let strict = ctx(&forms, Lang::De, AccentLeniency::Strict);
+        let g = grade(&strict, &listen("heißen"), &text("heissen"));
+        assert_eq!(g.message.as_deref(), Some("Wrong: mind the ß: heißen"));
+        let ignore = ctx(&forms, Lang::De, AccentLeniency::Ignore);
+        let g = grade(&ignore, &listen("heißen"), &text("heissen"));
+        assert_eq!(g.message.as_deref(), Some("Note the ß: heißen"));
     }
 
     #[test]

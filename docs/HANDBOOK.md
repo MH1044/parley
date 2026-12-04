@@ -772,7 +772,8 @@ and extra spaces never count (`¿Qué  TAL?` is `qué tal`). Then, in order:
   article: el día"); the noun with another article is wrong ("Día is masculine: el día.").
 - **accent**: it differs only in accents, or in German writes `ae`, `oe`, `ue`, `ss` or drops the
   umlaut: almost with the default setting ("Almost: mind the accent: días"), wrong with
-  `strict`, correct with a note with `ignore`.
+  `strict`, correct with a note with `ignore`. A German word whose only difference is `ss` for
+  its ß says so, since ß is a letter, not an accent ("Almost: mind the ß: Straße").
 - **typo**: one wrong, missing, extra or swapped letter in a word of 4 letters or more, in at
   most one word in four (at least one), and not a different real word (`pero` for `perro` is
   wrong): a typo, rated like almost ("Typo: leche").
