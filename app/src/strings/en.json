@@ -286,6 +286,8 @@
   "settings.course_pack_export": "Export a course pack",
   "settings.course_pack_import": "Import a course pack",
   "settings.course_pack_exported": "Exported {n} lessons and {m} stories.",
+  "settings.course_packs_about": "A course pack shares the lessons and stories AI wrote for this course. The course itself is built into Parley and works offline without one.",
+  "settings.course_pack_empty": "Exported 0 lessons and 0 stories: this course has no AI lessons or stories yet, so the file is empty. The course itself is built into Parley and needs no pack.",
 
   "audio.play": "Play",
   "audio.play_label": "Play the sentence",

@@ -497,6 +497,20 @@ describe('Course packs in Settings > Data (acceptance test 23)', () => {
     await expectText('Exported 2 lessons and 1 stories.')
   })
 
+  // Added after testing (2026-12-03): an empty export read as a broken export of the course.
+  it('says what a course pack is, and why an export of a course with no AI lessons is empty', async () => {
+    reply('file_pick', () => 'parley-course-es.json')
+    reply('course_pack_export', () => ({ bytes: 120, lessons: 0, stories: 0, exercises: 0 }))
+    await openSettingsTab('Data')
+    await expectText(
+      'A course pack shares the lessons and stories AI wrote for this course. The course itself is built into Parley and works offline without one.',
+    )
+    fireEvent.click(await screen.findByRole('button', { name: 'Export a course pack' }))
+    await expectText(
+      'Exported 0 lessons and 0 stories: this course has no AI lessons or stories yet, so the file is empty. The course itself is built into Parley and needs no pack.',
+    )
+  })
+
   it('does nothing when the picker is cancelled', async () => {
     reply('file_pick', () => null)
     await openSettingsTab('Data')

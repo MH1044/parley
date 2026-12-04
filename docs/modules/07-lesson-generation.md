@@ -438,7 +438,13 @@ Strings in `app/src/strings/en.json`.
 - **Settings > Data**: a section **Course packs** with **Export a course pack** (`file_pick
   course_pack_export`, then `course_pack_export(active course, path)`, then "Exported {n} lessons and
   {m} stories.") and **Import a course pack** (`file_pick course_pack_import`, then
-  `course_pack_import(path)`, then the report's message, or the error's message).
+  `course_pack_import(path)`, then the report's message, or the error's message). Added after
+  testing (2026-12-03), since an offline learner read the name as the course itself and "Exported 0
+  lessons and 0 stories." as a broken export: the section opens with "A course pack shares the
+  lessons and stories AI wrote for this course. The course itself is built into Parley and works
+  offline without one.", and an export with no lesson and no story says "Exported 0 lessons and 0
+  stories: this course has no AI lessons or stories yet, so the file is empty. The course itself is
+  built into Parley and needs no pack."
 
 Messages: "A fresh lesson was not available, so this one comes from the course pack."; "You're
 offline, so this lesson comes from the course pack."; "Writing a fresh lesson…"; **Use the course

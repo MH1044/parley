@@ -78,7 +78,10 @@ export default function Data({ onRestart }: Props) {
       const lang = settings?.active_course
       if (!lang) return
       const summary = await coursePackExport(lang, path)
-      if (summary) return t('settings.course_pack_exported', { n: summary.lessons, m: summary.stories })
+      if (!summary) return
+      // In testing, "Exported 0 lessons and 0 stories." read as a broken export of the course.
+      if (summary.lessons === 0 && summary.stories === 0) return t('settings.course_pack_empty')
+      return t('settings.course_pack_exported', { n: summary.lessons, m: summary.stories })
     })
 
   const importCoursePack = () =>
@@ -122,6 +125,7 @@ export default function Data({ onRestart }: Props) {
       {statusAt('data')}
       <section className="course-packs" aria-labelledby={packsTitle}>
         <h2 id={packsTitle}>{t('settings.course_packs')}</h2>
+        <p className="about">{t('settings.course_packs_about')}</p>
         <div className="actions">
           <button type="button" disabled={busy} onClick={() => void exportCoursePack()}>
             {t('settings.course_pack_export')}

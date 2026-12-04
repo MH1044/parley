@@ -285,9 +285,13 @@ shows "A correct answer: …", the word and its meaning ("la carne: meat"), the 
 under "From Food and drink", and the line "More detailed explanations: set up AI (optional)",
 which opens the AI setup only if you press it.
 
-**Course packs.** *Settings > Data > Course packs*: **Export a course pack** saves the AI lessons
+**Course packs.** *Settings > Data > Course packs* says what a course pack is: "A course pack shares
+the lessons and stories AI wrote for this course. The course itself is built into Parley and works
+offline without one." **Export a course pack** saves the AI lessons
 and stories of your active course as `parley-course-<lang>.json` ("Exported 3 lessons and 1
-stories."); **Import a course pack** reads one, for instance from a friend, and checks every
+stories."; with none yet it says so: "Exported 0 lessons and 0 stories: this course has no AI
+lessons or stories yet, so the file is empty. The course itself is built into Parley and needs no
+pack."); **Import a course pack** reads one, for instance from a friend, and checks every
 exercise and story as if an AI had just written it: "Imported 3 lessons and 1 stories; 2 exercises
 were dropped because they did not pass Parley's checks." Imported lessons are the next ones each
 skill plays, and imported stories need no provider. A pack for another language ("This course pack
