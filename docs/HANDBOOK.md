@@ -127,7 +127,8 @@ all: Enter checks and continues, 1 to 4 choose an option, a number and a letter 
 then 3) make a pair, Backspace or Esc lets go of a half-made pair, and Esc asks "Quit this
 lesson?"; **Keep going** (or Esc again) puts you back in your answer, ready to type.
 The line in the bar, beside the button, names the keys of the exercise shown. The summary shows
-the XP earned, how many of the checked answers were correct ("10 of 10 correct"), how many were
+the XP earned, how many of the checked answers were correct ("10 of 10 correct"; an answer that
+was almost right or a typo counts as correct, as it does for XP), how many were
 left unchecked ("2 not checked"; an unchecked answer is never counted as wrong, and a skipped
 listening or speaking exercise counts in neither) and the streak. The lesson, review or story
 that first takes the day to the goal says so: "Goal reached: 20 of 20 XP.", with "3 days in a

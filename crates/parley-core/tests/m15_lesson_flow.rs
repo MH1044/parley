@@ -364,3 +364,39 @@ fn t11c_a_review_reports_no_skill() {
     let summary = ok(app.lesson_finish(&review.session_id));
     assert!(summary.skill.is_none() && summary.unit_complete.is_none());
 }
+
+/// The lesson end counts an almost answer as right ("{correct} of {checked} correct"), as PRODUCT
+/// F5 counts an accent slip as correct (added after testing, 2026-12-03).
+#[test]
+fn t04b_an_almost_answer_counts_as_correct() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut app = started(dir.path());
+    let lesson = ok(app.lesson_start(GREETINGS, "learn"));
+    let mut almost = 0;
+    for exercise in &lesson.exercises {
+        // A gap whose answer has an accent, answered without it, is almost.
+        let answer = match &exercise.body {
+            Body::FillGap { answer, .. } if answer.contains('ó') || answer.contains('á') => {
+                almost += 1;
+                Answer::Text(answer.replace('ó', "o").replace('á', "a"))
+            }
+            _ => right_answer(exercise),
+        };
+        ok(app.exercise_submit(
+            &lesson.session_id,
+            &exercise.id,
+            &answer,
+            Some(4_000),
+            false,
+        ));
+    }
+    let summary = ok(app.lesson_finish(&lesson.session_id));
+    assert!(
+        almost > 0,
+        "the first lesson of Greetings has a gap with an accent"
+    );
+    assert_eq!(
+        summary.correct, summary.checked,
+        "every answer was right or almost ({almost} almost)"
+    );
+}

@@ -86,7 +86,8 @@ impl From<StoreError> for RunError {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct LessonSummary {
     pub xp: u32,
-    /// Answers graded correct.
+    /// Answers graded right: correct, almost or typo. PRODUCT F5 counts an accent slip as correct,
+    /// so the lesson end does too (the session row keeps counting the correct answers alone).
     pub correct: u32,
     /// Answers with a verdict: correct, typo, almost or wrong. An unchecked answer and an
     /// exercise never answered (one skipped) are not among them.
@@ -520,6 +521,10 @@ impl LessonRun {
             .map(|answered| answered.grade.verdict)
             .collect();
         let correct = verdicts.iter().filter(|v| **v == Verdict::Correct).count() as u32;
+        let right = verdicts
+            .iter()
+            .filter(|v| matches!(v, Verdict::Correct | Verdict::Almost | Verdict::Typo))
+            .count() as u32;
         let unchecked = verdicts
             .iter()
             .filter(|v| **v == Verdict::Unchecked)
@@ -542,7 +547,7 @@ impl LessonRun {
         })?;
         Ok(LessonSummary {
             xp,
-            correct,
+            correct: right,
             checked: exercises - unchecked,
             unchecked,
             total: self.exercises.len() as u32,
@@ -889,7 +894,8 @@ mod tests {
             );
         }
         let summary = run.finish(&mut store, &settings, &clock).unwrap();
-        assert_eq!((summary.correct, summary.total), (0, 4));
+        // The first take was almost, which the lesson end counts as right (PRODUCT F5).
+        assert_eq!((summary.correct, summary.total), (1, 4));
     }
 
     #[test]
@@ -924,7 +930,8 @@ mod tests {
             summary,
             LessonSummary {
                 xp: 2 + 10 + 5,
-                correct: 1,
+                // "Buenos dias" is almost, which counts as right (PRODUCT F5).
+                correct: 2,
                 checked: 2,
                 unchecked: 0,
                 total: 3,
