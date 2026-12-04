@@ -64,8 +64,9 @@ Then onboarding, one step at a time: *Welcome to Parley* ("Learn by speaking. No
 nothing to buy.", **Start**); *Choose a language* (Spanish, French or German, taught from
 English); *Course pack*, which offers the language's sentence pack with its size first
 ("Download the Spanish course pack (246.8 MB)?"; **Download** shows a bar that fills as the pack
-arrives, with how far it is under it, such as "42% · 103.7 of 246.8 MB", and the pack is installed
-only once all of it has arrived and matches its pinned size and checksum, so a download that stops
+arrives, with how far it is under it, such as "42% · 103.7 of 246.8 MB", then "Checking the
+download…" for the few seconds it takes to check and install it; the pack is installed only once
+all of it has arrived and matches its pinned size and checksum, so a download that stops
 partway installs nothing; for a language with no pack in `content/packs.lock.toml`, or after
 **Download** when the pack's address answers that there is no such file, it says "No course pack is published for Spanish yet. Parley works without it, with
 fewer example sentences." instead, and **Continue** goes on without it); *Daily goal* (10, 20, 30 or

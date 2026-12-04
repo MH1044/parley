@@ -171,9 +171,16 @@ export default function Onboarding({ onDone }: Props) {
         // The size is known from the pack's status before the first progress event arrives.
         const total = progress?.bytes_total || pack?.bytes || 0
         const done = Math.min(progress?.bytes_done ?? 0, total)
+        // Every byte is in; the pack's checksum is checked and it is installed, which takes a few
+        // seconds for a large pack. In testing, "Downloading…" at 100% read like a hang.
+        const arrived = total > 0 && done >= total
         body = (
           <>
-            <p>{t('onboarding.pack.downloading', { language })}</p>
+            <p role="status">
+              {arrived
+                ? t('onboarding.pack.checking')
+                : t('onboarding.pack.downloading', { language })}
+            </p>
             <progress aria-label={t('onboarding.pack.progress')} max={total || 1} value={done} />
             <p>
               {t('onboarding.pack.amount', {

@@ -598,6 +598,9 @@ describe('Onboarding (acceptance test 1, invariant I12)', () => {
     emitEvent('pack://progress', progressAt(total))
     await expectText('100% · 174.7 of 174.7 MB')
     expect(bar()).toHaveAttribute('value', String(total))
+    // Every byte in, the pack is checked and installed (added after testing, 2026-12-03).
+    await expectText('Checking the download…')
+    expect(screen.queryByText(textOf('Downloading the Spanish course pack…'))).toBeNull()
 
     act(() => finish({ lang: 'es', state: 'installed', version: '2026-11-05', bytes: total, size: '174.7 MB' }))
     await expectText('The Spanish course pack is installed.')

@@ -25,6 +25,7 @@
   "onboarding.pack.not_published": "No course pack is published for {language} yet. Parley works without it, with fewer example sentences.",
   "onboarding.pack.installed": "The {language} course pack is installed.",
   "onboarding.pack.downloading": "Downloading the {language} course pack…",
+  "onboarding.pack.checking": "Checking the download…",
   "onboarding.pack.progress": "Download progress",
   "onboarding.pack.amount": "{percent}% · {done} of {total} MB",
   "onboarding.continue": "Continue",

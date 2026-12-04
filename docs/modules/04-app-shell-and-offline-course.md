@@ -256,7 +256,10 @@ UI contract (visible text in `en.json`; tests find elements by these names):
   "Downloading the Spanish course pack…", a progress bar **Download progress** that fills as the
   pack arrives, and under it "{percent}% · {done} of {total} MB", such as "42% · 73.4 of 174.7
   MB", from the start, with the total from `pack_status` until the first `pack://progress` event;
-  a download error shows its message and **Continue**); **Daily goal** (radio buttons **10 XP**, **20 XP** (checked),
+  once every byte is in, "Checking the download…" takes the place of the first line while the pack
+  is checked and installed (added after testing, 2026-12-03: a 400 MB pack sat at 100% under
+  "Downloading…" for about 8 s, which read like a hang); a download error shows its message and
+  **Continue**); **Daily goal** (radio buttons **10 XP**, **20 XP** (checked),
   **30 XP**, **50 XP** and **Continue**, which calls `settings_set` with
   `{"daily_goal_xp": n}`); **Where to start** (**Take the placement test (about 5 minutes)** and
   **Start from the beginning**). Placement: heading **Placement test**, "Question {n}", the
