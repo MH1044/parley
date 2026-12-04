@@ -27,6 +27,9 @@ import { languageName, t } from '../../strings'
 import { stateLabel } from './labels'
 import SkillDetail from './SkillDetail'
 
+/** How long a start may take before the path says "Getting your lesson…". */
+const SLOW_START_MS = 1_000
+
 /** How many cards a review takes at most. */
 const REVIEW_LIMIT = 20
 
@@ -47,6 +50,17 @@ export default function Path({ lang, onStart, onNothingToReview, onStats, onSett
   const [detail, setDetail] = useState<Detail | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  // A lesson, review or story that takes more than a second to start says so (Getting your
+  // lesson…), so the greyed buttons are never a silent wait.
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    if (!busy) return
+    const timer = setTimeout(() => setSlow(true), SLOW_START_MS)
+    return () => {
+      clearTimeout(timer)
+      setSlow(false)
+    }
+  }, [busy])
   // Nothing AI-related shows until ai_status answers, and nothing while it fails.
   const [ai, setAi] = useState<AiStatus | null>(null)
   const [setup, setSetup] = useState(false)
@@ -286,6 +300,7 @@ export default function Path({ lang, onStart, onNothingToReview, onStats, onSett
           {error}
         </p>
       )}
+      {busy && slow && <p role="status">{t('path.getting_lesson')}</p>}
       {story && !story.error && <p role="status">{t('story.writing')}</p>}
       {story?.error && (
         <AiBanner

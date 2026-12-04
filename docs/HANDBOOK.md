@@ -131,7 +131,8 @@ The line in the bar, beside the button, names the keys of the exercise shown. Th
 the XP earned, how many of the checked answers were correct ("10 of 10 correct"; an answer that
 was almost right or a typo counts as correct, as it does for XP), how many were
 left unchecked ("2 not checked"; an unchecked answer is never counted as wrong, and a skipped
-listening or speaking exercise counts in neither) and the streak. The lesson, review or story
+listening or speaking exercise counts in neither) and the streak. A lesson that takes more than a
+second to start says "Getting your lesson…" on the path while it is put together. The lesson, review or story
 that first takes the day to the goal says so: "Goal reached: 20 of 20 XP.", with "3 days in a
 row." from the second day of a streak. A lesson that masters its skill shows the Mastered badge
 with "Skill mastered: Asking the way." and what you can now do ("You can now ask for directions

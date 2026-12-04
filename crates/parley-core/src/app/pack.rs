@@ -28,6 +28,12 @@ use crate::store::Store;
 
 /// The most sentences a lesson takes from the pack for one lemma.
 const SENTENCES_PER_LEMMA: usize = 20;
+/// How many of a lemma's sentences, in the pack's order, are weighed for the easiest
+/// [`SENTENCES_PER_LEMMA`]: a common word ("gehen", "sein") has tens of thousands, and sorting
+/// them all by difficulty took up to two seconds a word from a cold pack, five to eight seconds
+/// a lesson (measured after testing, 2026-12-03). A pack with fewer gives the same sentences as
+/// before.
+const CANDIDATES_PER_LEMMA: usize = 2_000;
 
 /// The size of each part a pack is downloaded in. Progress is reported after every part, so the
 /// bar moves every 8 MB (22 steps for a 174.7 MB pack) for one extra request per part.
@@ -104,16 +110,24 @@ pub(crate) fn pack_sentences(
         }
         let rows: Vec<(i64, String, String)> = conn
             .prepare_cached(
-                "SELECT s.id, s.text, s.author FROM sentence_lemmas l
-                 JOIN sentences s ON s.id = l.sentence_id
-                 WHERE l.lemma = ?1 OR l.lemma = ?2
-                 GROUP BY s.id ORDER BY s.max_rank, s.id LIMIT ?3",
+                "SELECT s.id, s.text, s.author FROM sentences s WHERE s.id IN (
+                   SELECT sentence_id FROM (SELECT sentence_id FROM sentence_lemmas
+                     WHERE lemma = ?1 LIMIT ?4)
+                   UNION SELECT sentence_id FROM (SELECT sentence_id FROM sentence_lemmas
+                     WHERE lemma = ?2 LIMIT ?4))
+                 ORDER BY s.max_rank, s.id LIMIT ?3",
             )
             .and_then(|mut statement| {
                 statement
-                    .query_map(params![exact, lower, SENTENCES_PER_LEMMA as i64], |row| {
-                        Ok((row.get(0)?, row.get(1)?, row.get(2)?))
-                    })?
+                    .query_map(
+                        params![
+                            exact,
+                            lower,
+                            SENTENCES_PER_LEMMA as i64,
+                            CANDIDATES_PER_LEMMA as i64
+                        ],
+                        |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+                    )?
                     .collect()
             })
             .unwrap_or_default();

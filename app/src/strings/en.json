@@ -53,6 +53,7 @@
 
   "path.today": "{xp} of {goal} XP today",
   "path.loading": "Opening your path…",
+  "path.getting_lesson": "Getting your lesson…",
   "goal.name": "Today's goal",
   "goal.reached": "{goal} of {goal} · goal reached",
   "path.continue": "Continue",
