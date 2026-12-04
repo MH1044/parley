@@ -22,7 +22,7 @@ use parley_core::api::{AI_STATUS_EVENT, LessonStarted};
 use parley_core::app::{AiAccess, ExplainNotes, Explained, JudgeBegin, LessonBegin};
 use parley_core::coursepack::{CoursePackReport, CoursePackSummary};
 use parley_core::error::AppError;
-use parley_core::exercise::LessonSummary;
+use parley_core::exercise::{LessonPaused, LessonSummary};
 use parley_core::grading::{Answer, Grade, Verdict};
 use tauri::{AppHandle, Emitter, Manager, State};
 
@@ -177,6 +177,15 @@ pub async fn explain_answer(
     })
     .await
     .map_err(|_| unfinished())?
+}
+
+/// **Quit** part way: the checked answers' XP, the lesson left unfinished.
+#[tauri::command(rename_all = "snake_case")]
+pub fn lesson_quit(
+    state: State<'_, AppState>,
+    session_id: String,
+) -> Result<LessonPaused, AppError> {
+    state.with(|p| p.lesson_quit(&session_id))
 }
 
 /// **Explain** without AI (module 16): the answer, the word's meaning and the skill's note, from

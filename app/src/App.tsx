@@ -115,7 +115,11 @@ export default function App() {
   }
 
   const toPath = (lang: string) => () => setNavigation((current) => open(current, { name: 'path', lang }))
-  const endActivity = (lang: string) => () => setNavigation((current) => end(current, lang))
+  // Back to the path from a lesson or story; a lesson quit part way says what it earned.
+  const endActivity = (lang: string) => (message?: string) => {
+    if (typeof message === 'string' && message.length > 0) setNotice(message)
+    setNavigation((current) => end(current, lang))
+  }
   // A new step of the history is a new screen, even when it shows the same screen as another.
   const step = navigation.at
 

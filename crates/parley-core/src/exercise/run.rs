@@ -114,6 +114,18 @@ pub struct LessonSummary {
     pub unit_complete: Option<UnitComplete>,
 }
 
+/// What quitting a lesson or review part way earned (added after testing, 2026-12-03): 1 XP for
+/// each answer that was correct, almost or a typo, and no XP for finishing; "Lesson paused: +3
+/// XP for 3 correct answers."
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct LessonPaused {
+    pub xp: u32,
+    /// Answers graded right: correct, almost or typo.
+    pub correct: u32,
+    /// The day's XP after it.
+    pub daily_xp: u32,
+}
+
 /// A lesson's skill at its end (module 15): its state before the lesson started and after it
 /// finished, and the can-do line told to the learner ("You can now …") for "Skill mastered".
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -500,6 +512,43 @@ impl LessonRun {
             answered.grade = graded.clone();
         }
         Ok(graded)
+    }
+
+    /// Quits the run part way: the answers already checked keep their reviews and earn their XP
+    /// (`xp_for` of an unfinished session: 1 for each correct, almost or typo answer), which the
+    /// day is credited with; the session is not finished, so it counts for neither the streak nor
+    /// the skill's lesson count.
+    pub fn quit(self, store: &mut Store, settings: &RunSettings) -> Result<LessonPaused, RunError> {
+        let verdicts: Vec<Verdict> = self
+            .answered
+            .iter()
+            .flatten()
+            .map(|answered| answered.grade.verdict)
+            .collect();
+        let correct = verdicts.iter().filter(|v| **v == Verdict::Correct).count() as u32;
+        let right = verdicts
+            .iter()
+            .filter(|v| matches!(v, Verdict::Correct | Verdict::Almost | Verdict::Typo))
+            .count() as u32;
+        let exercises = verdicts.len() as u32;
+        let xp = xp_for(&SessionResult {
+            kind: self.kind,
+            verdicts,
+            finished: false,
+        });
+        let daily_xp = store.credit_quit(
+            &self.session_id,
+            xp,
+            exercises,
+            correct,
+            self.local_date,
+            settings.daily_goal_xp,
+        )?;
+        Ok(LessonPaused {
+            xp,
+            correct: right,
+            daily_xp,
+        })
     }
 
     /// Finishes the run: XP from `xp_for` over the final verdicts; the session row completed; the

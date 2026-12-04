@@ -166,6 +166,12 @@ about two lessons, 4 to 5 minutes."; 50 → "50 XP is about two or three lessons
   with an end time, `Store::lesson_progress`; module 07's count of started sessions, which numbers
   stored lessons, is a different figure). `first_lesson` is `n = 1`. A learner who quits lesson 1 early still sees the
   page next time, which is the point: they have not yet finished being taught.
+- **Quit keeps the checked answers' XP** (added after testing, 2026-12-03: quitting gave nothing,
+  which felt like a penalty). `lesson_quit` credits `xp_for` of the unfinished session, 1 for each
+  correct, almost or typo answer, to the session row and the day; the day's `sessions` stays as it
+  was and the session gets no end time, so a quit lesson counts for neither the streak (PRODUCT F7)
+  nor `lesson_progress`. The path then says "Lesson paused: +3 XP for 3 correct answers." A story
+  left part way earns nothing.
 - **About m lessons.** `lessons_about = finished + max(1, ceil(unintroduced / new_items_per_lesson))`
   with the items not retired; it only changes as items are introduced, so it never jumps backwards
   within a skill except when the setting changes. French "Some and any" (9 words, 8 sentences, 5

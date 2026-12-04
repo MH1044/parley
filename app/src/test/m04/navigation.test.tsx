@@ -503,7 +503,8 @@ describe('Back, forward and Esc in a lesson and in onboarding', () => {
 
     press('Escape')
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Quit' }))
-    onPath()
+    // Quit first credits the checked answers (lesson_quit), then leaves.
+    await waitFor(() => onPath())
     forward('mouse')
     onPath()
     back('mouse')

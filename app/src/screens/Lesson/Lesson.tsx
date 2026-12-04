@@ -9,6 +9,7 @@ import {
   explainAnswer,
   explainNotes,
   lessonFinish,
+  lessonQuit,
   lessonStart,
   onAiStatus,
   sessionSkip,
@@ -48,8 +49,8 @@ interface Props {
   started: LessonStarted
   /** The course language's code. */
   lang: string
-  /** Back to the path, after the summary or on quitting. */
-  onExit: () => void
+  /** Back to the path, after the summary or on quitting; with what quitting earned, to show. */
+  onExit: (message?: string) => void
   /** A written story started from the lesson end (module 19): the story screen takes over. */
   onStory?: (started: LessonStarted) => void
 }
@@ -333,6 +334,27 @@ export default function Lesson({ started, lang, onExit, onStory }: Props) {
     }
     setSpeakOff(true)
     goTo(after(index, listenOff, true))
+  }
+
+  /**
+   * Quit: the answers already checked earn their XP (added after testing, 2026-12-03), and the
+   * path says so ("Lesson paused: +3 XP for 3 correct answers."). The lesson is not finished.
+   */
+  async function quit() {
+    let message: string | undefined
+    try {
+      const paused = await lessonQuit(started.session_id)
+      if (paused && paused.xp > 0) {
+        const review = started.kind === 'review'
+        message =
+          paused.correct === 1
+            ? t(review ? 'review.paused_one' : 'lesson.paused_one', { xp: paused.xp })
+            : t(review ? 'review.paused' : 'lesson.paused', { xp: paused.xp, n: paused.correct })
+      }
+    } catch {
+      // The checked answers are kept either way; only the message is lost.
+    }
+    onExit(message)
   }
 
   /** "Quit this lesson?", remembering what had the focus. */
@@ -621,7 +643,7 @@ export default function Lesson({ started, lang, onExit, onStory }: Props) {
     return (
       <Summary
         summary={summary}
-        onContinue={onExit}
+        onContinue={() => onExit()}
         onReadStory={onStory ? (skillId) => void readStory(skillId) : undefined}
       />
     )
@@ -763,10 +785,12 @@ export default function Lesson({ started, lang, onExit, onStory }: Props) {
       {quitting && (
         <div className="dialog-backdrop">
           <div role="dialog" aria-modal="true" aria-labelledby={quitTitle} className="dialog">
-            <h2 id={quitTitle}>{t('exercise.quit_title')}</h2>
+            <h2 id={quitTitle}>
+              {started.kind === 'review' ? t('exercise.quit_review_title') : t('exercise.quit_title')}
+            </h2>
             <p>{t('exercise.quit_text')}</p>
             <div className="actions">
-              <button type="button" onClick={onExit}>
+              <button type="button" onClick={() => void quit()}>
                 {t('exercise.quit')}
               </button>
               <button type="button" className="primary" autoFocus onClick={keepGoing}>

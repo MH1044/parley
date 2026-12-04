@@ -75,6 +75,8 @@ export const COMMANDS = [
   'explain_notes',
   // Module 18: placement rework.
   'placement_choose',
+  // Quit part way earns the XP of the checked answers (added after testing).
+  'lesson_quit',
 ] as const
 
 export type Command = (typeof COMMANDS)[number]
@@ -887,6 +889,18 @@ export interface ExplainNotes {
 /** Explain without AI (module 16): the answer, the word's meaning and the skill's note. */
 export function explainNotes(sessionId: string, exerciseId: string): Promise<ExplainNotes> {
   return call<ExplainNotes>('explain_notes', { session_id: sessionId, exercise_id: exerciseId })
+}
+
+/** What quitting part way earned: 1 XP for each correct, almost or typo answer. */
+export interface LessonPaused {
+  xp: number
+  correct: number
+  daily_xp: number
+}
+
+/** Quit part way: the checked answers keep their XP; the lesson is not finished. */
+export function lessonQuit(sessionId: string): Promise<LessonPaused> {
+  return call<LessonPaused>('lesson_quit', { session_id: sessionId })
 }
 
 export function lessonFinish(sessionId: string): Promise<LessonSummary> {

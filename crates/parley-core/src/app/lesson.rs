@@ -29,9 +29,9 @@ use crate::env::{Clock, Rng};
 use crate::error::{AppError, ErrorCode};
 use crate::exercise::compose::{kind_for, space_out_mirrors};
 use crate::exercise::{
-    Allowed, Capabilities, ComposeRequest, Lesson, LessonRun, LessonSummary, Origin, Plan,
-    PlanEntry, RunError, RunSettings, SkillOutcome, Submission, TemplateCtx, UnitComplete, compose,
-    give_english_order, template_lesson,
+    Allowed, Capabilities, ComposeRequest, Lesson, LessonPaused, LessonRun, LessonSummary, Origin,
+    Plan, PlanEntry, RunError, RunSettings, SkillOutcome, Submission, TemplateCtx, UnitComplete,
+    compose, give_english_order, template_lesson,
 };
 use crate::game::can_now;
 use crate::grading::{Answer, Grade};
@@ -764,6 +764,31 @@ impl Parley {
         let finished = self.finish_run(session_id);
         self.remove_takes_unless_kept();
         finished
+    }
+
+    /// Quit part way (added after testing, 2026-12-03): the answers already checked earn their XP
+    /// and the day is credited with it, but the lesson is not finished. A story left part way
+    /// earns nothing. Then, as at a lesson's end, the speaking takes are removed unless **Keep my
+    /// recordings** is on.
+    pub fn lesson_quit(&mut self, session_id: &str) -> Result<LessonPaused, AppError> {
+        let paused = if self.story_runs.remove(session_id).is_some() {
+            Ok(LessonPaused {
+                xp: 0,
+                correct: 0,
+                daily_xp: 0,
+            })
+        } else {
+            match self.runs.remove(session_id) {
+                Some(active) => {
+                    let settings = run_settings(&self.settings);
+                    open_store(&mut self.store)
+                        .and_then(|store| active.run.quit(store, &settings).map_err(run_error))
+                }
+                None => Err(not_available()),
+            }
+        };
+        self.remove_takes_unless_kept();
+        paused
     }
 
     fn finish_run(&mut self, session_id: &str) -> Result<LessonSummary, AppError> {

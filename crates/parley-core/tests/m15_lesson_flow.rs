@@ -400,3 +400,34 @@ fn t04b_an_almost_answer_counts_as_correct() {
         "every answer was right or almost ({almost} almost)"
     );
 }
+
+/// Quit part way (added after testing, 2026-12-03): the three answers checked earn 3 XP, which the
+/// day is credited with, but the lesson is not finished: the streak does not start and the
+/// skill's first lesson still opens on its page.
+#[test]
+fn t17b_quitting_part_way_earns_the_checked_answers_xp() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut app = started(dir.path());
+    let lesson = ok(app.lesson_start(GREETINGS, "learn"));
+    for exercise in &lesson.exercises[..3] {
+        ok(app.exercise_submit(
+            &lesson.session_id,
+            &exercise.id,
+            &right_answer(exercise),
+            Some(4_000),
+            false,
+        ));
+    }
+    let paused = ok(app.lesson_quit(&lesson.session_id));
+    assert_eq!((paused.xp, paused.correct, paused.daily_xp), (3, 3, 3));
+    let path = ok(app.path_get("es"));
+    assert_eq!(
+        (path.today_xp, path.streak),
+        (3, 0),
+        "XP for the day, no streak"
+    );
+    let next = path.next.unwrap();
+    assert!(next.first_lesson, "the lesson was not finished");
+    let err = app.lesson_quit(&lesson.session_id).unwrap_err();
+    assert_eq!(err.message, "This exercise is no longer available.");
+}

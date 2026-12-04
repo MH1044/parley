@@ -1355,6 +1355,43 @@ impl Store {
         })
     }
 
+    /// Credits a session left before its end (Quit, added after testing): the session row gets
+    /// its XP and answers but no end time, so it is not a finished lesson; the day gets the XP but
+    /// no session, so it does not count for the streak (a day counts when a session is finished,
+    /// PRODUCT F7). The credited day's XP after it.
+    pub(crate) fn credit_quit(
+        &mut self,
+        id: &str,
+        xp: u32,
+        exercises: u32,
+        correct: u32,
+        day: LocalDate,
+        goal_xp: u32,
+    ) -> Result<u32, StoreError> {
+        let tx = self.conn.transaction()?;
+        let updated = tx.execute(
+            "UPDATE sessions SET xp = ?2, exercises = ?3, correct = ?4 WHERE id = ?1",
+            params![id, xp, exercises, correct],
+        )?;
+        if updated == 0 {
+            return Err(StoreError::Sqlite(format!("unknown session {id}")));
+        }
+        if xp > 0 {
+            tx.execute(
+                "INSERT INTO daily (local_date, xp, sessions, goal_xp) VALUES (?1, ?2, 0, ?3)
+                 ON CONFLICT (local_date) DO UPDATE SET xp = xp + excluded.xp,
+                   goal_xp = excluded.goal_xp",
+                params![day, xp, goal_xp],
+            )?;
+        }
+        let daily_xp = daily_in(&tx)?
+            .iter()
+            .find(|row| row.local_date == day)
+            .map_or(0, |row| row.xp);
+        tx.commit()?;
+        Ok(daily_xp)
+    }
+
     /// Cards with `due ≤ now_ms` of the course's items that are not retired.
     pub(crate) fn due_cards(&self, lang: Lang, now_ms: i64) -> Result<Vec<Card>, StoreError> {
         query_cards(

@@ -171,7 +171,10 @@ Alt+Right, move through the screens you have visited, in order, as a browser doe
 screen from the path drops whatever was ahead, and Parley is never left or reloaded. Switching
 between Settings' parts is not a step of its own. In a lesson or a story, and during the first
 steps and the placement test, back and forward do nothing; a lesson is left through Esc and "Quit
-this lesson?", a story through its own buttons. Esc in a dialog closes it (Cancel, Keep going, Not
+this lesson?" ("Quit this review?" in a review), a story through its own buttons. Quitting keeps
+the answers already checked and their XP, 1 for each correct, almost or typo answer, and the path
+says so: "Lesson paused: +3 XP for 3 correct answers." The day gets the XP, but a lesson quit part
+way is not finished, so it counts for neither the streak nor the skill's lessons. Esc in a dialog closes it (Cancel, Keep going, Not
 now), and nothing leaves a screen while a dialog is open. In a text box, Alt+Left and Alt+Right
 stay with the text.
 
