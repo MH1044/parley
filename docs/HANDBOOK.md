@@ -149,7 +149,8 @@ is ("Nothing to review. Next review: tomorrow at 09:00."), or, before your first
 to review yet. Finish a lesson to start your reviews."
 
 **Stats.** The streak and freezes, the last 30 days, this week's XP and your best earlier week,
-words known (vocabulary you would recall now with at least 90% likelihood), the share of reviews
+words known (vocabulary you have practised and would recall now with at least 90% likelihood; a
+word skipped by the placement test counts once a lesson or review has asked it), the share of reviews
 recalled in the last 30 days, your level from the placement test, and every skill's state. Before
 your first lesson: "Finish a lesson to see your stats."
 

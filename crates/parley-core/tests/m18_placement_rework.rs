@@ -383,6 +383,8 @@ fn t07_t08_nothing_is_recorded_until_the_choice() {
     let path = ok(app.path_get("es"));
     assert!(path.units[0].skills.iter().all(|s| s.tested_out));
     assert!(path.units[1].skills.iter().all(|s| !s.tested_out));
+    // A word only tested out was never shown, so it is not yet known (added after testing).
+    assert_eq!(ok(app.stats_get("es")).words_known, 0, "tested-out words");
     refused(
         app.placement_choose(&session, false),
         "not_found",

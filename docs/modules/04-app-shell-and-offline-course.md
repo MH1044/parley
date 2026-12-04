@@ -526,8 +526,11 @@ UI contract (visible text in `en.json`; tests find elements by these names):
 - Stats: `streak`, `freezes`, `days` (the 30 local dates ending today, oldest first, from `daily`),
   `week_xp` (this ISO week) and `record_week_xp` (the best earlier ISO week, 0 without one) cover
   all courses; the rest is the language's. "Words known": vocabulary items not retired whose
-  productive card has retrievability ≥ 0.9 now (`vocab_items` counts the vocabulary items not
-  retired). "Recall rate": among the language's review-log rows with `now − 30 days < reviewed_at ≤
+  productive card has retrievability ≥ 0.9 now, leaving out a card whose every review has
+  `exercise_type` `placement` (added after testing, 2026-12-03: a word only tested out was never
+  shown to the learner, and counting it read "Words known: 139" for a 20-word beginner); a card
+  with no review row at all, as a hand-written backup can have, still counts. `vocab_items`
+  counts the vocabulary items not retired. "Recall rate": among the language's review-log rows with `now − 30 days < reviewed_at ≤
   now` and `exercise_type` other than `placement`, the share rated Hard, Good or Easy; null when
   there are none (`reviews_30` is their count). `empty` when the language has no finished session.
 - Backup: export reads every table in primary-key order (`cards` receptive before productive,

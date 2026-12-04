@@ -157,13 +157,21 @@ impl Store {
         Ok(count.max(0) as u32)
     }
 
-    /// The productive cards of the course's vocabulary items not retired, by item id.
+    /// The productive cards of the course's vocabulary items not retired, by item id, except a
+    /// card whose every review is the placement test's: a word only tested out was never shown
+    /// to the learner, so it is not counted as known (added after testing, 2026-12-03: a 20-word
+    /// beginner placed at Unit 4 read "Words known: 139"). Once a lesson or review asks it, it
+    /// counts like any other.
     pub fn vocab_productive_cards(&self, lang: Lang) -> Result<Vec<Card>, StoreError> {
         let mut statement = self.conn.prepare(
             "SELECT c.item_id, c.facet, c.state, c.stability, c.difficulty, c.due, c.last_review,
                c.reps, c.lapses
              FROM cards c JOIN items i ON i.id = c.item_id
              WHERE i.lang = ?1 AND i.kind = 'vocab' AND i.retired = 0 AND c.facet = 'productive'
+               AND (NOT EXISTS (SELECT 1 FROM review_log r WHERE r.item_id = c.item_id
+                     AND r.facet = c.facet AND r.exercise_type = 'placement')
+                 OR EXISTS (SELECT 1 FROM review_log r WHERE r.item_id = c.item_id
+                     AND r.facet = c.facet AND r.exercise_type <> 'placement'))
              ORDER BY c.item_id",
         )?;
         let cards = statement
@@ -292,6 +300,20 @@ mod tests {
             },
             "placement reviews are left out"
         );
+        assert!(
+            store.vocab_productive_cards(Lang::Es).unwrap().is_empty(),
+            "a card reviewed only by the placement test is not counted"
+        );
+        store
+            .review(
+                hola,
+                Facet::Productive,
+                Rating::Good,
+                DAY_MS,
+                &ctx("translate_to_target"),
+                &p,
+            )
+            .unwrap();
         assert_eq!(store.vocab_productive_cards(Lang::Es).unwrap().len(), 1);
         assert_eq!(store.vocab_item_count(Lang::Es).unwrap(), 7);
         assert!(!store.has_finished_session(Lang::Es).unwrap());
