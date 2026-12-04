@@ -115,6 +115,8 @@ export default function Lesson({ started, lang, onExit, onStory }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [quitting, setQuitting] = useState(false)
+  // What had the focus when "Quit this lesson?" opened, given it back by Keep going.
+  const beforeQuit = useRef<HTMLElement | null>(null)
   const [summary, setSummary] = useState<LessonSummary | null>(null)
   const [wordBank, setWordBank] = useState(false)
   // Type or Tiles changed in this lesson; until then the saved setting decides.
@@ -333,6 +335,31 @@ export default function Lesson({ started, lang, onExit, onStory }: Props) {
     goTo(after(index, listenOff, true))
   }
 
+  /** "Quit this lesson?", remembering what had the focus. */
+  function askToQuit() {
+    beforeQuit.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    setQuitting(true)
+  }
+
+  /**
+   * Keep going (or Esc): the dialog closes and the focus goes back where it was, normally the
+   * answer box, so typing carries on (added after testing, 2026-12-03); failing that, to the
+   * exercise's answer box.
+   */
+  function keepGoing() {
+    setQuitting(false)
+    const was = beforeQuit.current
+    beforeQuit.current = null
+    requestAnimationFrame(() => {
+      if (was && was.isConnected && !(was as HTMLButtonElement).disabled && was !== document.body) {
+        was.focus()
+        return
+      }
+      const box = document.querySelector<HTMLInputElement>('main input[type="text"]:not([disabled])')
+      box?.focus()
+    })
+  }
+
   /** Opens the AI setup dialog; its Continue runs `action`, Not now leaves things as they are. */
   function askForSetup(action: () => void) {
     afterSetup.current = action
@@ -503,7 +530,7 @@ export default function Lesson({ started, lang, onExit, onStory }: Props) {
       if (quitting) {
         if (event.key === 'Escape') {
           event.preventDefault()
-          setQuitting(false)
+          keepGoing()
         }
         return
       }
@@ -513,7 +540,7 @@ export default function Lesson({ started, lang, onExit, onStory }: Props) {
         if (!grade && draft.half) {
           setDraft({ ...draft, half: null })
         } else {
-          setQuitting(true)
+          askToQuit()
         }
         return
       }
@@ -741,7 +768,7 @@ export default function Lesson({ started, lang, onExit, onStory }: Props) {
               <button type="button" onClick={onExit}>
                 {t('exercise.quit')}
               </button>
-              <button type="button" className="primary" autoFocus onClick={() => setQuitting(false)}>
+              <button type="button" className="primary" autoFocus onClick={keepGoing}>
                 {t('exercise.keep_going')}
               </button>
             </div>
