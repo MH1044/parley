@@ -104,7 +104,9 @@ another form of it: "can (pouvoir)" for *peux*), and *Match the pairs*: the word
 from 1 on the left, their meanings lettered from A on the right in a shuffled order that never
 lines up with the words; choose a word and a meaning, either way round, to make a pair. Both
 halves of a pair then show the word's number in the pair's own colour, and nothing on the screen
-moves; **Start over**, under the columns, undoes every pair. Every exercise you type an answer
+moves; **Start over**, under the columns, undoes every pair. When the pairs are checked and one
+is wrong, the wrong pairs are outlined and crossed, and the result lists the right ones ("Here are
+the pairs:"). Every exercise you type an answer
 to (translations, gaps and listening) has **Type** and **Tiles** above the answer: with tiles,
 you build the answer from its words and a few others of the lesson, with the mouse or with 1 to 9
 (Backspace takes the last one back), and it is checked exactly as if you had typed it. Your

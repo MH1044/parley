@@ -692,6 +692,7 @@ export default function Lesson({ started, lang, onExit, onStory }: Props) {
           onSetUpAi={() => askForSetup(() => void explainThis())}
           onStatus={(status) => setClaimState(status.claim_state)}
           modelAnswer={exercise ? firstAccepted(exercise) : null}
+          pairs={exercise?.type === 'match_pairs' ? exercise.pairs : null}
           answerPlay={
             exercise && grade && answerInTarget(exercise) ? (
               <PlayButton

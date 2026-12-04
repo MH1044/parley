@@ -308,6 +308,7 @@ export default function ExerciseView({
             matched={draft.pairs}
             half={draft.half}
             disabled={checked}
+            checked={checked}
             onChoose={(choice) => onDraft(choosePair(draft, choice))}
             onStartOver={() => onDraft({ ...draft, pairs: [], half: null })}
           />

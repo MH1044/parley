@@ -11,6 +11,8 @@ interface Props {
   /** The side chosen and waiting for its other half. */
   half: HalfPair | null
   disabled?: boolean
+  /** The answer was checked: a pair made wrong is marked as such (added after testing). */
+  checked?: boolean
   onChoose: (choice: HalfPair) => void
   onStartOver: () => void
 }
@@ -28,11 +30,15 @@ export default function MatchPairs({
   matched,
   half,
   disabled,
+  checked = false,
   onChoose,
   onStartOver,
 }: Props) {
   const wordOfMeaning = (meaning: number) => matched.find(([, right]) => right === meaning)?.[0]
   const isMatched = (word: number) => matched.some(([left]) => left === word)
+  // After the check, a pair is wrong when the word was paired with another word's meaning.
+  const wrongWord = (word: number) =>
+    checked && matched.some(([left, right]) => left === word && right !== word)
 
   /** A button of either column; `pairNumber` is set once it is in a pair. */
   const side = (
@@ -40,17 +46,23 @@ export default function MatchPairs({
     text: string,
     key: string,
     pairNumber: number | undefined,
+    wrong = false,
   ) => {
     const made = pairNumber !== undefined
     const pressed = half !== null && half.side === choice.side && half.index === choice.index
+    const label = made
+      ? wrong
+        ? t('match.paired_wrong', { text, n: pairNumber })
+        : t('match.paired', { text, n: pairNumber })
+      : undefined
     return (
       <button
         key={`${choice.side}-${choice.index}`}
         type="button"
-        className={made ? `match matched pair-${pairNumber}` : 'match'}
+        className={made ? `match matched pair-${pairNumber}${wrong ? ' pair-wrong' : ''}` : 'match'}
         aria-pressed={pressed}
         aria-keyshortcuts={made ? undefined : key}
-        aria-label={made ? t('match.paired', { text, n: pairNumber }) : undefined}
+        aria-label={label}
         disabled={disabled || made}
         onClick={() => onChoose(choice)}
       >
@@ -58,6 +70,11 @@ export default function MatchPairs({
           {made ? pairNumber : key}
         </span>
         <span className="match-text">{text}</span>
+        {wrong && (
+          <span className="match-wrong" aria-hidden="true">
+            ✗
+          </span>
+        )}
       </button>
     )
   }
@@ -72,6 +89,7 @@ export default function MatchPairs({
               target,
               String(index + 1),
               isMatched(index) ? index + 1 : undefined,
+              wrongWord(index),
             ),
           )}
         </div>
@@ -83,6 +101,7 @@ export default function MatchPairs({
               pairs[index]?.[1] ?? '',
               rowLetter(row),
               word === undefined ? undefined : word + 1,
+              word !== undefined && wrongWord(word),
             )
           })}
         </div>

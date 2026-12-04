@@ -816,3 +816,15 @@ button.matched .match-key {
   min-width: 2.2rem;
   padding: 0.2rem 0.4rem;
 }
+
+/* A pair made wrong, after the check: outlined in the wrong colour, and named "wrong" for screen
+   readers, so colour never carries it alone. */
+button.match.pair-wrong {
+  outline: 3px solid var(--wrong);
+  outline-offset: 1px;
+}
+
+.right-pairs ul {
+  margin: 0.25rem 0 0;
+  padding-left: 1.2rem;
+}

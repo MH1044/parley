@@ -113,6 +113,8 @@
   "match.meanings": "Meanings",
   "match.start_over": "Start over",
   "match.paired": "{text}, pair {n}",
+  "match.paired_wrong": "{text}, pair {n}, wrong",
+  "result.right_pairs": "Here are the pairs:",
 
   "result.region": "Result",
   "result.correct": "Correct",

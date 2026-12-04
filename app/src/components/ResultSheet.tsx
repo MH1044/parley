@@ -49,6 +49,8 @@ interface Props {
   answerPlay?: ReactNode
   /** The exercise's first accepted answer, shown under a Not checked verdict. */
   modelAnswer?: string | null
+  /** The right pairs of a match the pairs answered wrong, shown under the verdict. */
+  pairs?: [string, string][] | null
 }
 
 /**
@@ -75,6 +77,7 @@ export default function ResultSheet({
   onStatus,
   answerPlay,
   modelAnswer,
+  pairs,
 }: Props) {
   if (checking || !grade) {
     return (
@@ -116,6 +119,18 @@ export default function ResultSheet({
       )}
       {grade.expected && (
         <p className="also-correct">{t('result.also_correct', { expected: grade.expected })}</p>
+      )}
+      {grade.verdict === 'wrong' && pairs && pairs.length > 0 && (
+        <div className="right-pairs">
+          <p>{t('result.right_pairs')}</p>
+          <ul>
+            {pairs.map(([word, meaning]) => (
+              <li key={`${word}-${meaning}`}>
+                <span lang="und">{word}</span> – <span lang="en">{meaning}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       {unchecked && modelAnswer && (
         <p className="model-answer">{t('result.model_answer', { answer: modelAnswer })}</p>
