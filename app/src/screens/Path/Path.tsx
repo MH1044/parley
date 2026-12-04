@@ -217,6 +217,22 @@ export default function Path({ lang, onStart, onNothingToReview, onStats, onSett
     return <Loading onUseCoursePack={() => void takeCoursePack(writing)} />
   }
 
+  // Until the path arrives, a calm placeholder and no buttons: in testing, a half-drawn header
+  // read "Review (0)" for a second or more, and a press on it did nothing.
+  if (!path && !error) {
+    return (
+      <main className="path loading" aria-busy="true">
+        <h1>{languageName(lang)}</h1>
+        <p role="status">{t('path.loading')}</p>
+        <ul className="skills skeleton" aria-hidden="true">
+          {[0, 1, 2, 3].map((row) => (
+            <li key={row} className="skill skeleton-row" />
+          ))}
+        </ul>
+      </main>
+    )
+  }
+
   return (
     <main className="path">
       <header className="path-header">

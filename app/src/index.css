@@ -828,3 +828,11 @@ button.match.pair-wrong {
   margin: 0.25rem 0 0;
   padding-left: 1.2rem;
 }
+
+/* The path while it loads: grey rows in place of skills, no buttons. */
+.skeleton-row {
+  height: 1.6rem;
+  border-radius: 0.4rem;
+  background: var(--border);
+  opacity: 0.5;
+}

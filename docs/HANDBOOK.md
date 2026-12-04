@@ -83,7 +83,8 @@ you start at Unit 1). Nothing is recorded until you choose. The units before you
 tested out: the path marks their skills "Tested out", and their words come back in your reviews,
 so a wrong guess is caught.
 
-**The path.** Your streak ("3 day streak") and today's goal, a ring that fills with today's XP
+**The path.** While it opens, the path says "Opening your path…" with grey rows and no buttons
+yet. Then your streak ("3 day streak") and today's goal, a ring that fills with today's XP
 ("12 of 20 XP today") and stops full once the goal is met ("20 of 20 · goal reached", however far
 past it the day goes; the extra XP still counts in Stats and the weekly record), then
 **Continue** (the next lesson of the first skill you can learn; before a skill's first lesson it
