@@ -179,6 +179,17 @@ pub async fn explain_answer(
     .map_err(|_| unfinished())?
 }
 
+/// **I don't know**: wrong, with the answer to show; the card comes back soon.
+#[tauri::command(rename_all = "snake_case")]
+pub fn exercise_dont_know(
+    state: State<'_, AppState>,
+    session_id: String,
+    exercise_id: String,
+    response_ms: Option<i64>,
+) -> Result<Grade, AppError> {
+    state.with(|p| p.exercise_dont_know(&session_id, &exercise_id, response_ms))
+}
+
 /// **Quit** part way: the checked answers' XP, the lesson left unfinished.
 #[tauri::command(rename_all = "snake_case")]
 pub fn lesson_quit(

@@ -4,6 +4,7 @@ import {
   asAppError,
   errorMessage,
   exerciseCheck,
+  exerciseDontKnow,
   exerciseIWasRight,
   exerciseSubmit,
   explainAnswer,
@@ -35,6 +36,7 @@ import ExerciseView from './ExerciseView'
 import Summary from './Summary'
 import {
   EMPTY_DRAFT,
+  firstLetter,
   answerOf,
   choosePair,
   meaningOrder,
@@ -114,6 +116,9 @@ export default function Lesson({ started, lang, onExit, onStory }: Props) {
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT)
   const [grade, setGrade] = useState<Grade | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // The first letter shown after Check on an empty box: "Starts with v" (added after testing); the
+  // answer then counts as helped by a hint.
+  const [letter, setLetter] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [quitting, setQuitting] = useState(false)
   // What had the focus when "Quit this lesson?" opened, given it back by Keep going.
@@ -241,6 +246,14 @@ export default function Lesson({ started, lang, onExit, onStory }: Props) {
       return
     }
     const answer = answerOf(exercise, draft, wordBank, tiles)
+    // An empty box gives the first letter rather than a refusal: in testing, a beginner with
+    // nothing to type had to type rubbish to move on.
+    const first = answer ? null : firstLetter(exercise)
+    if (first) {
+      setError(null)
+      setLetter(first)
+      return
+    }
     if (!answer) {
       setError(
         exercise.type === 'pick_meaning'
@@ -261,7 +274,7 @@ export default function Lesson({ started, lang, onExit, onStory }: Props) {
         exercise.id,
         answer,
         Math.max(0, Date.now() - shownAt.current),
-        false,
+        letter !== null,
       )
       if (result) setGrade(result)
     } catch (reason) {
@@ -269,6 +282,28 @@ export default function Lesson({ started, lang, onExit, onStory }: Props) {
     } finally {
       setBusy(false)
       setChecking(false)
+    }
+  }
+
+  /**
+   * I don't know: the answer is marked wrong and shown on the result sheet, and the card comes
+   * back soon (added after testing, 2026-12-03).
+   */
+  async function dontKnow() {
+    if (busy || grade || !exercise || exercise.type === 'speak') return
+    setBusy(true)
+    setError(null)
+    try {
+      const result = await exerciseDontKnow(
+        started.session_id,
+        exercise.id,
+        Math.max(0, Date.now() - shownAt.current),
+      )
+      if (result) setGrade(result)
+    } catch (reason) {
+      setError(errorMessage(reason))
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -514,6 +549,7 @@ export default function Lesson({ started, lang, onExit, onStory }: Props) {
       setDraft(EMPTY_DRAFT)
       setGrade(null)
       setError(null)
+      setLetter(null)
       setExplain(null)
       setTake(null)
       setSpeakResult(null)
@@ -615,7 +651,9 @@ export default function Lesson({ started, lang, onExit, onStory }: Props) {
             event.preventDefault()
             void checkSpeech(false)
           }
-        } else if (answerOf(exercise, draft, wordBank, tiles)) {
+        } else {
+          // An empty answer is checked too: a typed one shows its first letter, any other says
+          // what is missing.
           event.preventDefault()
           void check()
         }
@@ -693,6 +731,11 @@ export default function Lesson({ started, lang, onExit, onStory }: Props) {
           }}
         />
       ) : null}
+      {letter && !grade && (
+        <p role="status" className="hint starts-with">
+          {t('exercise.starts_with', { letter })}
+        </p>
+      )}
       {error && (
         <p role="alert" className="error">
           {error}
@@ -741,6 +784,11 @@ export default function Lesson({ started, lang, onExit, onStory }: Props) {
               })
             : t('exercise.keys')}
         </p>
+        {exercise && !grade && exercise.type !== 'speak' && (
+          <button key="dont-know" type="button" onClick={() => void dontKnow()} disabled={busy}>
+            {t('exercise.dont_know')}
+          </button>
+        )}
         {exercise && !grade ? (
           <button
             key="check"

@@ -318,6 +318,49 @@ impl LessonRun {
         if empty {
             return Err(RunError::EmptyAnswer);
         }
+        self.record(store, forms, settings, index, sub, clock)
+    }
+
+    /// **I don't know** (added after testing, 2026-12-03): the exercise is answered with nothing,
+    /// which the grader marks wrong with the expected answer to show, and its card is reviewed
+    /// Again, so it comes back soon. Refused like a submission: an unknown exercise is no longer
+    /// available and a second answer was already checked; a speaking exercise has **Can't speak
+    /// now** instead and is no longer available here.
+    pub fn dont_know(
+        &mut self,
+        store: &mut Store,
+        forms: &Forms,
+        settings: &RunSettings,
+        exercise_id: &str,
+        response_ms: Option<i64>,
+        clock: &dyn Clock,
+    ) -> Result<Grade, RunError> {
+        let index = self.index_of(exercise_id)?;
+        if self.answered[index].is_some() {
+            return Err(RunError::AlreadyChecked);
+        }
+        if matches!(self.exercises[index].body, Body::Speak { .. }) {
+            return Err(RunError::NotAvailable);
+        }
+        let sub = Submission {
+            exercise_id: exercise_id.to_string(),
+            answer: Answer::Text(String::new()),
+            response_ms,
+            used_hint: false,
+        };
+        self.record(store, forms, settings, index, &sub, clock)
+    }
+
+    /// Grades `sub` against exercise `index` and reviews its card with the verdict's rating.
+    fn record(
+        &mut self,
+        store: &mut Store,
+        forms: &Forms,
+        settings: &RunSettings,
+        index: usize,
+        sub: &Submission,
+        clock: &dyn Clock,
+    ) -> Result<Grade, RunError> {
         let ex = &self.exercises[index];
         let now = clock.now_ms();
         let ctx = grade_ctx(store, forms, settings.accent, ex, &sub.answer)?;
@@ -795,6 +838,60 @@ mod tests {
         assert_eq!(
             RunError::Store(StoreError::UnknownItem("x".into())).to_string(),
             "unknown item x"
+        );
+    }
+
+    /// I don't know (added after testing): wrong, with the expected answer to show, and the card
+    /// reviewed Again; a second answer, an unknown exercise and a speaking exercise are refused.
+    #[test]
+    fn i_dont_know_is_wrong_with_the_answer_and_reviews_again() {
+        let mut store = started();
+        let forms = example_forms();
+        let settings = RunSettings::default();
+        let clock = day(1);
+        let mut run = LessonRun::start_lesson(&mut store, &lesson(1), "s1", &clock).unwrap();
+        let grade = run
+            .dont_know(&mut store, &forms, &settings, "e2", Some(9_000), &clock)
+            .unwrap();
+        assert_eq!(
+            (grade.verdict, grade.rating),
+            (Verdict::Wrong, Some(Rating::Again))
+        );
+        assert_eq!(grade.corrected.as_deref(), Some("Buenos días."));
+        let log = store.review_log().unwrap();
+        assert_eq!(log.len(), 1);
+        assert_eq!(log[0].rating, Rating::Again);
+        assert_eq!(log[0].response_ms, Some(9_000));
+        let grade = run
+            .dont_know(&mut store, &forms, &settings, "e1", None, &clock)
+            .unwrap();
+        assert_eq!(grade.verdict, Verdict::Wrong);
+        assert_eq!(grade.corrected.as_deref(), Some("day"), "the right option");
+        assert_eq!(
+            run.dont_know(&mut store, &forms, &settings, "e2", None, &clock)
+                .unwrap_err(),
+            RunError::AlreadyChecked
+        );
+        assert_eq!(
+            run.dont_know(&mut store, &forms, &settings, "e9", None, &clock)
+                .unwrap_err(),
+            RunError::NotAvailable
+        );
+        assert_eq!(
+            store.review_log().unwrap().len(),
+            2,
+            "refusals record nothing"
+        );
+        let mut speaking = lesson(2);
+        speaking.exercises[2].body = Body::Speak {
+            text: "Buenos días.".into(),
+            prompt_en: "Good morning.".into(),
+        };
+        let mut run = LessonRun::start_lesson(&mut store, &speaking, "s2", &clock).unwrap();
+        assert_eq!(
+            run.dont_know(&mut store, &forms, &settings, "e3", None, &clock)
+                .unwrap_err(),
+            RunError::NotAvailable
         );
     }
 

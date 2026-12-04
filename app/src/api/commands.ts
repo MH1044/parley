@@ -77,6 +77,8 @@ export const COMMANDS = [
   'placement_choose',
   // Quit part way earns the XP of the checked answers (added after testing).
   'lesson_quit',
+  // The answer shown on request, the card back soon (added after testing).
+  'exercise_dont_know',
 ] as const
 
 export type Command = (typeof COMMANDS)[number]
@@ -858,6 +860,19 @@ export function exerciseSubmit(
     answer,
     response_ms: responseMs,
     used_hint: usedHint,
+  })
+}
+
+/** I don't know: wrong, with the answer to show; the card comes back soon. */
+export function exerciseDontKnow(
+  sessionId: string,
+  exerciseId: string,
+  responseMs: number | null,
+): Promise<Grade> {
+  return call<Grade>('exercise_dont_know', {
+    session_id: sessionId,
+    exercise_id: exerciseId,
+    response_ms: responseMs,
   })
 }
 

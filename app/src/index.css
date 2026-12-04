@@ -836,3 +836,8 @@ button.match.pair-wrong {
   background: var(--border);
   opacity: 0.5;
 }
+
+/* "Starts with v", after Check on an empty box. */
+.starts-with {
+  margin: 0.5rem 0 0;
+}

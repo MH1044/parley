@@ -126,7 +126,11 @@ have no sugar."); **I was right** accepts yours from then on, **Check with AI** 
 (see *Answer checks* below), and **Continue** (or Enter) leaves it unchecked. The keyboard does it
 all: Enter checks and continues, 1 to 4 choose an option, a number and a letter (3 then A, or A
 then 3) make a pair, Backspace or Esc lets go of a half-made pair, and Esc asks "Quit this
-lesson?"; **Keep going** (or Esc again) puts you back in your answer, ready to type.
+lesson?"; **Keep going** (or Esc again) puts you back in your answer, ready to type. With
+nothing typed, Check (or Enter) gives the answer's first letter instead of a refusal: "Starts with
+G. Answer what you remember, or choose I don't know.", and a right answer after it counts as
+helped by a hint. **I don't know**, beside Check on every exercise but a speaking one, shows the
+answer as a wrong one, and the word comes back soon.
 The line in the bar, beside the button, names the keys of the exercise shown. The summary shows
 the XP earned, how many of the checked answers were correct ("10 of 10 correct"; an answer that
 was almost right or a typo counts as correct, as it does for XP), how many were

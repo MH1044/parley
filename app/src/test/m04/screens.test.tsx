@@ -1568,8 +1568,17 @@ describe('Check with no answer', () => {
 
   it.each([
     ['pick_meaning with no option chosen', [PICK_1], 'Choose an answer first.'],
-    ['an empty fill_gap', [FILL], 'Type an answer first.'],
-    ['an empty translation', [TRANSLATE_EN], 'Type an answer first.'],
+    // A typed answer left empty gives its first letter instead (added after testing, 2026-12-03).
+    [
+      'an empty fill_gap',
+      [FILL],
+      "Starts with H. Answer what you remember, or choose I don't know.",
+    ],
+    [
+      'an empty translation',
+      [TRANSLATE_EN],
+      "Starts with G. Answer what you remember, or choose I don't know.",
+    ],
   ])('%s says so and sends nothing', async (_what, exercises, message) => {
     reply('lesson_start', () => lesson(exercises as object[]))
     await startLesson()

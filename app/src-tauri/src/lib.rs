@@ -110,6 +110,7 @@ pub fn run() {
             commands::lesson::explain_notes,
             commands::placement::placement_choose,
             commands::lesson::lesson_quit,
+            commands::lesson::exercise_dont_know,
         ])
         .build(tauri::generate_context!())
         .expect("Parley could not open its window");

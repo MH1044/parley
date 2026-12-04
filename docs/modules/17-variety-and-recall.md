@@ -83,6 +83,18 @@ Planning level, made exact when the module starts.
 - No new command. `exercise_submit` already carries `used_hint`; the interface now sends true when
   the first letter was shown. `settings_set` with `answer_input` already exists.
 
+- **Kind empty answers** (added after testing, 2026-12-03: with nothing typed, Enter did nothing
+  and there was no way on but typing rubbish). Check or Enter on an empty typed answer (typed or
+  from tiles) asks for nothing and shows "Starts with {letter}. Answer what you remember, or choose
+  I don't know." with the first letter of the expected answer (the gap's word, or the first
+  accepted sentence past an opening "¿" or "¡"); the submit then carries `used_hint: true`, so a
+  right answer is rated Hard. **I don't know**, beside Check on every exercise but `speak` (which
+  has **Can't speak now**), calls a new command `exercise_dont_know(session_id, exercise_id,
+  response_ms)`: the exercise is answered with nothing, which the grader marks `wrong` with the
+  expected answer as `corrected`, and the card is reviewed Again, so it comes back soon. A second
+  answer is refused as already checked; a `speak` exercise, an unknown exercise or a story session
+  is no longer available. This is the one command the module adds.
+
 ## UI
 
 - **Fill the gap**: the sentence with its gap, "In English: {sentence_en}", **Show the first
@@ -253,4 +265,5 @@ module 03's composer fixture shape); UI tests in `app/src/test/m17/`.
 ## Status
 
 In progress: an item's two directions spaced apart; tiles for every typed exercise with Type /
-Tiles in the lesson, and accent letters (2026-12-03)
+Tiles in the lesson, and accent letters; the first letter on an empty answer and I don't know
+(2026-12-03)

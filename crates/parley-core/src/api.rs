@@ -86,8 +86,10 @@ pub const COMMANDS: &[&str] = &[
     "explain_notes",
     // Module 18: placement rework.
     "placement_choose",
-    // Quit part way earns the checked answers' XP (added after testing).
+    // Quit part way earns the XP of the checked answers (added after testing).
     "lesson_quit",
+    // I don't know shows the answer and brings the card back soon (added after testing).
+    "exercise_dont_know",
 ];
 
 /// The event every AI command that changes the status emits it on, with the [`crate::ai::AiStatus`].
@@ -712,7 +714,7 @@ mod tests {
             serde_json::to_string(&status).unwrap(),
             r#"{"lang":"es","state":"not_published","version":null,"bytes":null,"size":null}"#
         );
-        assert_eq!(COMMANDS.len(), 59);
+        assert_eq!(COMMANDS.len(), 60);
         assert_eq!(COMMANDS[0], "app_start");
         assert_eq!(COMMANDS[22], "backup_import");
         assert_eq!(COMMANDS[23], "ai_status");
@@ -753,7 +755,12 @@ mod tests {
         );
         assert_eq!(
             &COMMANDS[56..],
-            ["explain_notes", "placement_choose", "lesson_quit"]
+            [
+                "explain_notes",
+                "placement_choose",
+                "lesson_quit",
+                "exercise_dont_know"
+            ]
         );
         assert_eq!(
             (MIC_LEVEL_EVENT, MIC_LIMIT_EVENT, MODEL_PROGRESS_EVENT),

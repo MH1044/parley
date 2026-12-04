@@ -32,6 +32,41 @@ export function usesWordBank(exercise: Exercise, wordBank: boolean, tiles?: stri
   return wordBank && (given?.length ?? 0) > 0
 }
 
+/** The exercise's answer is typed (or built from tiles), not chosen or matched or spoken. */
+export function isTyped(exercise: Exercise): boolean {
+  return (
+    exercise.type === 'translate_to_target' ||
+    exercise.type === 'translate_to_en' ||
+    exercise.type === 'fill_gap' ||
+    exercise.type === 'listen_type'
+  )
+}
+
+/**
+ * The first letter of a typed exercise's expected answer, for "Starts with v" (the gap's word,
+ * or the first accepted sentence, past any opening "¿" or "¡"); null for any other exercise.
+ */
+export function firstLetter(exercise: Exercise): string | null {
+  let expected: string | undefined
+  switch (exercise.type) {
+    case 'fill_gap':
+      expected = exercise.answer
+      break
+    case 'translate_to_target':
+      expected = exercise.accepted[0] ?? exercise.target
+      break
+    case 'translate_to_en':
+      expected = exercise.accepted[0]
+      break
+    case 'listen_type':
+      expected = exercise.accepted[0] ?? exercise.text
+      break
+    default:
+      return null
+  }
+  return expected?.match(/\p{L}/u)?.[0] ?? null
+}
+
 /** The answer a draft gives, or null while there is none to check yet. */
 export function answerOf(
   exercise: Exercise,

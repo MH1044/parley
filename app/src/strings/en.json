@@ -93,6 +93,8 @@
   "exercise.answer": "Your answer",
   "exercise.check": "Check",
   "exercise.empty_text": "Type an answer first.",
+  "exercise.dont_know": "I don't know",
+  "exercise.starts_with": "Starts with {letter}. Answer what you remember, or choose I don't know.",
   "exercise.empty_choice": "Choose an answer first.",
   "exercise.empty_pairs": "Match every pair first.",
   "exercise.quit_title": "Quit this lesson?",

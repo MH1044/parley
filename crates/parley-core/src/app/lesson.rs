@@ -738,6 +738,30 @@ impl Parley {
             .map_err(run_error)
     }
 
+    /// **I don't know** on an exercise of a run in progress (added after testing, 2026-12-03): wrong,
+    /// with the answer to show, and the card reviewed Again. A story has no such button.
+    pub fn exercise_dont_know(
+        &mut self,
+        session_id: &str,
+        exercise_id: &str,
+        response_ms: Option<i64>,
+    ) -> Result<Grade, AppError> {
+        let store = open_store(&mut self.store)?;
+        let active = self.runs.get_mut(session_id).ok_or_else(not_available)?;
+        let course = self.content.get(&active.lang).ok_or_else(not_available)?;
+        active
+            .run
+            .dont_know(
+                store,
+                &course.forms,
+                &run_settings(&self.settings),
+                exercise_id,
+                response_ms,
+                &*self.env.clock,
+            )
+            .map_err(run_error)
+    }
+
     /// "I was right" on an unchecked answer.
     pub fn exercise_i_was_right(
         &mut self,

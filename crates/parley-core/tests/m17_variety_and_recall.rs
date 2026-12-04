@@ -1,6 +1,7 @@
 //! Acceptance tests of module 17, variety and recall, in the core
 //! (docs/modules/17-variety-and-recall.md): an item's two directions are never asked within
-//! three exercises of each other, in lessons and in reviews (added after testing, 2026-12-03).
+//! three exercises of each other, in lessons and in reviews, and **I don't know** shows the answer
+//! and counts as a wrong answer (both added after testing, 2026-12-03).
 //!
 //! The app runs over the Spanish course of tests/fixtures/seed-course/, a temporary data directory,
 //! a clock the test moves, seeded randomness and a network that fails every call (invariant I3).
@@ -17,7 +18,7 @@ use parley_core::env::{Clock, FailingNet, Fs, FsError, SplitMix64};
 use parley_core::error::AppError;
 use parley_core::exercise::compose::REVERSE_GAP;
 use parley_core::exercise::{Body, Exercise, ExerciseType};
-use parley_core::grading::Answer;
+use parley_core::grading::{Answer, Verdict};
 
 /// 2026-12-03T12:00:00Z.
 const NOW: i64 = 1_796_299_200_000;
@@ -252,4 +253,44 @@ fn a_sentences_reverse_is_never_asked_within_three_exercises() {
         }
     }
     assert!(lessons >= 40, "{lessons} lessons");
+}
+
+/// **I don't know** on every exercise but a speaking one: wrong, with something to show (the
+/// right answer, or the pairs the sheet lists); the lesson end counts each as checked and not
+/// correct; a second press is refused, and so is an unknown session.
+#[test]
+fn i_dont_know_counts_as_a_wrong_answer_at_the_lesson_end() {
+    let dir = tempfile::tempdir().unwrap();
+    let clock = TestClock::new();
+    let mut app = started_with(dir.path(), &clock);
+    let skill = ok(app.path_get("es")).units[0].skills[0].id.clone();
+    let lesson = ok(app.lesson_start(&skill, "learn"));
+    let mut wrong = 0;
+    for exercise in &lesson.exercises {
+        if exercise.kind() == ExerciseType::Speak {
+            continue;
+        }
+        let grade = ok(app.exercise_dont_know(&lesson.session_id, &exercise.id, Some(5_000)));
+        assert_eq!(grade.verdict, Verdict::Wrong, "{}", exercise.id);
+        if exercise.kind() != ExerciseType::MatchPairs {
+            assert!(
+                grade.corrected.is_some(),
+                "{}: the answer to show",
+                exercise.id
+            );
+        }
+        wrong += 1;
+    }
+    assert!(wrong > 0);
+    let first = &lesson.exercises[0];
+    let err = app
+        .exercise_dont_know(&lesson.session_id, &first.id, None)
+        .unwrap_err();
+    assert_eq!(err.message, "This exercise was already checked.");
+    assert!(
+        app.exercise_dont_know("no-such-session", &first.id, None)
+            .is_err()
+    );
+    let summary = ok(app.lesson_finish(&lesson.session_id));
+    assert_eq!((summary.correct, summary.checked), (0, wrong));
 }
