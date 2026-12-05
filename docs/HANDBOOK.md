@@ -87,16 +87,20 @@ so a wrong guess is caught.
 **The path.** While it opens, the path says "Opening your path…" with grey rows and no buttons
 yet. Then your streak ("3 day streak") and today's goal, a ring that fills with today's XP
 ("12 of 20 XP today") and stops full once the goal is met ("20 of 20 · goal reached", however far
-past it the day goes; the extra XP still counts in Stats and the weekly record), then
-**Continue** (the next lesson of the first skill you can learn; before a skill's first lesson it
+past it the day goes; the extra XP still counts in Stats and the weekly record), then a Next card
+that says what comes next ("Next: Clothes · lesson 2 of about 4", or "Next: the story of Unit 4 ·
+Around town") above **Continue** (the next lesson of the first skill you can learn; before a skill's first lesson it
 opens the skill's page, so you see its words before you are asked them; and when you have just
 finished a unit through its lessons, its written story first, until you have opened it),
 **Review (n)** with the number of
 cards due, **Stats** and **Settings**. Before any AI is set up, a card says "Parley works without
 AI. Set it up for fresh lessons, answer checks and conversations." with **Set up AI**; once a
 provider is chosen, a chip says which ("AI: publik API" with the balance line under it, "AI: your
-own key" or "AI: local model"). Below them every unit ("Unit 1: …") and its skills with their
-state: locked, available, learning, practised or mastered. A skill opens its detail: what you will
+own key" or "AI: local model"). Below them every unit with its level ("Unit 1: Hello · A1") and its
+skills with their state: locked, available, learning, practised, or the Mastered badge. The skill
+Continue leads to says "You are here", and the path scrolls to it when it opens (at once, with no
+motion, when the system asks for reduced motion). A unit whose every skill is still locked is
+folded to "4 locked skills" with **Show the skills**. A skill opens its detail: what you will
 be able to do, its grammar note, its words, and **Start lesson (about 2 min)** (the minutes follow
 the lesson length in Settings); a locked skill says which skill to finish first.
 

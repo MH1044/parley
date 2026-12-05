@@ -103,8 +103,11 @@ Planning level: which types and commands change, made exact when the module star
 
 Visible text in `app/src/strings/en.json`; tests find elements by these names.
 
-- **Path**: the Next card first (a region named **Next**): "Next: {skill}, lesson {n} of about
-  {m}" and **Continue**; with no next skill, module 04's "Every skill is practised. Review to keep
+- **Path**: the Next card first (a region named **Next**): "Next: {skill} · lesson {n} of about
+  {m}" (the test report's wording, 2026-12-03, in place of "Next: {skill}, lesson {n} of about
+  {m}"; with a finished unit's story first, "Next: the story of Unit {n} · {title}") and
+  **Continue**; a unit whose every skill is locked is folded to "{k} locked skills" with **Show the
+  skills** / **Hide the skills** (`aria-expanded`), as the report asked; with no next skill, module 04's "Every skill is practised. Review to keep
   them fresh." and **Review ({due})**. The goal ring beside the streak: a `progressbar` named
   "Today's goal" with `aria-valuenow` min(today, goal) and `aria-valuemax` goal, and the text "{x}
   of {goal} XP today" or "{goal} of {goal} · goal reached". Unit headings "Unit {n}: {title} · {cefr}".
@@ -134,9 +137,9 @@ Visible text in `app/src/strings/en.json`; tests find elements by these names.
 
 | Where | Text |
 |---|---|
-| Path, Next card | "Next: {skill}, lesson {n} of about {m}"; **Continue** |
+| Path, Next card | "Next: {skill} · lesson {n} of about {m}"; "Next: the story of Unit {n} · {title}"; **Continue** |
 | Path, goal ring | "{x} of {goal} XP today"; "{goal} of {goal} · goal reached" |
-| Path | "Unit {n}: {title} · {cefr}"; "You are here"; "Mastered" (badge) |
+| Path | "Unit {n}: {title} · {cefr}"; "You are here"; "Mastered" (badge); "{k} locked skills", "1 locked skill"; **Show the skills**; **Hide the skills** |
 | Skill page | **Start lesson (about {m} min)**; "Notes"; **Close** |
 | Lesson header | "{skill} · {i} of {n}"; "Review · {i} of {n}"; "Practice · {i} of {n}"; **Notes** |
 | Lesson end | **Lesson complete**, **Review complete**, **Practice complete**; "+{xp} XP"; "{correct} of {checked} correct" (and "{unchecked} not checked" when any); **Words you learned**; **Words to watch**; **Practise these now (about {m} min)**; "1 more lesson to master {skill}."; "Skill mastered: {skill}"; "Goal reached: {goal} of {goal} XP."; "{n} days in a row."; "You earned a streak freeze."; **Next lesson**; **Back to my path** |
@@ -275,4 +278,5 @@ In progress: Scope 1, Scope 5 and 10 (the goal and skill-mastered moments, and u
 Scope 4 and 6, the lesson end's word lists, Practise these now (`practice_start`), Next lesson and
 Back to my path, and "– perfect!" for a lesson with every answer right (2026-12-05). Not yet: "1
 more lesson to master {skill}." and "You earned a streak freeze." (`one_more_to_master`,
-`freeze_earned`).
+`freeze_earned`). Scope 9, the path: the Next card, unit levels, "You are here" scrolled into
+view, the Mastered badge, and locked units folded (2026-12-05).

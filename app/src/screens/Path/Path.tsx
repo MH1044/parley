@@ -24,6 +24,7 @@ import GoalRing from '../../components/GoalRing'
 import StreakBadge from '../../components/StreakBadge'
 import type { SettingsTab } from '../Settings/Settings'
 import { languageName, t } from '../../strings'
+import MasteredBadge from '../../components/MasteredBadge'
 import { stateLabel } from './labels'
 import SkillDetail from './SkillDetail'
 
@@ -59,6 +60,11 @@ export default function Path({
   onContinued,
 }: Props) {
   const [path, setPath] = useState<PathView | null>(null)
+  // Locked units are collapsed (Top 25 #6); the learner can open one to see its skills.
+  const [opened, setOpened] = useState<string[]>([])
+  // The skill Continue leads to: marked "You are here" and scrolled into view once.
+  const here = useRef<HTMLLIElement | null>(null)
+  const scrolled = useRef(false)
   const [detail, setDetail] = useState<Detail | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -130,6 +136,17 @@ export default function Path({
       cancelled = true
     }
   }, [lang])
+
+  // The current skill is scrolled into view when the path opens, at once when the system asks for
+  // reduced motion.
+  useEffect(() => {
+    if (!path || scrolled.current || !here.current) return
+    scrolled.current = true
+    const reduced =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    here.current.scrollIntoView?.({ block: 'center', behavior: reduced ? 'auto' : 'smooth' })
+  }, [path])
 
   // Next lesson at a lesson end: the Continue step, once, as soon as the path is here.
   useEffect(() => {
@@ -289,17 +306,27 @@ export default function Path({
             <GoalRing xp={path.today_xp} goal={path.goal_xp} />
           </>
         )}
-        <nav className="actions">
-          {(path?.next_skill_id || path?.story_next) && (
-            <button
-              type="button"
-              className="primary"
-              disabled={busy}
-              onClick={() => continueOn(path)}
-            >
+        {(path?.next_skill_id || path?.story_next) && (
+          <section className="next-card" aria-label={t('path.next_region')}>
+            {path.story_next ? (
+              <p>{t('path.next_story', { n: path.story_next.unit_n, title: path.story_next.unit_title })}</p>
+            ) : (
+              path.next && (
+                <p>
+                  {t('path.next', {
+                    skill: path.next.skill_title,
+                    n: path.next.lesson_n,
+                    m: path.next.lessons_about,
+                  })}
+                </p>
+              )
+            )}
+            <button type="button" className="primary" disabled={busy} onClick={() => continueOn(path)}>
               {t('path.continue')}
             </button>
-          )}
+          </section>
+        )}
+        <nav className="actions">
           <button type="button" disabled={busy} onClick={() => void startReview()}>
             {t('path.review', { due: path?.due ?? 0 })}
           </button>
@@ -336,53 +363,92 @@ export default function Path({
         />
       )}
       {path && !path.next_skill_id && <p>{t('path.all_done')}</p>}
-      {path?.units.map((unit) => (
-        <section key={unit.id} className="unit">
-          <h2>{t('path.unit', { n: unit.n, title: unit.title })}</h2>
-          {unit.banner && <p className="unit-banner">{unit.banner}</p>}
-          <ul className="skills">
-            {unit.skills.map((skill) => (
-              <li key={skill.id} className={`skill state-${skill.state}`}>
-                <button type="button" onClick={() => void openSkill(skill.id)}>
-                  {skill.title}
+      {path?.units.map((unit) => {
+        const hereId = path.story_next ? null : path.next_skill_id
+        // A unit whose every skill is locked is collapsed to its heading and a count.
+        const locked = unit.skills.length > 0 && unit.skills.every((skill) => skill.state === 'locked')
+        const collapsed = locked && !opened.includes(unit.id)
+        const listId = `skills-${unit.id}`
+        return (
+          <section key={unit.id} className={locked ? 'unit locked' : 'unit'}>
+            <h2>{t('path.unit', { n: unit.n, title: unit.title, cefr: unit.cefr })}</h2>
+            {unit.banner && <p className="unit-banner">{unit.banner}</p>}
+            {locked && (
+              <p className="locked-unit">
+                {unit.skills.length === 1
+                  ? t('path.locked_unit_one')
+                  : t('path.locked_unit', { k: unit.skills.length })}{' '}
+                <button
+                  type="button"
+                  className="link"
+                  aria-expanded={!collapsed}
+                  aria-controls={listId}
+                  onClick={() =>
+                    setOpened((current) =>
+                      current.includes(unit.id) ? current.filter((id) => id !== unit.id) : [...current, unit.id],
+                    )
+                  }
+                >
+                  {collapsed ? t('path.show_skills') : t('path.hide_skills')}
                 </button>
-                {/* A skill the placement test passed over says so, not "Mastered": its cards
-                    were reviewed once by placement, not learnt here (module 18). Once its
-                    reviews show it slipping, its state shows again. */}
-                {!(skill.tested_out && (skill.state === 'practised' || skill.state === 'mastered')) && (
-                  <span className="state">{stateLabel(skill.state)}</span>
+              </p>
+            )}
+            {!collapsed && (
+              <ul className="skills" id={listId}>
+                {unit.skills.map((skill) => (
+                  <li
+                    key={skill.id}
+                    ref={skill.id === hereId ? here : undefined}
+                    className={`skill state-${skill.state}${skill.id === hereId ? ' here' : ''}`}
+                  >
+                    <button type="button" onClick={() => void openSkill(skill.id)}>
+                      {skill.title}
+                    </button>
+                    {/* A skill the placement test passed over says so, not "Mastered": its cards
+                        were reviewed once by placement, not learnt here (module 18). Once its
+                        reviews show it slipping, its state shows again. A mastered skill shows the
+                        badge in place of the word (module 15). */}
+                    {skill.state === 'mastered' && !skill.tested_out ? (
+                      <MasteredBadge />
+                    ) : (
+                      !(skill.tested_out && (skill.state === 'practised' || skill.state === 'mastered')) && (
+                        <span className="state">{stateLabel(skill.state)}</span>
+                      )
+                  )}
+                  {skill.tested_out && <span className="tested-out">{t('path.tested_out')}</span>}
+                  {skill.id === hereId && <span className="you-are-here">{t('path.you_are_here')}</span>}
+                </li>
+              ))}
+            </ul>
+            )}
+            {(unit.written_story || unit.story) && (
+              <div className="story-node">
+                {unit.written_story && (
+                  <button
+                    type="button"
+                    disabled={!unit.written_story.available || busy}
+                    onClick={() => unit.written_story && void startWrittenStory(unit.written_story.skill_id)}
+                  >
+                    {t('path.story')}
+                  </button>
                 )}
-                {skill.tested_out && <span className="tested-out">{t('path.tested_out')}</span>}
-              </li>
-            ))}
-          </ul>
-          {(unit.written_story || unit.story) && (
-            <div className="story-node">
-              {unit.written_story && (
-                <button
-                  type="button"
-                  disabled={!unit.written_story.available || busy}
-                  onClick={() => unit.written_story && void startWrittenStory(unit.written_story.skill_id)}
-                >
-                  {t('path.story')}
-                </button>
-              )}
-              {unit.story && (
-                <button
-                  type="button"
-                  disabled={!unit.story.available || (story !== null && !story.error)}
-                  onClick={() => unit.story && void startStory(unit.story.skill_id)}
-                >
-                  {unit.written_story ? t('story.fresh') : t('path.story')}
-                </button>
-              )}
-              {!(unit.written_story ?? unit.story)?.available && (
-                <span className="hint">{t('path.story_locked')}</span>
-              )}
-            </div>
-          )}
-        </section>
-      ))}
+                {unit.story && (
+                  <button
+                    type="button"
+                    disabled={!unit.story.available || (story !== null && !story.error)}
+                    onClick={() => unit.story && void startStory(unit.story.skill_id)}
+                  >
+                    {unit.written_story ? t('story.fresh') : t('path.story')}
+                  </button>
+                )}
+                {!(unit.written_story ?? unit.story)?.available && (
+                  <span className="hint">{t('path.story_locked')}</span>
+                )}
+              </div>
+            )}
+          </section>
+        )
+      })}
       {/* The dialog comes last on the page, after every skill and story button. */}
       {setup && (
         <AiSetupDialog

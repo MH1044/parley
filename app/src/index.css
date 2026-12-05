@@ -841,3 +841,33 @@ button.match.pair-wrong {
 .starts-with {
   margin: 0.5rem 0 0;
 }
+
+/* The path's Next card (module 15): what Continue starts, with Continue under it. */
+.next-card {
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+  margin: 0.75rem 0;
+}
+
+.next-card p {
+  margin: 0 0 0.5rem;
+  font-weight: 600;
+}
+
+/* The skill Continue leads to. */
+.skill.here {
+  outline: 2px solid var(--accent, currentColor);
+  outline-offset: 2px;
+  border-radius: 0.4rem;
+}
+
+.you-are-here {
+  margin-left: 0.5rem;
+  font-weight: 600;
+}
+
+.locked-unit {
+  margin: 0.25rem 0;
+  opacity: 0.8;
+}

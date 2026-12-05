@@ -754,11 +754,16 @@ describe('Path, reviews and stats', () => {
     for (const name of ['Continue', 'Review (3)', 'Stats', 'Settings']) {
       expect(screen.getByRole('button', { name })).toBeInTheDocument()
     }
-    expect(screen.getByRole('heading', { level: 2, name: 'Unit 1: Hello' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 2, name: 'Unit 2: Day to day' })).toBeInTheDocument()
-    for (const name of ['Greetings', 'Names', 'Family']) {
+    // Module 15: unit headings carry their level, and a unit whose every skill is locked is
+    // collapsed until opened.
+    expect(screen.getByRole('heading', { level: 2, name: 'Unit 1: Hello · A1' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'Unit 2: Day to day · A1' })).toBeInTheDocument()
+    for (const name of ['Greetings', 'Names']) {
       expect(screen.getByRole('button', { name })).toBeInTheDocument()
     }
+    expect(screen.queryByRole('button', { name: 'Family' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Show the skills' }))
+    expect(screen.getByRole('button', { name: 'Family' })).toBeInTheDocument()
     expect(callsOf('path_get')).toContainEqual({ lang: 'es' })
   })
 

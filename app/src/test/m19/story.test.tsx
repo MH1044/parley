@@ -177,7 +177,7 @@ describe('the path (acceptance test 8)', () => {
     const onStart = vi.fn()
     render(<Path lang="fr" onStart={onStart} onNothingToReview={() => {}} onStats={() => {}} onSettings={() => {}} />)
     expect(await screen.findByText('Camille runs a small café in Lyon. Today a new customer comes in.')).toBeInTheDocument()
-    const unit = screen.getByRole('heading', { name: 'Unit 3: Food and drink' }).closest('section') as HTMLElement
+    const unit = screen.getByRole('heading', { name: 'Unit 3: Food and drink · A1' }).closest('section') as HTMLElement
     expect(within(unit).getByRole('button', { name: 'Fresh story (AI)' })).toBeInTheDocument()
     fireEvent.click(within(unit).getByRole('button', { name: 'Read a story' }))
     await waitFor(() => expect(onStart).toHaveBeenCalled())
