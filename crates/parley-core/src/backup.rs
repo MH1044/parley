@@ -210,9 +210,25 @@ pub fn utc_timestamp(ms: i64) -> String {
     )
 }
 
+/// The name a new backup is offered under, `parley-backup-YYYY-MM-DD.json` with the learner's
+/// local date, so a second backup on another day does not replace the first.
+pub fn file_name_on(date: LocalDate) -> String {
+    format!("parley-backup-{date}.json")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_backup_is_named_by_its_date() {
+        let date = LocalDate {
+            year: 2026,
+            month: 3,
+            day: 7,
+        };
+        assert_eq!(file_name_on(date), "parley-backup-2026-03-07.json");
+    }
 
     fn minimal() -> Value {
         serde_json::json!({

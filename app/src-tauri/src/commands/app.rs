@@ -55,8 +55,10 @@ pub fn app_info(state: State<'_, AppState>) -> AppInfo {
 
 /// The native file dialog for a backup or a course pack, opened from Rust so the web view needs no
 /// dialog permission: a save dialog for `backup_export` and `course_pack_export`, an open dialog for
-/// `backup_import` and `course_pack_import`. The chosen
-/// path, or null when cancelled. Async, so the blocking dialog never runs on the main thread.
+/// `backup_import` and `course_pack_import`. A backup is offered as
+/// `parley-backup-YYYY-MM-DD.json` (today's local date) in the documents folder; the learner can
+/// still choose any name and place. The chosen path, or null when cancelled. Async, so the
+/// blocking dialog never runs on the main thread.
 #[tauri::command(rename_all = "snake_case")]
 pub async fn file_pick(app: tauri::AppHandle, kind: String) -> Result<Option<String>, AppError> {
     let backup = || app.dialog().file().add_filter("Parley backup", &["json"]);
@@ -66,9 +68,15 @@ pub async fn file_pick(app: tauri::AppHandle, kind: String) -> Result<Option<Str
             .add_filter("Parley course pack", &["json"])
     };
     let picked = match kind.as_str() {
-        "backup_export" => backup()
-            .set_file_name("parley-backup.json")
-            .blocking_save_file(),
+        "backup_export" => {
+            let name = app.state::<AppState>().with(|p| p.backup_file_name());
+            let dialog = backup().set_file_name(name);
+            let dialog = match app.path().document_dir() {
+                Ok(documents) => dialog.set_directory(documents),
+                Err(_) => dialog,
+            };
+            dialog.blocking_save_file()
+        }
         "backup_import" => backup().blocking_pick_file(),
         "course_pack_export" => {
             let lang = app

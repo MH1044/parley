@@ -185,7 +185,8 @@ your first lesson: "Finish a lesson to see your stats."
 **Settings.** *Learning*: the daily goal, how accents are graded (an accent slip is almost right,
 wrong, or ignored), typing or word bank, exercises per lesson, new words per lesson and the target
 recall (80% to 95%). *AI*: your publik account and the three providers (see *AI* below). *Data*: **Export a backup** writes one JSON file (`parley.backup/1`, laid out
-in `docs/modules/04-app-shell-and-offline-course.md`) with your settings and progress, never a
+in `docs/modules/04-app-shell-and-offline-course.md`), offered as `parley-backup-` and today's date
+in your Documents folder, with your settings and progress, never a
 key, a cache or a pack; **Restore a backup** replaces all your progress on this computer with a
 backup's, after a warning; **Clear caches**; and **Delete everything**, once you type `delete`,
 which starts Parley afresh: your progress, settings, packs, AI answers and the publik API status

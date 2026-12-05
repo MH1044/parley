@@ -86,6 +86,7 @@ impl Parley {
   pub fn exercise_i_was_right(&mut self, session_id: &str, exercise_id: &str) -> Result<Grade, AppError>;
   pub fn lesson_finish(&mut self, session_id: &str) -> Result<LessonSummary, AppError>;
   pub fn stats_get(&mut self, lang: &str) -> Result<Stats, AppError>;
+  pub fn backup_file_name(&self) -> String;   // "parley-backup-YYYY-MM-DD.json", local date
   pub fn backup_export(&mut self, dest_path: &Path) -> Result<ExportSummary, AppError>;
   pub fn backup_import(&mut self, src_path: &Path) -> Result<ImportReport, AppError>;
 }
@@ -693,7 +694,10 @@ UI contract (visible text in `en.json`; tests find elements by these names):
     reports the same message.
   - Desktop: `pack_download` and `file_pick` are async commands, so the download and the blocking
     native dialog stay off the main thread; the dialog filters JSON files and proposes
-    `parley-backup.json`. The app data directory is created at start; when it cannot be, the
+    `parley-backup-YYYY-MM-DD.json` (`backup_file_name`: today's local date from the clock, the
+    date streaks count) in the documents folder, so a second backup on another day does not
+    replace the first; the learner can still choose any name and place (decided after testing,
+    2026-12-05: the fixed `parley-backup.json` let a second backup overwrite the first). The app data directory is created at start; when it cannot be, the
     data-file screen shows.
   - Interface: **Restore a backup** on the data-file screen opens the file picker without the
     replace dialog (nothing there can be lost); in Settings the dialog comes first, then the

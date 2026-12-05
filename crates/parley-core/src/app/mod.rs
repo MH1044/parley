@@ -532,6 +532,12 @@ impl Parley {
         Ok(())
     }
 
+    /// The name the save dialog offers for a new backup: `parley-backup-YYYY-MM-DD.json` with
+    /// today's local date from the clock, the date streaks count.
+    pub fn backup_file_name(&self) -> String {
+        crate::backup::file_name_on(crate::env::local_date(&*self.env.clock))
+    }
+
     /// Writes a backup to `dest_path` (a path the learner picked).
     pub fn backup_export(&mut self, dest_path: &Path) -> Result<ExportSummary, AppError> {
         let store = open_store(&mut self.store)?;

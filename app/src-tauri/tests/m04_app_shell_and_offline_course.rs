@@ -1801,6 +1801,21 @@ fn t08_export_delete_import_export_gives_the_same_backup() {
     );
 }
 
+/// A new backup is offered under today's local date, `parley-backup-YYYY-MM-DD.json`, so a second
+/// backup on another day does not replace the first: late in the evening UTC it is already the
+/// next day two hours east, and still the same day two hours west.
+#[test]
+fn t08_a_backup_is_offered_under_todays_local_date() {
+    let dir = tempdir();
+    let clock = TestClock::at("2026-10-12T23:30:00Z", 120);
+    let app = open_offline(dir.path(), &clock);
+    assert_eq!(app.backup_file_name(), "parley-backup-2026-10-13.json");
+    let dir = tempdir();
+    let clock = TestClock::at("2026-10-12T01:30:00Z", -120);
+    let app = open_offline(dir.path(), &clock);
+    assert_eq!(app.backup_file_name(), "parley-backup-2026-10-11.json");
+}
+
 #[test]
 fn t08_refused_backups_change_nothing() {
     let dir = tempdir();
