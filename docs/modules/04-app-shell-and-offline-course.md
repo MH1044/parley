@@ -288,7 +288,8 @@ UI contract (visible text in `en.json`; tests find elements by these names):
   exercise shows **Continue** there, which finishes it. Esc opens a dialog "Quit this lesson?"
   with **Quit** and **Keep going**.
 - Result sheet: a region named **Result** with the verdict **Correct**, **Almost**, **Typo**,
-  **Wrong** or **Not checked**, the grade's message, "Correct answer: {corrected}" when there is
+  **Not quite** (module 20; **Wrong** until then) or **Not checked**, module 20's praise or
+  wrong-answer line, the grade's message, "Correct answer: {corrected}" when there is
   one, "A correct answer: {answer}" under **Not checked** (the exercise's first accepted answer;
   the learner's own answer stays in the answer box above the sheet), the attribution line when the
   exercise has one ("Sentence by {author} on Tatoeba", or "Sentence from Tatoeba" for an empty

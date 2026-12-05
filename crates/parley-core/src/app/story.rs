@@ -293,6 +293,7 @@ impl Parley {
             explanation: None,
             expected: None,
             judge_error: None,
+            feedback: None,
         })
     }
 

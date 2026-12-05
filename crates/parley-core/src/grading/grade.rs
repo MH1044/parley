@@ -286,6 +286,10 @@ pub struct Grade {
     /// Why an unchecked answer has no verdict: the AI judge's call failed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub judge_error: Option<AppError>,
+    /// The line the result shows besides the verdict (module 20): praise, or what the answer is.
+    /// Set by the runner; left out of the JSON when none, so every golden grade is unchanged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub feedback: Option<super::Feedback>,
 }
 
 /// The rating of `verdict` for an exercise of `kind`, with no hint and no response time: the
@@ -320,6 +324,7 @@ fn graded(
         explanation: None,
         expected: None,
         judge_error: None,
+        feedback: None,
     }
 }
 
@@ -641,6 +646,7 @@ pub fn grade(ctx: &GradeCtx, ex: &Exercise, answer: &Answer) -> Grade {
             explanation: None,
             expected: None,
             judge_error: None,
+            feedback: None,
         },
         _ => wrong(kind, first),
     }
@@ -757,6 +763,7 @@ pub fn accept_learner_answer(
         explanation: None,
         expected: None,
         judge_error: None,
+        feedback: None,
     };
     let (Answer::Text(text), Some(direction)) = (answer, ex.direction()) else {
         return Ok(accepted);
@@ -1238,6 +1245,7 @@ mod tests {
             explanation: None,
             expected: None,
             judge_error: None,
+            feedback: None,
         };
         assert_eq!(
             serde_json::to_string(&g).unwrap(),

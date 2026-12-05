@@ -121,9 +121,14 @@ language you are learning, a row of its accented letters (é è ê à ç … in 
 in Spanish; ä ö ü ß in German) types the letter where the cursor is. A sentence you have just translated
 one way is not asked the other way within the next three exercises, in lessons and in reviews,
 unless the session is too short to keep them apart. **Check**, in the bar at the foot of
-the window, shows the result above it: Correct, Almost, Typo, Wrong or Not checked, the reason,
-the correct answer and, for a sentence from the course pack, its Tatoeba author ("Sentence by …
-on Tatoeba"). **Continue** then takes the place of **Check** in that bar, so with the mouse the
+the window, shows the result above it: Correct, Almost, Typo, Not quite or Not checked, the
+reason, the correct answer and, for a sentence from the course pack, its Tatoeba author ("Sentence
+by … on Tatoeba"). A right answer gets a line that names what you did when Parley knows it ("You
+got it this time." after a miss earlier in the lesson, "Nice, that one was tricky.", "Right, and
+the article too.", "Right, accents and all.") or one of five plain ones ("Well done."); a wrong one
+says what the answer is ("La viande is meat.", "Meat is la viande.", "The missing word is
+viande.", "A correct answer: Je mange de la viande.") and "You'll see it again soon." when the word
+is coming back. "Almost: mind the accent: …", the article lines and "Typo: …" read as before. **Continue** then takes the place of **Check** in that bar, so with the mouse the
 button to press is in the same place on every exercise, however long the result. Not checked
 means a free translation Parley cannot decide offline: the sheet shows one correct answer from the
 course under yours, so you can compare (for *Nous n'avons pas de sucre.*, "A correct answer: We

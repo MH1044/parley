@@ -16,7 +16,8 @@ use crate::env::{Clock, LocalDate, local_date};
 use crate::error::AppError;
 use crate::game::{SessionKind, SessionResult, WEEKLY_RECORD, goal_crossed, minutes_for, xp_for};
 use crate::grading::{
-    AccentLeniency, Answer, Grade, Verdict, accept_learner_answer, grade, grade_ctx, normalise,
+    AccentLeniency, Answer, Feedback, FeedbackKind, Grade, Verdict, accept_learner_answer, grade,
+    grade_ctx, normalise, plain_variant, sentence_start,
 };
 use crate::speech::{SpeakScore, speak_grade, speak_rating};
 use crate::srs::{self, Facet, Outcome, SkillState, SrsParams, rating_for};
@@ -217,6 +218,8 @@ pub struct LessonRun {
     answered: Vec<Option<Answered>>,
     /// The items this run introduced (they had no cards), in order.
     introduced: Vec<String>,
+    /// The last plain praise variant of the session, so two in a row never repeat (module 20).
+    last_plain: Option<u8>,
 }
 
 impl LessonRun {
@@ -236,6 +239,7 @@ impl LessonRun {
             exercises,
             answered,
             introduced: Vec::new(),
+            last_plain: None,
         }
     }
 
@@ -395,6 +399,9 @@ impl LessonRun {
         let now = clock.now_ms();
         let ctx = grade_ctx(store, forms, settings.accent, ex, &sub.answer)?;
         let mut graded = grade(&ctx, ex, &sub.answer);
+        let noun = ctx.noun.is_some();
+        // The card as it was before this answer, for "that one was tricky".
+        let before = store.card(&ex.item_id, ex.facet)?;
         if store.introduce(&ex.item_id, now)? {
             self.introduced.push(ex.item_id.clone());
         }
@@ -410,6 +417,7 @@ impl LessonRun {
             store.review(&ex.item_id, ex.facet, rating, now, &context, &settings.srs)?;
             graded.rating = Some(rating);
         }
+        graded.feedback = self.feedback(index, &graded, &sub.answer, noun, before.as_ref(), now);
         self.answered[index] = Some(Answered {
             answer: sub.answer.clone(),
             response_ms: sub.response_ms,
@@ -418,6 +426,100 @@ impl LessonRun {
             judge_tags: Vec::new(),
         });
         Ok(graded)
+    }
+
+    /// The line of a result (module 20), first rule that applies. Right: the item was answered
+    /// wrong earlier in this session (`came_back`); the card had 2 or more lapses or a recall below
+    /// one half (`tricky`); a productive answer with the noun's article, exact (`article`); an
+    /// exact answer with a marked letter (`accents`); otherwise a plain line. Wrong: what the
+    /// answer is, by exercise type, and "again soon" when the card was reviewed Again. Almost,
+    /// typo and unchecked answers keep module 03's message alone.
+    fn feedback(
+        &mut self,
+        index: usize,
+        graded: &Grade,
+        answer: &Answer,
+        noun: bool,
+        before: Option<&srs::Card>,
+        now: i64,
+    ) -> Option<Feedback> {
+        let ex = &self.exercises[index];
+        let feedback = |kind, target: Option<String>, meaning: Option<String>| Feedback {
+            kind,
+            variant: 0,
+            target,
+            meaning,
+            again_soon: graded.rating == Some(srs::Rating::Again),
+        };
+        match graded.verdict {
+            Verdict::Correct => {
+                let came_back = self.exercises.iter().zip(&self.answered).any(|(other, a)| {
+                    other.item_id == ex.item_id
+                        && a.as_ref()
+                            .is_some_and(|a| a.grade.verdict == Verdict::Wrong)
+                });
+                let tricky = before.is_some_and(|card| {
+                    card.lapses >= 2 || (card.reps > 0 && srs::retrievability(card, now) < 0.5)
+                });
+                let exact = graded.message.is_none();
+                let marked = matches!(answer, Answer::Text(text)
+                    if text.chars().any(|c| c.is_alphabetic() && !c.is_ascii()));
+                let kind = if came_back {
+                    FeedbackKind::CameBack
+                } else if tricky {
+                    FeedbackKind::Tricky
+                } else if noun && exact && ex.facet == Facet::Productive {
+                    FeedbackKind::Article
+                } else if exact && marked {
+                    FeedbackKind::Accents
+                } else {
+                    FeedbackKind::Plain
+                };
+                let mut line = feedback(kind, None, None);
+                if kind == FeedbackKind::Plain {
+                    line.variant = plain_variant(&self.session_id, &ex.id, self.last_plain);
+                    self.last_plain = Some(line.variant);
+                }
+                Some(line)
+            }
+            Verdict::Wrong => {
+                let vocab = ex.item_id.contains("#l:");
+                let line = match &ex.body {
+                    Body::PickMeaning {
+                        prompt_target,
+                        options,
+                        answer_index,
+                        ..
+                    } => feedback(
+                        FeedbackKind::Meaning,
+                        Some(sentence_start(prompt_target)),
+                        options.get(*answer_index as usize).cloned(),
+                    ),
+                    Body::TranslateToEn {
+                        prompt_target,
+                        accepted,
+                    } if vocab => feedback(
+                        FeedbackKind::Meaning,
+                        Some(sentence_start(prompt_target)),
+                        accepted.first().cloned(),
+                    ),
+                    Body::TranslateToTarget {
+                        prompt_en, target, ..
+                    } if vocab => feedback(
+                        FeedbackKind::Word,
+                        Some(target.clone()),
+                        Some(sentence_start(prompt_en)),
+                    ),
+                    Body::FillGap { answer, .. } => {
+                        feedback(FeedbackKind::Gap, Some(answer.clone()), None)
+                    }
+                    Body::MatchPairs { .. } => feedback(FeedbackKind::Pairs, None, None),
+                    _ => feedback(FeedbackKind::Answer, graded.corrected.clone(), None),
+                };
+                Some(line)
+            }
+            _ => None,
+        }
     }
 
     /// A scored take of a `speak` exercise (module 10). The first one reviews the card (item,
@@ -1141,6 +1243,100 @@ mod tests {
         assert!(summary.to_watch.is_empty(), "almost is not to watch");
         assert!(summary.learned.is_empty(), "nothing new the second time");
         assert_eq!(summary.practice_minutes, None);
+    }
+
+    /// The result's line (module 20): a wrong pick names the word and its meaning and brings the
+    /// card back soon; a wrong sentence gives a correct answer; the same item right after a miss
+    /// came back; a right answer with its accents says so; any other right answer is plain.
+    #[test]
+    fn a_result_gets_its_line() {
+        let mut store = started();
+        let forms = example_forms();
+        let settings = RunSettings::default();
+        let clock = day(1);
+        let mut run = LessonRun::start_lesson(&mut store, &lesson(1), "s1", &clock).unwrap();
+        let wrong = run
+            .submit(
+                &mut store,
+                &forms,
+                &settings,
+                &submit("e1", Answer::Choice(0)),
+                &clock,
+            )
+            .unwrap();
+        assert_eq!(
+            wrong.feedback,
+            Some(Feedback {
+                kind: FeedbackKind::Meaning,
+                variant: 0,
+                target: Some("El día".into()),
+                meaning: Some("day".into()),
+                again_soon: true,
+            })
+        );
+        let missed = run
+            .dont_know(&mut store, &forms, &settings, "e2", None, &clock)
+            .unwrap();
+        let line = missed.feedback.unwrap();
+        assert_eq!(line.kind, FeedbackKind::Answer);
+        assert_eq!(line.target.as_deref(), Some("Buenos días."));
+        let back = run
+            .submit(
+                &mut store,
+                &forms,
+                &settings,
+                &submit("e3", text("Buenos días.")),
+                &clock,
+            )
+            .unwrap();
+        assert_eq!(back.feedback.unwrap().kind, FeedbackKind::CameBack);
+
+        let mut run = LessonRun::start_lesson(&mut store, &lesson(2), "s2", &clock).unwrap();
+        let right = run
+            .submit(
+                &mut store,
+                &forms,
+                &settings,
+                &submit("e1", Answer::Choice(1)),
+                &clock,
+            )
+            .unwrap();
+        let plain = right.feedback.unwrap();
+        assert!(
+            plain.kind == FeedbackKind::Plain || plain.kind == FeedbackKind::Tricky,
+            "{plain:?}"
+        );
+        assert!(plain.variant < 5 && !plain.again_soon);
+        let accents = run
+            .submit(
+                &mut store,
+                &forms,
+                &settings,
+                &submit("e2", text("Buenos días.")),
+                &clock,
+            )
+            .unwrap();
+        assert!(
+            matches!(
+                accents.feedback.unwrap().kind,
+                FeedbackKind::Accents | FeedbackKind::Tricky
+            ),
+            "a right answer with its accents"
+        );
+        let almost = run
+            .submit(
+                &mut store,
+                &forms,
+                &settings,
+                &submit("e3", text("Buenos dias")),
+                &clock,
+            )
+            .unwrap();
+        assert_eq!(almost.verdict, Verdict::Almost);
+        assert_eq!(
+            almost.feedback, None,
+            "almost keeps module 03's message alone"
+        );
     }
 
     #[test]

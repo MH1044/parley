@@ -1119,7 +1119,7 @@ describe('Result sheet (acceptance test 13)', () => {
     reply('lesson_start', () => lesson([FILL]))
     reply('exercise_submit', () => grade('wrong', { corrected: 'Hola', rating: 1 }))
     const result = await answerTheGap()
-    await expectText('Wrong', result)
+    await expectText('Not quite', result)
     await expectText('Correct answer: Hola', result)
     expect(within(result).queryAllByText(textOf('Tatoeba'))).toHaveLength(0)
     expect(within(result).queryByRole('button', { name: 'I was right' })).toBeNull()

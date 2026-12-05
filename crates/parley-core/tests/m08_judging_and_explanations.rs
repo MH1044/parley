@@ -2304,7 +2304,8 @@ fn other_judge_failures_keep_the_answer_unchecked_with_their_own_error() {
 }
 
 /// Grade's three new fields are left out of the JSON when None, so the grades of modules 03 and
-/// 04 serialise as before.
+/// 04 serialise as before. A right answer in a lesson also carries module 20's `feedback` (its
+/// praise line), which an unchecked answer does not.
 #[test]
 fn grades_without_a_verdict_of_the_judge_serialise_as_before() {
     let dir = tempdir();
@@ -2317,7 +2318,7 @@ fn grades_without_a_verdict_of_the_judge_serialise_as_before() {
         None,
     );
     let unchecked = submit(&mut app, &lesson, &lesson.to_en(), TO_EN_ANSWER, None);
-    for graded in [&exact, &unchecked] {
+    for (graded, praised) in [(&exact, true), (&unchecked, false)] {
         let shown = serde_json::to_value(graded).unwrap();
         let keys: BTreeSet<&str> = shown
             .as_object()
@@ -2325,10 +2326,12 @@ fn grades_without_a_verdict_of_the_judge_serialise_as_before() {
             .keys()
             .map(String::as_str)
             .collect();
-        assert_eq!(
-            keys,
-            BTreeSet::from(["corrected", "message", "rating", "tags", "verdict", "words"])
-        );
+        let mut expected =
+            BTreeSet::from(["corrected", "message", "rating", "tags", "verdict", "words"]);
+        if praised {
+            expected.insert("feedback");
+        }
+        assert_eq!(keys, expected);
     }
 }
 

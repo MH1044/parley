@@ -1,5 +1,13 @@
 import type { ReactNode } from 'react'
-import type { AiStatus, AppError, Exercise, ExplainNotes, Grade, Verdict } from '../api/commands'
+import type {
+  AiStatus,
+  AppError,
+  Exercise,
+  ExplainNotes,
+  Feedback,
+  Grade,
+  Verdict,
+} from '../api/commands'
 import { t, type StringKey } from '../strings'
 import AiBanner from './AiBanner'
 
@@ -62,6 +70,39 @@ interface Props {
  * with no buttons. Continue is not the sheet's: it is the lesson's, in the action bar under the
  * sheet, where Check was, so it is in the same place however many lines the sheet has.
  */
+/** The praise line of a right answer (module 20). */
+function praiseLine(feedback: Feedback): string | null {
+  switch (feedback.kind) {
+    case 'came_back':
+    case 'tricky':
+    case 'article':
+    case 'accents':
+      return t(`feedback.${feedback.kind}` as StringKey)
+    case 'plain':
+      return t(`feedback.plain.${Math.min(4, Math.max(0, feedback.variant))}` as StringKey)
+    default:
+      return null
+  }
+}
+
+/** What the answer is, for a wrong one (module 20); the pairs have their own list. */
+function wrongAnswerLine(feedback: Feedback): string | null {
+  const target = feedback.target ?? ''
+  const meaning = feedback.meaning ?? ''
+  switch (feedback.kind) {
+    case 'meaning':
+      return target && meaning ? t('feedback.meaning', { target, meaning }) : null
+    case 'word':
+      return target && meaning ? t('feedback.word', { target, meaning }) : null
+    case 'gap':
+      return target ? t('feedback.gap', { answer: target }) : null
+    case 'answer':
+      return target ? t('feedback.answer', { answer: target }) : null
+    default:
+      return null
+  }
+}
+
 export default function ResultSheet({
   grade,
   checking,
@@ -96,6 +137,13 @@ export default function ResultSheet({
     onExplain !== undefined
   const offerCheckWithAi = unchecked && !judgeError && onCheckWithAi !== undefined
   const offerExplain = explainable && !explain
+  // Module 20: praise for a right answer, and for a wrong one what the answer is.
+  const feedback = grade.feedback ?? null
+  const praise = grade.verdict === 'correct' && feedback ? praiseLine(feedback) : null
+  // A wrong answer's line takes the place of "Correct answer: …"; module 03's own message (an
+  // article rule) is kept, and then no second line is added.
+  const wrongLine =
+    grade.verdict === 'wrong' && feedback && !grade.message ? wrongAnswerLine(feedback) : null
 
   return (
     <section
@@ -104,6 +152,7 @@ export default function ResultSheet({
       className={`result-sheet verdict-${grade.verdict}`}
     >
       <p className="verdict">{t(VERDICT_KEYS[grade.verdict] ?? 'result.wrong')}</p>
+      {praise && <p className="praise">{praise}</p>}
       {judgeError && (
         <AiBanner
           error={judgeError}
@@ -114,7 +163,8 @@ export default function ResultSheet({
       )}
       {grade.message && <p className="grade-message">{grade.message}</p>}
       {!unchecked && grade.explanation && <p className="judge-explanation">{grade.explanation}</p>}
-      {grade.corrected && (
+      {wrongLine && <p className="wrong-line">{wrongLine}</p>}
+      {grade.corrected && !wrongLine && (
         <p className="corrected">{t('result.corrected', { corrected: grade.corrected })}</p>
       )}
       {grade.expected && (
@@ -131,6 +181,9 @@ export default function ResultSheet({
             ))}
           </ul>
         </div>
+      )}
+      {grade.verdict === 'wrong' && feedback?.again_soon && (
+        <p className="again-soon">{t('feedback.again_soon')}</p>
       )}
       {unchecked && modelAnswer && (
         <p className="model-answer">{t('result.model_answer', { answer: modelAnswer })}</p>

@@ -202,6 +202,7 @@ pub fn speak_grade(sentence: &str, scored: &SpeakScore) -> Grade {
         explanation: None,
         expected: None,
         judge_error: None,
+        feedback: None,
     }
 }
 

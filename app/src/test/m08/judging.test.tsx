@@ -379,7 +379,7 @@ describe('Judged verdicts (acceptance test 6)', () => {
   it('wrong shows the corrected answer and Also correct with the first accepted answer', async () => {
     reply('exercise_submit', () => WRONG)
     const result = await answerCoffee('Me gusta un té con leche')
-    await expectText('Wrong', result)
+    await expectText('Not quite', result)
     await expectText(WRONG_WHY, result)
     await expectText(`Correct answer: ${CORRECTED}`, result)
     await expectText(`Also correct: ${FIRST}`, result)
@@ -419,7 +419,7 @@ describe('Judged verdicts (acceptance test 6)', () => {
     if (check) fireEvent.click(check)
     await waitFor(() => expect(callsOf('exercise_submit')).toHaveLength(1))
     const result = await screen.findByRole('region', { name: 'Result' })
-    await expectText('Wrong', result)
+    await expectText('Not quite', result)
     expect(within(result).queryByRole('button', { name: EXPLAIN })).toBeNull()
   })
 })

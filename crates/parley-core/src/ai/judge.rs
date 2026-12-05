@@ -330,6 +330,7 @@ pub fn verdict_grade(
             None
         },
         judge_error: None,
+        feedback: None,
     }
 }
 

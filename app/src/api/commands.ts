@@ -372,6 +372,27 @@ export interface Grade {
   expected?: string | null
   /** Why an unchecked answer has no verdict: the AI judge's call failed (module 08). */
   judge_error?: AppError | null
+  /** The line the result shows besides the verdict (module 20): praise, or what the answer is. */
+  feedback?: Feedback | null
+}
+
+/** A result's line (module 20); the interface turns `kind` into the en.json line. */
+export interface Feedback {
+  kind:
+    | 'came_back'
+    | 'tricky'
+    | 'article'
+    | 'accents'
+    | 'plain'
+    | 'meaning'
+    | 'word'
+    | 'gap'
+    | 'answer'
+    | 'pairs'
+  variant: number
+  target?: string | null
+  meaning?: string | null
+  again_soon: boolean
 }
 
 /** The result of `explain_answer`. */

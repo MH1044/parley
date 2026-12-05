@@ -227,4 +227,8 @@ with the sound player replaced by a recorder.
 
 ## Status
 
-Planned
+In progress: Scope 1 and 2, praise that names what was done and kinder wrong answers (2026-12-05).
+Set by the runner on every graded answer of a lesson, review or practice; a speaking take and an
+AI judge's verdict get no line yet, and `listen_type` of a word gives "A correct answer: …" (the
+runner does not know the word's meaning) where the Design notes say `meaning`. Scope 3 to 7
+(sounds, motion, the reminder) are not started.

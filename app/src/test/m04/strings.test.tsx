@@ -74,7 +74,7 @@ describe('UI strings (acceptance test 14)', () => {
       'Correct',
       'Almost',
       'Typo',
-      'Wrong',
+      'Not quite',
       'Not checked',
       'I was right',
       'Lesson complete',
