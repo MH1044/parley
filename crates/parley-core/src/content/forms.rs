@@ -115,6 +115,20 @@ impl Forms {
         lemmas
     }
 
+    /// Whether every analysis of `form` is a tense of written narrative, the passé simple
+    /// (tagged `historic`) or the imperfect subjunctive; false for a form the table lacks. French
+    /// lessons leave out pack sentences with such a word (added after testing, 2026-12-03).
+    pub fn only_literary(&self, form: &str) -> bool {
+        self.by_form.get(form).is_some_and(|indexes| {
+            !indexes.is_empty()
+                && indexes.iter().all(|&i| {
+                    let tags = &self.rows[i].tags;
+                    tags.contains("historic")
+                        || (tags.contains("imperfect") && tags.contains("subjunctive"))
+                })
+        })
+    }
+
     /// The gender of the noun rows of `noun` (the lemma), when any carries one.
     pub fn gender_of(&self, noun: &str) -> Option<Gender> {
         self.by_lemma
@@ -138,6 +152,25 @@ mod tests {
         fue\tser\tverb\t\tpreterite third-person singular\n\
         mesa\tmesa\tnoun\tf\tcanonical\n\
         Tisch\tTisch\tnoun\tm\tcanonical\n";
+
+    #[test]
+    fn a_form_is_literary_only_when_every_analysis_is() {
+        let forms = Forms::load_tsv(
+            "# source: hand-written; sha256: -; date: 2026-12-03\n\
+             fut\têtre\tverb\t\thistoric indicative past singular third-person\n\
+             prissent\tprendre\tverb\t\timperfect plural subjunctive third-person\n\
+             pris\tprendre\tverb\t\tparticiple past\n\
+             pris\tprendre\tverb\t\tfirst-person historic indicative past singular\n\
+             prend\tprendre\tverb\t\tindicative present singular third-person\n"
+                .as_bytes(),
+        )
+        .unwrap();
+        assert!(forms.only_literary("fut"));
+        assert!(forms.only_literary("prissent"));
+        assert!(!forms.only_literary("pris"), "also a past participle");
+        assert!(!forms.only_literary("prend"));
+        assert!(!forms.only_literary("zzz"), "unknown");
+    }
 
     #[test]
     fn lookups_are_sorted_and_deduplicated() {

@@ -39,6 +39,39 @@ const CANDIDATES_PER_LEMMA: usize = 2_000;
 /// bar moves every 8 MB (22 steps for a 174.7 MB pack) for one extra request per part.
 const PACK_PART_BYTES: u64 = 8_000_000;
 
+/// Pack sentences a lesson never uses, one a line in `content/<lang>/sentences-exclude.txt`
+/// (added after testing, 2026-12-03: "Je pris à droite", "Il est en train de manger" for
+/// *train*). A published pack cannot change, so they are left out as a lesson takes its
+/// sentences; they compare by [`sentence_key`].
+const EXCLUDED_ES: &str = include_str!("../../../../content/es/sentences-exclude.txt");
+const EXCLUDED_FR: &str = include_str!("../../../../content/fr/sentences-exclude.txt");
+const EXCLUDED_DE: &str = include_str!("../../../../content/de/sentences-exclude.txt");
+
+/// A sentence as the exclude list compares it: NFC, lower case, its words only (punctuation at
+/// either end of a word dropped, a typographic apostrophe as `'`), one space between them.
+pub(crate) fn sentence_key(text: &str) -> String {
+    nfc_lower(&text.replace('\u{2019}', "'"))
+        .split_whitespace()
+        .map(|word| word.trim_matches(|c: char| !c.is_alphanumeric()))
+        .filter(|word| !word.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// Whether `text` is on the language's exclude list (blank lines and `#` lines are skipped).
+pub(crate) fn is_excluded_sentence(lang: Lang, text: &str) -> bool {
+    let list = match lang {
+        Lang::Es => EXCLUDED_ES,
+        Lang::Fr => EXCLUDED_FR,
+        Lang::De => EXCLUDED_DE,
+    };
+    let key = sentence_key(text);
+    list.lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty() && !line.starts_with('#'))
+        .any(|line| sentence_key(line) == key)
+}
+
 /// A sentence of an installed pack with its English translations and author.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PackSentence {
@@ -89,7 +122,8 @@ fn installed(data_dir: &Path, store: &Store, lang: Lang) -> Option<(String, Conn
 }
 
 /// Up to 20 sentences per lemma from an installed pack (`sentence_lemmas`, by `max_rank` then
-/// id), each once, in the order found. No pack: none.
+/// id), each once, in the order found, leaving out the language's excluded sentences. No pack:
+/// none.
 pub(crate) fn pack_sentences(
     data_dir: &Path,
     store: &Store,
@@ -132,7 +166,7 @@ pub(crate) fn pack_sentences(
             })
             .unwrap_or_default();
         for (id, text, author) in rows {
-            if !seen.insert(id) {
+            if !seen.insert(id) || is_excluded_sentence(lang, &text) {
                 continue;
             }
             let en: Vec<String> = conn
@@ -536,6 +570,25 @@ mod tests {
     use crate::env::{HttpResponse, NetError};
     use crate::exercise::{Exercise, Origin};
     use crate::srs::Facet;
+
+    /// The exclude lists: a listed sentence matches whatever its case and punctuation; any other
+    /// does not, and each list is its own language's.
+    #[test]
+    fn an_excluded_sentence_matches_by_its_words() {
+        assert_eq!(sentence_key("« Je pris à droite. »"), "je pris à droite");
+        assert_eq!(
+            sentence_key("L\u{2019}eau, s'il te plaît !"),
+            "l'eau s'il te plaît"
+        );
+        assert!(is_excluded_sentence(Lang::Fr, "Je pris à droite."));
+        assert!(
+            !is_excluded_sentence(Lang::Fr, "je pris a droite"),
+            "accents count"
+        );
+        assert!(is_excluded_sentence(Lang::Fr, "Il est en train de manger."));
+        assert!(!is_excluded_sentence(Lang::Fr, "Je prends à droite."));
+        assert!(!is_excluded_sentence(Lang::Es, "Je pris à droite."));
+    }
 
     /// A tiny pack: the tables of `parley.pack/1` with one sentence by `fixture_a`.
     fn pack_bytes(dir: &Path) -> Vec<u8> {

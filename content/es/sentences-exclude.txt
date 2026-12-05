@@ -1,0 +1,3 @@
+# Course-pack sentences a lesson never uses: odd, misleading or unsuitable for a learner.
+# One sentence a line, as written in the pack; case and punctuation do not matter, accents do.
+# The published pack cannot change, so these are left out when a lesson takes its sentences.

@@ -1,0 +1,10 @@
+# Course-pack sentences a lesson never uses: odd, misleading or unsuitable for a learner.
+# One sentence a line, as written in the pack; case and punctuation do not matter, accents do.
+# The published pack cannot change, so these are left out when a lesson takes its sentences.
+# Literary past at A1 (passé simple).
+Je pris à droite.
+# Odd or misleading as an example.
+Il est très près de ses sous.
+# Shown under "train", where it means something else (en train de).
+Il est en train de manger.
+Je ne porte pas de sous-vêtements.

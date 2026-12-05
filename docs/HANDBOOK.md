@@ -428,6 +428,11 @@ language (`es`, `fr`, `de`) has a folder with:
   Wiktionary.
 - `numbers.yaml`: the words for 0 to 100.
 - `exclude.txt`: lemmas never taught or shown, one per line.
+- `sentences-exclude.txt`: course-pack sentences a lesson never uses (odd, misleading or
+  unsuitable), one per line as written; case and punctuation do not matter, accents do. The
+  published pack cannot change, so they are left out when a lesson takes its sentences. French
+  lessons also leave out every pack sentence with a word that is only ever the passé simple or the
+  imperfect subjunctive in `forms.tsv` (*fut*, *alla*, *prit*), tenses of written narrative.
 - `checklist.yaml`: the grammar points (`a1.g.present_regular`) and communicative functions
   (`a1.f.greet`) of A1 and A2, in the project's own words, each with the skills that teach it.
 - `review.yaml`: every unit, `unreviewed` or `reviewed` by a native speaker, with the day the

@@ -24,7 +24,7 @@ use crate::ai::{
     OFFLINE_LESSON, ProviderKind, lesson_checks,
 };
 use crate::api::{LessonStarted, NOTHING_TO_REVIEW_YET, next_review_notice};
-use crate::content::{Example, Lang};
+use crate::content::{Example, Lang, tokenise};
 use crate::env::{Clock, Rng};
 use crate::error::{AppError, ErrorCode};
 use crate::exercise::compose::{kind_for, space_out_mirrors};
@@ -152,7 +152,19 @@ pub(crate) fn replaced() -> AppError {
     )
 }
 
-/// The pack sentences for a plan's lemmas, as template exercises use them.
+/// A French sentence in the passé simple or the imperfect subjunctive, tenses of written
+/// narrative met well after A2 (added after testing, 2026-12-03: a pack sentence in the passé
+/// simple turned up at A1): one with a word whose every analysis in the forms table is one of
+/// them. Other languages: never.
+fn literary(course: &Course, text: &str) -> bool {
+    course.syllabus.lang == Lang::Fr
+        && tokenise(Lang::Fr, text, &course.forms)
+            .iter()
+            .any(|token| course.forms.only_literary(&token.norm))
+}
+
+/// The pack sentences for a plan's lemmas, as template exercises use them, without the French
+/// literary tenses.
 fn plan_sentences(
     parley_dir: &Path,
     store: &Store,
@@ -170,7 +182,11 @@ fn plan_sentences(
             }
         }
     }
-    let pack = pack_sentences(parley_dir, store, course.syllabus.lang, &lemmas);
+    let pack: Vec<super::PackSentence> =
+        pack_sentences(parley_dir, store, course.syllabus.lang, &lemmas)
+            .into_iter()
+            .filter(|sentence| !literary(course, &sentence.text))
+            .collect();
     let sentences = pack
         .iter()
         .map(|sentence| Example {

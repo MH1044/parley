@@ -399,6 +399,17 @@ passes, when `data-cache/packs/<lang>-<version>.sqlite3` for the lock's version 
 15. `parley freq check` on the fixture course gives the `differs` and `missing` its README states
     and exit 1.
 
+- **Pack sentences a lesson never uses** (added after testing, 2026-12-03, when lessons showed
+  "Je pris à droite", "Il est en train de manger" under *train* and "Je ne porte pas de
+  sous-vêtements"). `content/<lang>/sentences-exclude.txt` lists them, one per line as written; a
+  line matches a pack sentence with the same words, whatever its case and punctuation (accents
+  count), and the core embeds the three lists. A published pack is pinned by checksum and cannot
+  change, so the lists apply when a lesson takes its pack sentences, not when a pack is built. A
+  French lesson also leaves out every pack sentence with a word whose every analysis in
+  `forms.tsv` is the passé simple (`historic`) or the imperfect subjunctive; a word that is also
+  another form (*pris*, a past participle) does not count, which is why "Je pris à droite." is on
+  the list.
+
 ## Status
 
 Done (2026-11-06)
