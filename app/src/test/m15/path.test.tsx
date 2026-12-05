@@ -3,7 +3,7 @@
 // leads to marked "You are here" and scrolled into view; a mastered skill with the Mastered badge;
 // a unit whose every skill is locked collapsed until opened.
 
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const fake = vi.hoisted(() => ({
@@ -102,7 +102,8 @@ describe('The path', () => {
     renderPath()
     const here = await screen.findByText('You are here')
     expect(here.closest('li')).toHaveTextContent('Clothes')
-    expect(scrolled).toHaveBeenCalledTimes(1)
+    // The scroll is an effect after the render that shows the mark; a slow machine runs it later.
+    await waitFor(() => expect(scrolled).toHaveBeenCalledTimes(1))
     expect(scrolled.mock.contexts[0]).toBe(here.closest('li'))
   })
 
