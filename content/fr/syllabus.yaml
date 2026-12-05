@@ -73,8 +73,8 @@ units:
           - {lemma: appeler, pos: verb, en: [to call], rank: 256}
         examples:
           - {id: 1, target: "Je m'appelle Marie.", en: ["My name is Marie.", "I am called Marie."]}
-          - {id: 2, target: "Comment tu t'appelles ?", en: ["What is your name?", "What are you called?"]}
-          - {id: 3, target: "Comment vous appelez-vous ?", en: ["What is your name?"]}
+          - {id: 2, target: "Comment tu t'appelles ?", en: ["What is your name? (to a friend)", "What is your name?", "What are you called?"]}
+          - {id: 3, target: "Comment vous appelez-vous ?", en: ["What is your name? (polite)", "What is your name?"]}
           - {id: 4, target: "Il s'appelle Paul.", en: ["His name is Paul.", "He is called Paul."]}
           - {id: 5, target: "Enchantée, monsieur.", en: ["Pleased to meet you, sir."]}
           - {id: 6, target: "Pardon, madame. Vous vous appelez comment ?", en: ["Excuse me, madam. What is your name?"]}

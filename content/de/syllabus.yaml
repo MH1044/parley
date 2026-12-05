@@ -74,8 +74,8 @@ units:
           - {lemma: Entschuldigung, pos: intj, en: [excuse me, sorry], rank: 1755}
         examples:
           - {id: 1, target: "Ich heiße Anna.", en: ["My name is Anna.", "I am called Anna."]}
-          - {id: 2, target: "Wie heißt du?", en: ["What is your name?", "What are you called?"]}
-          - {id: 3, target: "Wie heißen Sie?", en: ["What is your name?"]}
+          - {id: 2, target: "Wie heißt du?", en: ["What is your name? (to a friend)", "What is your name?", "What are you called?"]}
+          - {id: 3, target: "Wie heißen Sie?", en: ["What is your name? (polite)", "What is your name?"]}
           - {id: 4, target: "Mein Name ist Lukas.", en: ["My name is Lukas."]}
           - {id: 5, target: "Ich bin Paul. Freut mich.", en: ["I am Paul. Nice to meet you."]}
           - {id: 6, target: "Wer bist du?", en: ["Who are you?"]}

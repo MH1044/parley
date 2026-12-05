@@ -66,8 +66,8 @@ units:
           - {lemma: perdón, pos: intj, en: [sorry, excuse me], rank: 1916}
         examples:
           - {id: 1, target: "Me llamo Ana.", en: ["My name is Ana.", "I am called Ana."]}
-          - {id: 2, target: "¿Cómo te llamas?", en: ["What is your name?", "What are you called?"]}
-          - {id: 3, target: "¿Cómo se llama usted?", en: ["What is your name?"]}
+          - {id: 2, target: "¿Cómo te llamas?", en: ["What is your name? (to a friend)", "What is your name?", "What are you called?"]}
+          - {id: 3, target: "¿Cómo se llama usted?", en: ["What is your name? (polite)", "What is your name?"]}
           - {id: 4, target: "Él se llama Pablo.", en: ["His name is Pablo.", "He is called Pablo."]}
           - {id: 5, target: "Mucho gusto, señora.", en: ["Nice to meet you, madam.", "Pleased to meet you, madam."]}
           - {id: 6, target: "Encantada, señor.", en: ["Pleased to meet you, sir."]}
