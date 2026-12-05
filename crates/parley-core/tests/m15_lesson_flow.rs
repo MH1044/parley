@@ -546,3 +546,43 @@ fn t07_practice_these_now() {
         ("not_found", "This word is not in the course.")
     );
 }
+
+/// The streak on the path and at the lesson end (Top 25 #17 of the test report): the lesson that
+/// takes the streak to 7 days earns a freeze and says so, once; the path's week runs Monday to
+/// Sunday with today's lesson marked and the days after today to come.
+#[test]
+fn t17c_the_freeze_earned_and_the_week() {
+    let dir = tempfile::tempdir().unwrap();
+    let clock = TestClock::new();
+    let mut app = started_with(dir.path(), &clock);
+    let skill = ok(app.path_get("es")).next_skill_id.unwrap();
+    for day in 1..=7 {
+        let summary = finish_lesson(&mut app, &skill);
+        assert_eq!(summary.freeze_earned, day == 7, "day {day}");
+        if day < 7 {
+            clock.advance(parley_core::srs::DAY_MS);
+        }
+    }
+    let again = finish_lesson(&mut app, &skill);
+    assert!(
+        !again.freeze_earned,
+        "the second lesson of the day earns nothing more"
+    );
+    let path = ok(app.path_get("es"));
+    assert_eq!(path.week.len(), 7);
+    // NOW is a Thursday; six days on is a Wednesday, the week's third day.
+    let wednesday = &path.week[2];
+    assert!(wednesday.active && !wednesday.future);
+    assert!(path.week[3..].iter().all(|day| day.future && !day.active));
+    assert!(
+        path.week[..3].iter().all(|day| day.active),
+        "Monday to today were all practised"
+    );
+    let monday = path.week[0].local_date;
+    assert_eq!(monday.days() + 2, wednesday.local_date.days());
+    assert_eq!(
+        (monday.days() + 3).rem_euclid(7),
+        0,
+        "the week starts on a Monday"
+    );
+}

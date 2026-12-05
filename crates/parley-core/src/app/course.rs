@@ -2,13 +2,13 @@
 
 use super::{Course, Parley, no_such_skill, not_started, open_store};
 use crate::api::{
-    CourseSummary, NextUp, PathSkill, PathStory, PathUnit, PathView, SkillDetail, StoryNext, Word,
-    language_name,
+    CourseSummary, NextUp, PathSkill, PathStory, PathUnit, PathView, SkillDetail, StoryNext,
+    WeekDay, Word, language_name,
 };
 use crate::content::{ItemKind, Lang};
-use crate::env::local_date;
+use crate::env::{LocalDate, local_date};
 use crate::error::AppError;
-use crate::game::{lessons_about, minutes_for, streak};
+use crate::game::{DayRow, lessons_about, minutes_for, streak};
 use crate::settings::Settings;
 use crate::srs::mastery::first_unmet_prerequisite;
 use crate::srs::{SkillState, skill_mastery, skill_state};
@@ -59,6 +59,25 @@ fn next_lesson(
         ),
         minutes_for(settings.lesson_length),
     ))
+}
+
+/// This week, Monday to Sunday, from the daily rows: a day is active when a session was finished
+/// on it, frozen when a freeze kept it, and to come when it is after today.
+fn week_of(daily: &[DayRow], today: LocalDate) -> Vec<WeekDay> {
+    // 1970-01-01 was a Thursday: Monday is weekday 0.
+    let monday = today.days() - (today.days() + 3).rem_euclid(7);
+    (0..7)
+        .map(|offset| {
+            let date = LocalDate::from_days(monday + offset);
+            let row = daily.iter().find(|row| row.local_date == date);
+            WeekDay {
+                local_date: date,
+                active: row.is_some_and(|row| row.sessions > 0),
+                frozen: row.is_some_and(|row| row.frozen),
+                future: date > today,
+            }
+        })
+        .collect()
 }
 
 impl Parley {
@@ -206,6 +225,7 @@ impl Parley {
             freezes: state.freezes,
             today_xp,
             goal_xp: self.settings.daily_goal_xp,
+            week: week_of(&daily, today),
         })
     }
 

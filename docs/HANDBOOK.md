@@ -85,7 +85,9 @@ tested out: the path marks their skills "Tested out", and their words come back 
 so a wrong guess is caught.
 
 **The path.** While it opens, the path says "Opening your path…" with grey rows and no buttons
-yet. Then your streak ("3 day streak") and today's goal, a ring that fills with today's XP
+yet. Then your streak ("🔥 3 days", with this week's days under it as dots, Monday to Sunday:
+filled for a day you practised, ringed for one a freeze kept, faint for days to come) and today's
+goal, a ring that fills with today's XP
 ("12 of 20 XP today") and stops full once the goal is met ("20 of 20 · goal reached", however far
 past it the day goes; the extra XP still counts in Stats and the weekly record), then a Next card
 that says what comes next ("Next: Clothes · lesson 2 of about 4", or "Next: the story of Unit 4 ·
@@ -152,7 +154,8 @@ left unchecked ("2 not checked"; an unchecked answer is never counted as wrong, 
 listening or speaking exercise counts in neither) and the streak. A lesson that takes more than a
 second to start says "Getting your lesson…" on the path while it is put together. The lesson, review or story
 that first takes the day to the goal says so: "Goal reached: 20 of 20 XP.", with "3 days in a
-row." from the second day of a streak. A lesson that masters its skill shows the Mastered badge
+row." from the second day of a streak, and the lesson that earns a streak freeze says "Freeze
+earned – a missed day won't break your streak." A lesson that masters its skill shows the Mastered badge
 with "Skill mastered: Asking the way." and what you can now do ("You can now ask for directions
 and understand them."); the lesson that finishes a unit's last skill says "Unit 4 complete:
 Around town" and, when the unit has a written story, offers **Read the story** as its main button.

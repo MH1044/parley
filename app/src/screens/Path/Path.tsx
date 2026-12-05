@@ -302,7 +302,7 @@ export default function Path({
         <h1>{languageName(lang)}</h1>
         {path && (
           <>
-            <StreakBadge streak={path.streak} freezes={path.freezes} />
+            <StreakBadge streak={path.streak} freezes={path.freezes} week={path.week} />
             <GoalRing xp={path.today_xp} goal={path.goal_xp} />
           </>
         )}

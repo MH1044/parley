@@ -262,7 +262,7 @@ async function toggle(name: string): Promise<HTMLElement> {
 
 async function openPath() {
   render(<App />)
-  await expectText('4 day streak')
+  await expectText('4 days')
 }
 
 async function openSettingsTab(tab: string) {

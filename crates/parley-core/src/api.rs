@@ -329,6 +329,22 @@ pub struct PathView {
     pub freezes: u32,
     pub today_xp: u32,
     pub goal_xp: u32,
+    /// This week, Monday to Sunday, for the path's row of dots (Top 25 #17 of the test report):
+    /// each day practised, kept by a freeze, or not; days after today are to come.
+    #[serde(default)]
+    pub week: Vec<WeekDay>,
+}
+
+/// One day of the path's week row.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WeekDay {
+    pub local_date: LocalDate,
+    /// A session was finished that day.
+    pub active: bool,
+    /// The day was missed and a freeze kept the streak.
+    pub frozen: bool,
+    /// The day is after today.
+    pub future: bool,
 }
 
 /// The skill Continue opens and its next lesson (module 15): "Next: {skill_title}, lesson

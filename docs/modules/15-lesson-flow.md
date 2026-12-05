@@ -40,7 +40,8 @@ answer is not counted as wrong and that the lesson's main button sits in a fixed
 5. **Moments at the lesson end** (in this order, each only when it applies): "Skill mastered:
    {skill}" when this lesson took the skill to Mastered; "Goal reached: {goal} of {goal} XP." (with
    "{n} days in a row." when the streak is 2 or more) the first time today's XP reaches the goal;
-   "You earned a streak freeze." when the lesson earned one; "New weekly record!" as module 03
+   "Freeze earned – a missed day won't break your streak." when the lesson earned one (the test
+   report's wording, 2026-12-03, in place of "You earned a streak freeze."); "New weekly record!" as module 03
    decides it. Freezes and weekly records keep the rules of modules 03 and 04.
 6. **Practice.** `practice_start(item_ids)` starts a short review-kind session over the given items
    (both cards of each, by the composer's kind rules), so **Practise these now** works offline and
@@ -142,7 +143,7 @@ Visible text in `app/src/strings/en.json`; tests find elements by these names.
 | Path | "Unit {n}: {title} · {cefr}"; "You are here"; "Mastered" (badge); "{k} locked skills", "1 locked skill"; **Show the skills**; **Hide the skills** |
 | Skill page | **Start lesson (about {m} min)**; "Notes"; **Close** |
 | Lesson header | "{skill} · {i} of {n}"; "Review · {i} of {n}"; "Practice · {i} of {n}"; **Notes** |
-| Lesson end | **Lesson complete**, **Review complete**, **Practice complete**; "+{xp} XP"; "{correct} of {checked} correct" (and "{unchecked} not checked" when any); **Words you learned**; **Words to watch**; **Practise these now (about {m} min)**; "1 more lesson to master {skill}."; "Skill mastered: {skill}"; "Goal reached: {goal} of {goal} XP."; "{n} days in a row."; "You earned a streak freeze."; **Next lesson**; **Back to my path** |
+| Lesson end | **Lesson complete**, **Review complete**, **Practice complete**; "+{xp} XP"; "{correct} of {checked} correct" (and "{unchecked} not checked" when any); **Words you learned**; **Words to watch**; **Practise these now (about {m} min)**; "1 more lesson to master {skill}."; "Skill mastered: {skill}"; "Goal reached: {goal} of {goal} XP."; "{n} days in a row."; "Freeze earned – a missed day won't break your streak."; **Next lesson**; **Back to my path** |
 | Onboarding | the XP line (below) |
 | `practice_start` errors | `invalid_input` "There is nothing to practise." (an empty list); `not_found` "This word is not in the course." (an id that is not an item of the active course) |
 
@@ -276,7 +277,9 @@ values come from this spec and modules 02 and 03.
 
 In progress: Scope 1, Scope 5 and 10 (the goal and skill-mastered moments, and unit complete), Scope 7 (2026-12-03);
 Scope 4 and 6, the lesson end's word lists, Practise these now (`practice_start`), Next lesson and
-Back to my path, and "– perfect!" for a lesson with every answer right (2026-12-05). Not yet: "1
-more lesson to master {skill}." and "You earned a streak freeze." (`one_more_to_master`,
-`freeze_earned`). Scope 9, the path: the Next card, unit levels, "You are here" scrolled into
+Back to my path, and "– perfect!" for a lesson with every answer right (2026-12-05). The freeze
+moment (`freeze_earned`, true when the session wrote a new earned freeze event) and, on the path,
+the streak as "🔥 {n} days" with this week's row of dots (`PathView.week`, Monday to Sunday:
+practised, kept by a freeze, not practised, to come), from the test report (2026-12-05). Not yet:
+"1 more lesson to master {skill}." (`one_more_to_master`). Scope 9, the path: the Next card, unit levels, "You are here" scrolled into
 view, the Mastered badge, and locked units folded (2026-12-05).

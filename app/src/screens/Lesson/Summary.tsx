@@ -105,6 +105,7 @@ export default function Summary({
           {summary.streak >= 2 && <> {t('summary.days_in_a_row', { n: summary.streak })}</>}
         </p>
       )}
+      {summary.freeze_earned && <p className="moment freeze-earned">{t('summary.freeze_earned')}</p>}
       {summary.message && <p className="record">{summary.message}</p>}
       {learned.length > 0 && <Words title={t('summary.learned')} lines={learned} />}
       {toWatch.length > 0 && (

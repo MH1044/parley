@@ -416,7 +416,7 @@ async function settle() {
 /** Opens the path and starts the next lesson with Continue. */
 async function startLesson() {
   render(<App />)
-  await expectText('4 day streak')
+  await expectText('4 days')
   fireEvent.click(await screen.findByRole('button', { name: 'Continue' }))
 }
 

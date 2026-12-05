@@ -301,6 +301,16 @@ export interface PathView {
   freezes: number
   today_xp: number
   goal_xp: number
+  /** This week, Monday to Sunday, for the row of dots under the streak. */
+  week?: WeekDay[]
+}
+
+/** One day of the path's week row. */
+export interface WeekDay {
+  local_date: string
+  active: boolean
+  frozen: boolean
+  future: boolean
 }
 
 export interface Word {
@@ -549,6 +559,8 @@ export interface LessonSummary {
   to_watch?: WordLine[]
   /** About how many minutes Practise these now takes; null when nothing is to watch. */
   practice_minutes?: number | null
+  /** This session earned a streak freeze (module 15). */
+  freeze_earned?: boolean
 }
 
 /** A lesson's skill at its end (module 15). */

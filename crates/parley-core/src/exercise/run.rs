@@ -124,6 +124,9 @@ pub struct LessonSummary {
     /// **Practise these now (about {m} min)**: the minutes of a practice of `to_watch`, two
     /// exercises an item; none when nothing is to watch.
     pub practice_minutes: Option<u32>,
+    /// This session earned a streak freeze: "Freeze earned – a missed day won't break your
+    /// streak." (module 15; the test report's wording).
+    pub freeze_earned: bool,
 }
 
 /// One line of a lesson end's word lists: "la veste: jacket". The runner gives the item id; the
@@ -909,6 +912,7 @@ impl LessonRun {
             learned,
             to_watch,
             practice_minutes,
+            freeze_earned: done.freeze_earned,
         })
     }
 }
@@ -1583,6 +1587,7 @@ mod tests {
                 ],
                 to_watch: Vec::new(),
                 practice_minutes: None,
+                freeze_earned: false,
             }
         );
         let mut run = LessonRun::start_lesson(&mut store, &lesson(1), "s2", &clock).unwrap();

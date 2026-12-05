@@ -882,3 +882,47 @@ button.match.pair-wrong {
 .form-card p {
   margin: 0;
 }
+
+/* Text for screen readers only. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* This week's row of dots under the streak: practised filled, a freeze ringed, to come faint. */
+.week {
+  display: flex;
+  gap: 0.35rem;
+  list-style: none;
+  margin: 0.35rem 0 0;
+  padding: 0;
+}
+
+.week-day {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.75rem;
+  border: 2px solid var(--border);
+}
+
+.week-day.active {
+  background: var(--correct, var(--accent, currentColor));
+  border-color: var(--correct, var(--accent, currentColor));
+  color: var(--bg, #fff);
+}
+
+.week-day.frozen {
+  border-style: dashed;
+  border-color: var(--accent, currentColor);
+}
+
+.week-day.future {
+  opacity: 0.5;
+}

@@ -324,7 +324,7 @@ function controlsNamed(container: HTMLElement, names: string[]) {
 
 async function openPath() {
   render(<App />)
-  await expectText('4 day streak')
+  await expectText('4 days')
 }
 
 async function openAiSettings() {
@@ -509,7 +509,7 @@ describe('AI chip on the path', () => {
     fake.answers.delete('ai_status')
     await openPath()
     await waitFor(() => expect(callsOf('ai_status').length).toBeGreaterThan(0))
-    await expectText('4 day streak')
+    await expectText('4 days')
     expect(screen.queryByRole('button', { name: 'Set up AI' })).toBeNull()
     expect(screen.queryAllByText(textOf(CARD))).toHaveLength(0)
     expect(screen.queryAllByText(textOf('AI:'))).toHaveLength(0)

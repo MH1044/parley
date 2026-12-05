@@ -324,7 +324,7 @@ function controlsNamed(container: HTMLElement, names: string[]) {
 /** Starts the lesson, types `text` into the translation and checks it; the result sheet. */
 async function answerCoffee(text = ANSWER): Promise<HTMLElement> {
   render(<App />)
-  await expectText('4 day streak')
+  await expectText('4 days')
   fireEvent.click(await screen.findByRole('button', { name: 'Continue' }))
   await expectText('Translate into Spanish')
   fireEvent.change(screen.getByRole('textbox', { name: 'Your answer' }), { target: { value: text } })
@@ -409,7 +409,7 @@ describe('Judged verdicts (acceptance test 6)', () => {
     reply('lesson_start', () => lesson([PAIRS]))
     reply('exercise_submit', () => grade('wrong', { rating: 1 }))
     render(<App />)
-    await expectText('4 day streak')
+    await expectText('4 days')
     fireEvent.click(await screen.findByRole('button', { name: 'Continue' }))
     for (const [target, english] of PAIRS.pairs) {
       fireEvent.click(await screen.findByRole('button', { name: target }))

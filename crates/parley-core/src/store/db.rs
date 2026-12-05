@@ -239,6 +239,8 @@ pub(crate) struct FinishedSession {
     pub streak: StreakState,
     /// The credited day's XP after the session.
     pub daily_xp: u32,
+    /// This session earned a streak freeze (a new `earned` freeze event was written).
+    pub freeze_earned: bool,
 }
 
 fn daily_in(conn: &Connection) -> Result<Vec<DayRow>, StoreError> {
@@ -1335,8 +1337,10 @@ impl Store {
             .into_iter()
             .map(|event| (event.local_date, event.kind))
             .collect();
+        let mut freeze_earned = false;
         for event in &state.events {
             if !stored.contains(&(event.local_date, event.kind)) {
+                freeze_earned |= event.kind == FreezeKind::Earned;
                 tx.execute(
                     "INSERT INTO freeze_events (local_date, kind, streak_len) VALUES (?1, ?2, ?3)",
                     params![event.local_date, event.kind, event.streak_len],
@@ -1352,6 +1356,7 @@ impl Store {
             record_week,
             streak: state,
             daily_xp,
+            freeze_earned,
         })
     }
 

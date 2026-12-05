@@ -749,7 +749,7 @@ describe('Path, reviews and stats', () => {
 
   it('shows the streak, the day\'s XP, the units and their skills', async () => {
     render(<App />)
-    await expectText('4 day streak')
+    await expectText('4 days')
     await expectText('12 of 20 XP today')
     for (const name of ['Continue', 'Review (3)', 'Stats', 'Settings']) {
       expect(screen.getByRole('button', { name })).toBeInTheDocument()
@@ -804,7 +804,7 @@ describe('Path, reviews and stats', () => {
     // One at the top of the screen and one at its foot (navigation.test.tsx); this is the foot's.
     const backs = screen.getAllByRole('button', { name: 'Back to my path' })
     fireEvent.click(backs[backs.length - 1])
-    await expectText('4 day streak')
+    await expectText('4 days')
   })
 
   it('Stats with nothing finished asks for a lesson', async () => {
@@ -1195,7 +1195,7 @@ describe('Result sheet (acceptance test 13)', () => {
     await expectText('2 of 2 correct')
     // No answer was left Not checked, so the summary has no line for them.
     expect(screen.queryAllByText(textOf('not checked'))).toHaveLength(0)
-    await expectText('5 day streak')
+    await expectText('5 days')
     await expectText('New weekly record!')
     // Module 15: Next lesson (focused) and Back to my path take the place of Continue.
     expect(screen.getByRole('button', { name: 'Next lesson' })).toHaveFocus()
