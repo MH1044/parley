@@ -79,6 +79,8 @@ export const COMMANDS = [
   'lesson_quit',
   // The answer shown on request, the card back soon (added after testing).
   'exercise_dont_know',
+  // Module 15: Practise these now.
+  'practice_start',
 ] as const
 
 export type Command = (typeof COMMANDS)[number]
@@ -477,6 +479,13 @@ export interface LessonChecks {
   message: string | null
 }
 
+/** One line of a lesson end's word lists: "la veste: jacket". */
+export interface WordLine {
+  item_id: string
+  target: string
+  meaning: string
+}
+
 export interface LessonSummary {
   xp: number
   /** Answers graded correct. */
@@ -499,6 +508,12 @@ export interface LessonSummary {
   skill?: SkillOutcome | null
   /** The lesson took the unit's last skill to practised: "Unit 4 complete: Around town". */
   unit_complete?: UnitComplete | null
+  /** Words you learned: the vocabulary this lesson introduced (module 15). */
+  learned?: WordLine[]
+  /** Words to watch: the items answered wrong, each once. */
+  to_watch?: WordLine[]
+  /** About how many minutes Practise these now takes; null when nothing is to watch. */
+  practice_minutes?: number | null
 }
 
 /** A lesson's skill at its end (module 15). */
@@ -916,6 +931,11 @@ export interface LessonPaused {
 /** Quit part way: the checked answers keep their XP; the lesson is not finished. */
 export function lessonQuit(sessionId: string): Promise<LessonPaused> {
   return call<LessonPaused>('lesson_quit', { session_id: sessionId })
+}
+
+/** Practise these now: a short review session over the given items, offline. */
+export function practiceStart(itemIds: string[]): Promise<LessonStarted> {
+  return call<LessonStarted>('practice_start', { item_ids: itemIds })
 }
 
 export function lessonFinish(sessionId: string): Promise<LessonSummary> {

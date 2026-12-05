@@ -1190,7 +1190,9 @@ describe('Result sheet (acceptance test 13)', () => {
     expect(screen.queryAllByText(textOf('not checked'))).toHaveLength(0)
     await expectText('5 day streak')
     await expectText('New weekly record!')
-    expect(screen.getByRole('button', { name: 'Continue' })).toBeInTheDocument()
+    // Module 15: Next lesson (focused) and Back to my path take the place of Continue.
+    expect(screen.getByRole('button', { name: 'Next lesson' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Back to my path' })).toBeInTheDocument()
   })
 })
 

@@ -156,3 +156,44 @@ describe('Continue and the skill page (acceptance test 3)', () => {
     expect(callsOf('skill_get')).toEqual([])
   })
 })
+
+// Next lesson at a lesson end (module 15, Scope 4): the path takes its Continue step as soon as it
+// has loaded, once, with the same rule (the skill page first for a first lesson).
+describe('Next lesson at a lesson end (acceptance test 14)', () => {
+  it('starts a later lesson as soon as the path is there', async () => {
+    answerWith(false)
+    const onStart = vi.fn()
+    const onContinued = vi.fn()
+    render(
+      <Path
+        lang="es"
+        continueAtOnce
+        onContinued={onContinued}
+        onStart={onStart}
+        onNothingToReview={() => {}}
+        onStats={() => {}}
+        onSettings={() => {}}
+      />,
+    )
+    await waitFor(() => expect(onStart).toHaveBeenCalledWith(STARTED))
+    expect(onContinued).toHaveBeenCalledTimes(1)
+    expect(callsOf('lesson_start')).toEqual([{ skill_id: GREETINGS, mode: 'learn' }])
+  })
+
+  it('opens the skill page before a first lesson', async () => {
+    answerWith(true)
+    render(
+      <Path
+        lang="es"
+        continueAtOnce
+        onContinued={() => {}}
+        onStart={() => {}}
+        onNothingToReview={() => {}}
+        onStats={() => {}}
+        onSettings={() => {}}
+      />,
+    )
+    expect(await screen.findByRole('button', { name: 'Start lesson (about 2 min)' })).toBeInTheDocument()
+    expect(callsOf('lesson_start')).toEqual([])
+  })
+})

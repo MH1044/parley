@@ -14,7 +14,7 @@ use super::types::{Body, Exercise, Lesson};
 use crate::content::{Forms, Lang};
 use crate::env::{Clock, LocalDate, local_date};
 use crate::error::AppError;
-use crate::game::{SessionKind, SessionResult, WEEKLY_RECORD, goal_crossed, xp_for};
+use crate::game::{SessionKind, SessionResult, WEEKLY_RECORD, goal_crossed, minutes_for, xp_for};
 use crate::grading::{
     AccentLeniency, Answer, Grade, Verdict, accept_learner_answer, grade, grade_ctx, normalise,
 };
@@ -112,6 +112,33 @@ pub struct LessonSummary {
     /// The lesson took the unit's last skill to practised, so the unit is done and its story
     /// opens: "Unit 4 complete: Around town".
     pub unit_complete: Option<UnitComplete>,
+    /// **Words you learned** (module 15): the vocabulary items this session introduced, in the
+    /// order introduced.
+    pub learned: Vec<WordLine>,
+    /// **Words to watch**: the items answered wrong in this session, each once, in order.
+    pub to_watch: Vec<WordLine>,
+    /// **Practise these now (about {m} min)**: the minutes of a practice of `to_watch`, two
+    /// exercises an item; none when nothing is to watch.
+    pub practice_minutes: Option<u32>,
+}
+
+/// One line of a lesson end's word lists: "la veste: jacket". The runner gives the item id; the
+/// app adds the target and its first English meaning from the course.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct WordLine {
+    pub item_id: String,
+    pub target: String,
+    pub meaning: String,
+}
+
+impl WordLine {
+    fn of(item_id: &str) -> WordLine {
+        WordLine {
+            item_id: item_id.to_string(),
+            target: String::new(),
+            meaning: String::new(),
+        }
+    }
 }
 
 /// What quitting a lesson or review part way earned (added after testing, 2026-12-03): 1 XP for
@@ -188,6 +215,8 @@ pub struct LessonRun {
     local_date: LocalDate,
     exercises: Vec<Exercise>,
     answered: Vec<Option<Answered>>,
+    /// The items this run introduced (they had no cards), in order.
+    introduced: Vec<String>,
 }
 
 impl LessonRun {
@@ -206,6 +235,7 @@ impl LessonRun {
             local_date,
             exercises,
             answered,
+            introduced: Vec::new(),
         }
     }
 
@@ -365,7 +395,9 @@ impl LessonRun {
         let now = clock.now_ms();
         let ctx = grade_ctx(store, forms, settings.accent, ex, &sub.answer)?;
         let mut graded = grade(&ctx, ex, &sub.answer);
-        store.introduce(&ex.item_id, now)?;
+        if store.introduce(&ex.item_id, now)? {
+            self.introduced.push(ex.item_id.clone());
+        }
         if let Some(verdict) = graded.verdict.srs() {
             let rating = rating_for(&Outcome {
                 verdict,
@@ -415,7 +447,9 @@ impl LessonRun {
         let mut graded = speak_grade(text, scored);
         let rating = speak_rating(scored.score, scored.pass);
         let now = clock.now_ms();
-        store.introduce(&ex.item_id, now)?;
+        if store.introduce(&ex.item_id, now)? {
+            self.introduced.push(ex.item_id.clone());
+        }
         if let Some(verdict) = graded.verdict.srs() {
             let context = self.review_context(ex, verdict, None);
             store.review(
@@ -627,6 +661,18 @@ impl LessonRun {
             verdicts,
             finished: true,
         });
+        let learned: Vec<WordLine> = self.introduced.iter().map(|id| WordLine::of(id)).collect();
+        let mut to_watch: Vec<WordLine> = Vec::new();
+        for (ex, answered) in self.exercises.iter().zip(&self.answered) {
+            if let Some(answered) = answered
+                && answered.grade.verdict == Verdict::Wrong
+                && !to_watch.iter().any(|line| line.item_id == ex.item_id)
+            {
+                to_watch.push(WordLine::of(&ex.item_id));
+            }
+        }
+        let practice_minutes =
+            (!to_watch.is_empty()).then(|| minutes_for(2 * to_watch.len() as u32));
         let done = store.finish_session(&SessionEnd {
             id: &self.session_id,
             ended_at: clock.now_ms(),
@@ -652,6 +698,9 @@ impl LessonRun {
             goal_reached_now: goal_crossed(done.daily_xp, xp, settings.daily_goal_xp),
             skill: None,
             unit_complete: None,
+            learned,
+            to_watch,
+            practice_minutes,
         })
     }
 }
@@ -1044,6 +1093,56 @@ mod tests {
         assert_eq!((summary.correct, summary.total), (1, 4));
     }
 
+    /// Words to watch (module 15): each item answered wrong once, in order, however often it was
+    /// wrong; an almost answer is not one of them; the practice of two items takes about a minute.
+    #[test]
+    fn words_to_watch_are_the_wrong_answers_each_once() {
+        let mut store = started();
+        let forms = example_forms();
+        let settings = RunSettings::default();
+        let clock = day(1);
+        let mut run = LessonRun::start_lesson(&mut store, &lesson(1), "s1", &clock).unwrap();
+        // A wrong option, and I don't know twice on the same item (a free translation that
+        // misses is unchecked, not wrong).
+        let grade = run
+            .submit(
+                &mut store,
+                &forms,
+                &settings,
+                &submit("e1", Answer::Choice(0)),
+                &clock,
+            )
+            .unwrap();
+        assert_eq!(grade.verdict, Verdict::Wrong);
+        for id in ["e2", "e3"] {
+            let grade = run
+                .dont_know(&mut store, &forms, &settings, id, None, &clock)
+                .unwrap();
+            assert_eq!(grade.verdict, Verdict::Wrong, "{id}");
+        }
+        let summary = run.finish(&mut store, &settings, &clock).unwrap();
+        let ids = |lines: &[WordLine]| lines.iter().map(|l| l.item_id.clone()).collect::<Vec<_>>();
+        assert_eq!(
+            ids(&summary.to_watch),
+            [format!("{SKILL}#l:día"), format!("{SKILL}#e:2")]
+        );
+        assert_eq!(summary.practice_minutes, Some(1));
+
+        let mut run = LessonRun::start_lesson(&mut store, &lesson(2), "s2", &clock).unwrap();
+        run.submit(
+            &mut store,
+            &forms,
+            &settings,
+            &submit("e2", text("Buenos dias")),
+            &clock,
+        )
+        .unwrap();
+        let summary = run.finish(&mut store, &settings, &clock).unwrap();
+        assert!(summary.to_watch.is_empty(), "almost is not to watch");
+        assert!(summary.learned.is_empty(), "nothing new the second time");
+        assert_eq!(summary.practice_minutes, None);
+    }
+
     #[test]
     fn finishing_awards_xp_and_the_bonus() {
         let mut store = started();
@@ -1090,6 +1189,12 @@ mod tests {
                 goal_reached_now: false,
                 skill: None,
                 unit_complete: None,
+                learned: vec![
+                    WordLine::of(&format!("{SKILL}#l:día")),
+                    WordLine::of(&format!("{SKILL}#e:2")),
+                ],
+                to_watch: Vec::new(),
+                practice_minutes: None,
             }
         );
         let mut run = LessonRun::start_lesson(&mut store, &lesson(1), "s2", &clock).unwrap();

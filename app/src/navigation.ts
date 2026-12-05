@@ -11,7 +11,7 @@ export type Screen =
   | { name: 'sign_in'; lang: string | null }
   | { name: 'onboarding' }
   | { name: 'path'; lang: string }
-  | { name: 'lesson'; lang: string; started: LessonStarted }
+  | { name: 'lesson'; lang: string; started: LessonStarted; practice?: boolean }
   | { name: 'story'; lang: string; started: LessonStarted }
   | { name: 'review_empty'; lang: string; notice: string }
   | { name: 'stats'; lang: string }

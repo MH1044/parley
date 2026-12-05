@@ -42,10 +42,22 @@ interface Props {
   onStats: () => void
   /** Opens Settings, on its AI part when the learner chose their own key or a local model. */
   onSettings: (tab?: SettingsTab) => void
+  /** Next lesson was pressed at a lesson end: take the Continue step once the path has loaded. */
+  continueAtOnce?: boolean
+  /** The Continue step was taken (or there was none). */
+  onContinued?: () => void
 }
 
 /** The learning path: units and skills in order, the streak, today's XP, and the way in. */
-export default function Path({ lang, onStart, onNothingToReview, onStats, onSettings }: Props) {
+export default function Path({
+  lang,
+  onStart,
+  onNothingToReview,
+  onStats,
+  onSettings,
+  continueAtOnce = false,
+  onContinued,
+}: Props) {
   const [path, setPath] = useState<PathView | null>(null)
   const [detail, setDetail] = useState<Detail | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -118,6 +130,26 @@ export default function Path({ lang, onStart, onNothingToReview, onStats, onSett
       cancelled = true
     }
   }, [lang])
+
+  // Next lesson at a lesson end: the Continue step, once, as soon as the path is here.
+  useEffect(() => {
+    if (!continueAtOnce || !path) return
+    onContinued?.()
+    continueOn(path)
+    // Taken once per press of Next lesson; the handlers read the latest state when they run.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [continueAtOnce, path])
+
+  /**
+   * Continue: a finished unit's story comes first (module 19); a skill's first lesson opens on
+   * its page, so its words are shown before they are asked (module 15); later lessons start at
+   * once. Nothing when every skill is practised.
+   */
+  function continueOn(view: PathView) {
+    if (view.story_next) void startWrittenStory(view.story_next.skill_id)
+    else if (view.next?.first_lesson) void openSkill(view.next.skill_id)
+    else if (view.next_skill_id) void startLesson(view.next_skill_id)
+  }
 
   async function startLesson(skillId: string) {
     setBusy(true)
@@ -263,14 +295,7 @@ export default function Path({ lang, onStart, onNothingToReview, onStats, onSett
               type="button"
               className="primary"
               disabled={busy}
-              onClick={() => {
-                // A finished unit's story comes first (module 19); a skill's first lesson opens on
-                // its page, so its words are shown before they are asked (module 15); later
-                // lessons start at once.
-                if (path.story_next) void startWrittenStory(path.story_next.skill_id)
-                else if (path.next?.first_lesson) void openSkill(path.next.skill_id)
-                else if (path.next_skill_id) void startLesson(path.next_skill_id)
-              }}
+              onClick={() => continueOn(path)}
             >
               {t('path.continue')}
             </button>

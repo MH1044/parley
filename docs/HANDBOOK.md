@@ -143,7 +143,13 @@ row." from the second day of a streak. A lesson that masters its skill shows the
 with "Skill mastered: Asking the way." and what you can now do ("You can now ask for directions
 and understand them."); the lesson that finishes a unit's last skill says "Unit 4 complete:
 Around town" and, when the unit has a written story, offers **Read the story** as its main button.
-Reviews end the same way. There is no limit on lessons.
+A lesson with every answer right says "12 of 12 correct – perfect!". Under the moments,
+**Words you learned** lists the words the lesson taught ("la veste: jacket") and **Words to watch**
+the ones you got wrong, each once, with **Practise these now (about 1 min)**, a short session of
+both directions of each, offline, that counts as a review and ends with "Practice complete". The
+lesson end's bar has **Next lesson** (focused, so Enter starts it: the path's next step, the skill's
+page first for a new skill, a finished unit's story first) and **Back to my path** (Esc). Reviews
+end the same way ("Review complete"). There is no limit on lessons.
 
 **Reviews.** **Review** takes up to 20 due cards. With nothing due it says when the next review
 is ("Nothing to review. Next review: tomorrow at 09:00."), or, before your first lesson, "Nothing

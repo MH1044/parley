@@ -431,3 +431,118 @@ fn t17b_quitting_part_way_earns_the_checked_answers_xp() {
     let err = app.lesson_quit(&lesson.session_id).unwrap_err();
     assert_eq!(err.message, "This exercise is no longer available.");
 }
+
+/// Acceptance test 6: a first lesson lists the vocabulary it introduced in `learned`, in order,
+/// with each word's meaning; an item answered wrong twice is in `to_watch` once; an almost answer
+/// is not in it.
+#[test]
+fn t06_words_learned_and_words_to_watch() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut app = started(dir.path());
+    let skill = ok(app.path_get("es")).next_skill_id.unwrap();
+    let lesson = ok(app.lesson_start(&skill, "learn"));
+    let mut wrong_items: Vec<String> = Vec::new();
+    for exercise in &lesson.exercises {
+        // Every pick-the-meaning answered with a wrong option; everything else right.
+        let answer = match &exercise.body {
+            Body::PickMeaning { answer_index, .. } => {
+                if !wrong_items.contains(&exercise.item_id) {
+                    wrong_items.push(exercise.item_id.clone());
+                }
+                Answer::Choice((answer_index + 1) % 4)
+            }
+            _ => right_answer(exercise),
+        };
+        ok(app.exercise_submit(
+            &lesson.session_id,
+            &exercise.id,
+            &answer,
+            Some(4_000),
+            false,
+        ));
+    }
+    let summary = ok(app.lesson_finish(&lesson.session_id));
+    assert!(!summary.learned.is_empty(), "a first lesson teaches words");
+    assert!(
+        summary
+            .learned
+            .iter()
+            .all(|line| line.item_id.contains("#l:")
+                && !line.target.is_empty()
+                && !line.meaning.is_empty())
+    );
+    let watched: Vec<String> = summary.to_watch.iter().map(|l| l.item_id.clone()).collect();
+    assert_eq!(watched, wrong_items, "each wrong item once, in order");
+    assert!(summary.to_watch.iter().all(|line| !line.target.is_empty()));
+    let expected_minutes =
+        (!wrong_items.is_empty()).then(|| minutes_for(2 * wrong_items.len() as u32));
+    assert_eq!(summary.practice_minutes, expected_minutes);
+}
+
+/// Acceptance test 7: practice_start over two missed items gives their four exercises in a
+/// review session, which counts its correct answers and the review's 5 XP; an empty list and an
+/// unknown id are refused.
+#[test]
+fn t07_practice_these_now() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut app = started(dir.path());
+    let skill = ok(app.path_get("es")).next_skill_id.unwrap();
+    let lesson = ok(app.lesson_start(&skill, "learn"));
+    let mut items: Vec<String> = Vec::new();
+    for exercise in &lesson.exercises {
+        ok(app.exercise_submit(
+            &lesson.session_id,
+            &exercise.id,
+            &right_answer(exercise),
+            Some(4_000),
+            false,
+        ));
+        if exercise.item_id.contains("#l:") && !items.contains(&exercise.item_id) && items.len() < 2
+        {
+            items.push(exercise.item_id.clone());
+        }
+    }
+    ok(app.lesson_finish(&lesson.session_id));
+    assert_eq!(items.len(), 2);
+    let practice = ok(app.practice_start(&items));
+    assert_eq!(practice.kind, "review");
+    assert_eq!(practice.exercises.len(), 4);
+    let mut asked: Vec<String> = practice
+        .exercises
+        .iter()
+        .map(|e| e.item_id.clone())
+        .collect();
+    asked.sort();
+    asked.dedup();
+    let mut expected = items.clone();
+    expected.sort();
+    assert_eq!(
+        asked, expected,
+        "both directions of each item, nothing else"
+    );
+    for exercise in &practice.exercises {
+        ok(app.exercise_submit(
+            &practice.session_id,
+            &exercise.id,
+            &right_answer(exercise),
+            Some(4_000),
+            false,
+        ));
+    }
+    let summary = ok(app.lesson_finish(&practice.session_id));
+    assert_eq!(summary.xp, 5 + summary.correct);
+    assert!(summary.skill.is_none() && summary.learned.is_empty());
+
+    let err = app.practice_start(&[]).unwrap_err();
+    assert_eq!(
+        (err.code.as_str(), err.message.as_str()),
+        ("invalid_input", "There is nothing to practise.")
+    );
+    let err = app
+        .practice_start(&["es.a1.u01.s01#l:nada".to_string()])
+        .unwrap_err();
+    assert_eq!(
+        (err.code.as_str(), err.message.as_str()),
+        ("not_found", "This word is not in the course.")
+    );
+}

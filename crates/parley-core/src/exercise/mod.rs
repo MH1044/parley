@@ -16,7 +16,7 @@ pub use check::{Allowed, CheckCtx, CheckFailure, check_exercise, coverage, max_w
 pub use compose::{Capabilities, ComposeRequest, Plan, PlanEntry, compose};
 pub use run::{
     LessonPaused, LessonRun, LessonSummary, RunError, RunSettings, SkillOutcome, Submission,
-    UnitComplete,
+    UnitComplete, WordLine,
 };
 pub use template::{
     TemplateCtx, english_order, give_english_order, is_english_order, template, template_lesson,

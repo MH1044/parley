@@ -179,6 +179,15 @@ pub async fn explain_answer(
     .map_err(|_| unfinished())?
 }
 
+/// **Practise these now** (module 15): a short review session over the given items, offline.
+#[tauri::command(rename_all = "snake_case")]
+pub fn practice_start(
+    state: State<'_, AppState>,
+    item_ids: Vec<String>,
+) -> Result<LessonStarted, AppError> {
+    state.with(|p| p.practice_start(&item_ids))
+}
+
 /// **I don't know**: wrong, with the answer to show; the card comes back soon.
 #[tauri::command(rename_all = "snake_case")]
 pub fn exercise_dont_know(

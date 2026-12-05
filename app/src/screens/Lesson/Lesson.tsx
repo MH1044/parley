@@ -11,6 +11,7 @@ import {
   explainNotes,
   lessonFinish,
   lessonQuit,
+  practiceStart,
   lessonStart,
   onAiStatus,
   sessionSkip,
@@ -53,6 +54,12 @@ interface Props {
   lang: string
   /** Back to the path, after the summary or on quitting; with what quitting earned, to show. */
   onExit: (message?: string) => void
+  /** Next lesson at the lesson end (module 15): back to the path, which takes its next step. */
+  onNextLesson?: () => void
+  /** Practise these now started a practice session. */
+  onPractice?: (started: LessonStarted) => void
+  /** This session is a practice of the words to watch (its end says Practice complete). */
+  practice?: boolean
   /** A written story started from the lesson end (module 19): the story screen takes over. */
   onStory?: (started: LessonStarted) => void
 }
@@ -110,7 +117,15 @@ function firstAccepted(exercise: Exercise): string | null {
  * every later speaking exercise of the lesson with no grade, and so does a lesson opened while
  * speaking exercises are off, skipped for the hour, or without a microphone.
  */
-export default function Lesson({ started, lang, onExit, onStory }: Props) {
+export default function Lesson({
+  started,
+  lang,
+  onExit,
+  onStory,
+  onNextLesson,
+  onPractice,
+  practice = false,
+}: Props) {
   const exercises = started.exercises
   const [index, setIndex] = useState(0)
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT)
@@ -390,6 +405,20 @@ export default function Lesson({ started, lang, onExit, onStory }: Props) {
       // The checked answers are kept either way; only the message is lost.
     }
     onExit(message)
+  }
+
+  /** Practise these now: a short session over the words to watch, which replaces this one. */
+  async function practise(itemIds: string[]) {
+    if (busy || !onPractice) return
+    setBusy(true)
+    try {
+      const next = await practiceStart(itemIds)
+      if (next) onPractice(next)
+    } catch (reason) {
+      setError(errorMessage(reason))
+    } finally {
+      setBusy(false)
+    }
   }
 
   /** "Quit this lesson?", remembering what had the focus. */
@@ -681,7 +710,11 @@ export default function Lesson({ started, lang, onExit, onStory }: Props) {
     return (
       <Summary
         summary={summary}
+        kind={practice ? 'practice' : started.kind === 'review' ? 'review' : 'lesson'}
         onContinue={() => onExit()}
+        onNextLesson={onNextLesson}
+        onPractise={onPractice ? (ids) => void practise(ids) : undefined}
+        busy={busy}
         onReadStory={onStory ? (skillId) => void readStory(skillId) : undefined}
       />
     )

@@ -24,19 +24,19 @@ use crate::ai::{
     OFFLINE_LESSON, ProviderKind, lesson_checks,
 };
 use crate::api::{LessonStarted, NOTHING_TO_REVIEW_YET, next_review_notice};
-use crate::content::{Example, Lang, tokenise};
+use crate::content::{Example, ItemKind, Lang, tokenise};
 use crate::env::{Clock, Rng};
 use crate::error::{AppError, ErrorCode};
 use crate::exercise::compose::{kind_for, space_out_mirrors};
 use crate::exercise::{
     Allowed, Capabilities, ComposeRequest, Lesson, LessonPaused, LessonRun, LessonSummary, Origin,
     Plan, PlanEntry, RunError, RunSettings, SkillOutcome, Submission, TemplateCtx, UnitComplete,
-    compose, give_english_order, template_lesson,
+    WordLine, compose, give_english_order, template_lesson,
 };
 use crate::game::can_now;
 use crate::grading::{Answer, Grade};
 use crate::settings::Settings;
-use crate::srs::{SkillState, due_queue, skill_state};
+use crate::srs::{Facet, SkillState, due_queue, skill_state};
 use crate::store::{Store, StoreError};
 
 /// The chosen provider's client, or why there is none.
@@ -720,6 +720,100 @@ impl Parley {
         })
     }
 
+    /// **Practise these now** (module 15): a short review session over `item_ids` of the active
+    /// course, both directions of each (the composer's kind rules), no new items, offline. An
+    /// empty list → "There is nothing to practise."; an id that is not an item of the active
+    /// course → "This word is not in the course."
+    pub fn practice_start(&mut self, item_ids: &[String]) -> Result<LessonStarted, AppError> {
+        let mut ids: Vec<&str> = Vec::new();
+        for id in item_ids {
+            if !ids.contains(&id.as_str()) {
+                ids.push(id);
+            }
+        }
+        if ids.is_empty() {
+            return Err(AppError::new(
+                ErrorCode::InvalidInput,
+                "There is nothing to practise.",
+            ));
+        }
+        let code = self
+            .settings
+            .active_course
+            .clone()
+            .ok_or_else(not_started)?;
+        let lang = self.lang(&code)?;
+        let store = open_store(&mut self.store)?;
+        if store.course(lang)?.is_none() {
+            return Err(not_started());
+        }
+        let course = &self.content[&lang];
+        let not_in_course =
+            || AppError::new(ErrorCode::NotFound, "This word is not in the course.");
+        let mut entries = Vec::new();
+        let mut latest: Option<(i64, String)> = None;
+        for id in ids {
+            let item = store.item(id).map_err(|_| not_in_course())?;
+            if item.lang != lang || item.retired {
+                return Err(not_in_course());
+            }
+            if let Ok(info) = store.skill_info(&item.skill_id)
+                && info.ord >= 0
+                && latest.as_ref().is_none_or(|(ord, _)| info.ord > *ord)
+            {
+                latest = Some((info.ord, info.id));
+            }
+            for facet in [Facet::Receptive, Facet::Productive] {
+                entries.push(PlanEntry {
+                    n: entries.len() as u32 + 1,
+                    item_id: item.id.clone(),
+                    facet,
+                    kind: kind_for(&item, facet),
+                    focus: item.target.clone(),
+                    new: false,
+                });
+            }
+        }
+        let skill_id = latest.map(|(_, id)| id).unwrap_or_default();
+        space_out_mirrors(&mut entries);
+        let plan = Plan { entries };
+        let clock = &*self.env.clock;
+        let rng = &mut *self.env.rng;
+        let (lesson, credits) = build_template(
+            &self.config.data_dir,
+            store,
+            course,
+            &skill_id,
+            &plan,
+            0,
+            rng,
+        );
+        let id = session_id("s", rng);
+        let run = LessonRun::start_review(store, lang, lesson.exercises.clone(), &id, clock)?;
+        self.runs.insert(
+            id.clone(),
+            ActiveRun {
+                lang,
+                run,
+                skill_id: None,
+                judging_stopped: false,
+                skill_before: None,
+            },
+        );
+        Ok(LessonStarted {
+            session_id: id,
+            kind: "review".into(),
+            skill_id: None,
+            origin: Origin::Template,
+            exercises: lesson.exercises,
+            attributions: credits,
+            notice: None,
+            ai_error: None,
+            story: None,
+            reading: None,
+        })
+    }
+
     /// Grades one answer of a run in progress (module 03's grade) and reviews its card, offline:
     /// an unchecked answer is left for `judge_begin` (module 08).
     pub fn exercise_submit(
@@ -842,6 +936,9 @@ impl Parley {
             .run
             .finish(store, &run_settings(&self.settings), clock)
             .map_err(run_error)?;
+        if let Some(course) = self.content.get(&active.lang) {
+            fill_words(course, &mut summary);
+        }
         if let (Some(skill_id), Some(before)) = (&active.skill_id, active.skill_before) {
             let after = skill_state(store, skill_id, clock.now_ms())?;
             if let Some(course) = self.content.get(&active.lang) {
@@ -852,6 +949,35 @@ impl Parley {
         }
         Ok(summary)
     }
+}
+
+/// The lesson end's word lists in words (module 15): each line's target and first English
+/// meaning from the course. **Words you learned** keeps vocabulary items; a line whose item the
+/// course no longer has is dropped.
+fn fill_words(course: &Course, summary: &mut LessonSummary) {
+    let find = |id: &str| course.items.iter().find(|item| item.id == id);
+    let fill = |line: &mut WordLine, item: &crate::content::Item| {
+        line.target = item.target.clone();
+        line.meaning = item.en.first().cloned().unwrap_or_default();
+    };
+    summary
+        .learned
+        .retain_mut(|line| match find(&line.item_id) {
+            Some(item) if item.kind == ItemKind::Vocab => {
+                fill(line, item);
+                true
+            }
+            _ => false,
+        });
+    summary
+        .to_watch
+        .retain_mut(|line| match find(&line.item_id) {
+            Some(item) => {
+                fill(line, item);
+                true
+            }
+            None => false,
+        });
 }
 
 /// What a lesson did to its skill (module 15): the skill's states before and after, with

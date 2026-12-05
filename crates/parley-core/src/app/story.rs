@@ -318,6 +318,9 @@ impl Parley {
             goal_xp,
         })?;
         Ok(LessonSummary {
+            learned: Vec::new(),
+            to_watch: Vec::new(),
+            practice_minutes: None,
             xp,
             correct,
             // A question's answer is always right or wrong: none is left unchecked.

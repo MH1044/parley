@@ -26,6 +26,8 @@ import { t } from './strings'
 
 export default function App() {
   const [navigation, setNavigation] = useState<Navigation>(() => outside({ name: 'loading' }))
+  // Next lesson at a lesson end: the path takes its Continue step as soon as it has loaded.
+  const [continueOnPath, setContinueOnPath] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   // Bumped to run app_start again: after a restore, after deleting everything, or on retry.
   const [launches, setLaunches] = useState(0)
@@ -167,6 +169,8 @@ export default function App() {
         <Path
           key={`${step}:${lang}`}
           lang={lang}
+          continueAtOnce={continueOnPath}
+          onContinued={() => setContinueOnPath(false)}
           onStart={(started) =>
             setNavigation((current) =>
               begin(
@@ -192,7 +196,18 @@ export default function App() {
           key={screen.started.session_id}
           started={screen.started}
           lang={screen.lang}
+          practice={screen.practice}
           onExit={endActivity(screen.lang)}
+          onNextLesson={() => {
+            // Back on the path, which takes its next step at once (module 15).
+            setContinueOnPath(true)
+            const lang = screen.lang
+            setNavigation((current) => end(current, lang))
+          }}
+          onPractice={(practice) => {
+            const lang = screen.lang
+            setNavigation((current) => begin(current, { name: 'lesson', lang, started: practice, practice: true }))
+          }}
           onStory={(story) => {
             const lang = screen.lang
             setNavigation((current) => begin(current, { name: 'story', lang, started: story }))

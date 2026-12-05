@@ -271,4 +271,8 @@ values come from this spec and modules 02 and 03.
 
 ## Status
 
-In progress: Scope 1, Scope 5 and 10 (the goal and skill-mastered moments, and unit complete), Scope 7 (2026-12-03)
+In progress: Scope 1, Scope 5 and 10 (the goal and skill-mastered moments, and unit complete), Scope 7 (2026-12-03);
+Scope 4 and 6, the lesson end's word lists, Practise these now (`practice_start`), Next lesson and
+Back to my path, and "– perfect!" for a lesson with every answer right (2026-12-05). Not yet: "1
+more lesson to master {skill}." and "You earned a streak freeze." (`one_more_to_master`,
+`freeze_earned`).
