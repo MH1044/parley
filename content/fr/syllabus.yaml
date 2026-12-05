@@ -39,7 +39,7 @@ units:
         examples:
           - {id: 1, target: "Bonjour, ça va ?", en: ["Hello, how are you?", "Hi, how is it going?"]}
           - {id: 2, target: "Salut, Marie !", en: ["Hi, Marie!"]}
-          - {id: 3, target: "Ça va bien, merci. Et toi ?", en: ["I am fine, thank you. And you?", "Fine, thanks. And you?"]}
+          - {id: 3, target: "Ça va bien, merci. Et toi ?", en: ["I am fine, thank you. And you?", "Fine, thanks. And you?", "I am well, thank you. And you?", "Very well, thank you. And you?"]}
           - {id: 4, target: "Bonsoir, Paul.", en: ["Good evening, Paul."]}
           - {id: 5, target: "Au revoir et merci !", en: ["Goodbye and thank you!"]}
           - {id: 6, target: "Très bien, merci.", en: ["Very well, thank you.", "Very good, thanks."]}

@@ -427,7 +427,7 @@ units:
           - {id: 2, target: "Está muy cerca.", en: ["It's very close.", "It is very near."]}
           - {id: 3, target: "No está lejos de aquí.", en: ["It's not far from here.", "It is not far from here."]}
           - {id: 4, target: "¿Qué hay para comer?", en: ["What is there to eat?", "What's there to eat?"]}
-          - {id: 5, target: "Estoy bien, ¿y tú?", en: ["I'm fine, and you?", "I am fine, and you?"]}
+          - {id: 5, target: "Estoy bien, ¿y tú?", en: ["I'm fine, and you?", "I am fine, and you?", "I am well, and you?"]}
           - {id: 6, target: "No hay café.", en: ["There's no coffee.", "There is no coffee."]}
           - {id: 7, target: "Ellos están allí.", en: ["They're there.", "They are over there."]}
           - {id: 8, target: "¿Quién está ahí?", en: ["Who's there?", "Who is there?"]}
