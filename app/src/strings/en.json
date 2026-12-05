@@ -213,6 +213,7 @@
   "summary.practise": "Practise these now (about {m} min)",
   "summary.next_lesson": "Next lesson",
   "summary.freeze_earned": "Freeze earned – a missed day won't break your streak.",
+  "summary.perfect_bonus": "+{n} perfect bonus",
   "summary.back": "Back to my path",
   "summary.goal_reached": "Goal reached: {goal} of {goal} XP.",
   "summary.skill_mastered": "Skill mastered: {skill}.",

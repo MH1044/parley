@@ -926,3 +926,9 @@ button.match.pair-wrong {
 .week-day.future {
   opacity: 0.5;
 }
+
+/* The perfect bonus under the lesson's XP. */
+.summary .bonus {
+  margin: 0.25rem 0 0.5rem;
+  font-weight: 600;
+}

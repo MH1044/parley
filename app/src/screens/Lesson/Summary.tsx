@@ -73,6 +73,12 @@ export default function Summary({
     <main className="summary">
       <h1>{title}</h1>
       <p className="xp">{t('summary.xp', { xp: summary.xp })}</p>
+      {(summary.perfect_bonus ?? 0) > 0 && (
+        <p className="bonus">
+          <span aria-hidden="true">✨ </span>
+          {t('summary.perfect_bonus', { n: summary.perfect_bonus ?? 0 })}
+        </p>
+      )}
       <p>
         {perfect
           ? t('summary.perfect', { correct: summary.correct, checked: summary.checked })

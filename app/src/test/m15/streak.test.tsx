@@ -63,4 +63,26 @@ describe('The streak', () => {
     render(<Summary summary={summary as never} onContinue={() => {}} />)
     expect(screen.getByText("Freeze earned – a missed day won't break your streak.")).toBeInTheDocument()
   })
+
+  it('shows the perfect bonus of a lesson with no wrong answer', () => {
+    const summary = {
+      xp: 27,
+      correct: 12,
+      checked: 12,
+      unchecked: 0,
+      total: 12,
+      streak: 2,
+      freezes: 0,
+      record_week: false,
+      message: null,
+      daily_xp: 27,
+      goal_xp: 20,
+      perfect_bonus: 5,
+    }
+    render(<Summary summary={summary as never} onContinue={() => {}} />)
+    expect(screen.getByText('+5 perfect bonus')).toBeInTheDocument()
+    cleanup()
+    render(<Summary summary={{ ...summary, perfect_bonus: 0 } as never} onContinue={() => {}} />)
+    expect(screen.queryByText('+5 perfect bonus')).toBeNull()
+  })
 })

@@ -14,7 +14,9 @@ use super::types::{Body, Exercise, Lesson};
 use crate::content::{Forms, Lang};
 use crate::env::{Clock, LocalDate, local_date};
 use crate::error::AppError;
-use crate::game::{SessionKind, SessionResult, WEEKLY_RECORD, goal_crossed, minutes_for, xp_for};
+use crate::game::{
+    SessionKind, SessionResult, WEEKLY_RECORD, XP_NO_WRONG, goal_crossed, minutes_for, xp_for,
+};
 use crate::grading::{
     AccentLeniency, Answer, Feedback, FeedbackKind, Grade, Verdict, accept_learner_answer, grade,
     grade_ctx, normalise, plain_variant, sentence_start,
@@ -127,6 +129,9 @@ pub struct LessonSummary {
     /// This session earned a streak freeze: "Freeze earned – a missed day won't break your
     /// streak." (module 15; the test report's wording).
     pub freeze_earned: bool,
+    /// The XP a finished lesson with no wrong answer earns on top (already in `xp`): "+5 perfect
+    /// bonus" at the lesson end (Top 25 #18 of the test report); 0 otherwise.
+    pub perfect_bonus: u32,
 }
 
 /// One line of a lesson end's word lists: "la veste: jacket". The runner gives the item id; the
@@ -867,6 +872,12 @@ impl LessonRun {
             .filter(|v| **v == Verdict::Unchecked)
             .count() as u32;
         let exercises = verdicts.len() as u32;
+        let perfect_bonus =
+            if self.kind == SessionKind::Lesson && !verdicts.contains(&Verdict::Wrong) {
+                XP_NO_WRONG
+            } else {
+                0
+            };
         let xp = xp_for(&SessionResult {
             kind: self.kind,
             verdicts,
@@ -913,6 +924,7 @@ impl LessonRun {
             to_watch,
             practice_minutes,
             freeze_earned: done.freeze_earned,
+            perfect_bonus,
         })
     }
 }
@@ -1588,6 +1600,8 @@ mod tests {
                 to_watch: Vec::new(),
                 practice_minutes: None,
                 freeze_earned: false,
+                // "Buenos dias" was almost, not wrong, so the lesson had no wrong answer.
+                perfect_bonus: 5,
             }
         );
         let mut run = LessonRun::start_lesson(&mut store, &lesson(1), "s2", &clock).unwrap();

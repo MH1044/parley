@@ -324,6 +324,7 @@ impl Parley {
             to_watch: Vec::new(),
             practice_minutes: None,
             freeze_earned: false,
+            perfect_bonus: 0,
             xp,
             correct,
             // A question's answer is always right or wrong: none is left unchecked.

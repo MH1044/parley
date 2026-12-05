@@ -159,7 +159,8 @@ earned – a missed day won't break your streak." A lesson that masters its skil
 with "Skill mastered: Asking the way." and what you can now do ("You can now ask for directions
 and understand them."); the lesson that finishes a unit's last skill says "Unit 4 complete:
 Around town" and, when the unit has a written story, offers **Read the story** as its main button.
-A lesson with every answer right says "12 of 12 correct – perfect!". Under the moments,
+A lesson with every answer right says "12 of 12 correct – perfect!", and one with no wrong
+answer shows the 5 XP it earned for that under its XP: "+5 perfect bonus". Under the moments,
 **Words you learned** lists the words the lesson taught ("la veste: jacket") and **Words to watch**
 the ones you got wrong, each once, with **Practise these now (about 1 min)**, a short session of
 both directions of each, offline, that counts as a review and ends with "Practice complete". The

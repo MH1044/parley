@@ -10,4 +10,4 @@ pub use progress::{can_now, goal_crossed, lessons_about, minutes_for};
 pub use streak::{
     DayRow, FreezeEvent, FreezeKind, StreakState, WEEKLY_RECORD, streak, weekly_record,
 };
-pub use xp::{SessionKind, SessionResult, story_xp, xp_for};
+pub use xp::{SessionKind, SessionResult, XP_NO_WRONG, story_xp, xp_for};

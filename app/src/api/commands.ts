@@ -561,6 +561,8 @@ export interface LessonSummary {
   practice_minutes?: number | null
   /** This session earned a streak freeze (module 15). */
   freeze_earned?: boolean
+  /** The XP a lesson with no wrong answer earned on top (already in xp): "+5 perfect bonus". */
+  perfect_bonus?: number
 }
 
 /** A lesson's skill at its end (module 15). */

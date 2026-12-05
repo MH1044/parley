@@ -48,7 +48,7 @@ const XP_LESSON: u32 = 10;
 /// XP for finishing a review session.
 const XP_REVIEW: u32 = 5;
 /// Extra XP for a finished lesson with no wrong answer.
-const XP_NO_WRONG: u32 = 5;
+pub const XP_NO_WRONG: u32 = 5;
 /// XP for finishing a story, and per correct answer to its questions
 /// (docs/PUBLIK-INTEGRATION.md §6.4).
 const XP_STORY: u32 = 10;
