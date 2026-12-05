@@ -282,6 +282,11 @@ moment (`freeze_earned`, true when the session wrote a new earned freeze event) 
 the streak as "🔥 {n} days" with this week's row of dots (`PathView.week`, Monday to Sunday:
 practised, kept by a freeze, not practised, to come), from the test report (2026-12-05). The
 perfect bonus line, "+5 perfect bonus" (`perfect_bonus`: module 03's 5 XP for a lesson with no
-wrong answer, already in the XP), from the test report (2026-12-05). Not yet: "1 more lesson to
-master {skill}." (`one_more_to_master`). Scope 9, the path: the Next card, unit levels, "You are here" scrolled into
+wrong answer, already in the XP), from the test report (2026-12-05). On the path, the level line
+"Level: {level} · {percent}% of the way to {next}" (the CEFR level of the first unit with a skill
+not practised, mastered or tested out, and the share of that level's skills that are, rounded
+down), worked out in the interface from the path view; and in Stats, under "What you can do",
+the can-do lines of those skills, taken from the path view, so Stats' own data is unchanged (Top
+25 #19 of the test report, 2026-12-05). Not yet: "1 more lesson to master {skill}."
+(`one_more_to_master`). Scope 9, the path: the Next card, unit levels, "You are here" scrolled into
 view, the Mastered badge, and locked units folded (2026-12-05).

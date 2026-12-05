@@ -89,7 +89,9 @@ yet. Then your streak ("🔥 3 days", with this week's days under it as dots, Mo
 filled for a day you practised, ringed for one a freeze kept, faint for days to come) and today's
 goal, a ring that fills with today's XP
 ("12 of 20 XP today") and stops full once the goal is met ("20 of 20 · goal reached", however far
-past it the day goes; the extra XP still counts in Stats and the weekly record), then a Next card
+past it the day goes; the extra XP still counts in Stats and the weekly record), your level
+("Level: A1 · 34% of the way to A2": the level of the first unit with a skill not yet practised,
+and the share of that level's skills practised, mastered or tested out), then a Next card
 that says what comes next ("Next: Clothes · lesson 2 of about 4", or "Next: the story of Unit 4 ·
 Around town") above **Continue** (the next lesson of the first skill you can learn; before a skill's first lesson it
 opens the skill's page, so you see its words before you are asked them; and when you have just
@@ -175,7 +177,9 @@ to review yet. Finish a lesson to start your reviews."
 **Stats.** The streak and freezes, the last 30 days, this week's XP and your best earlier week,
 words known (vocabulary you have practised and would recall now with at least 90% likelihood; a
 word skipped by the placement test counts once a lesson or review has asked it), the share of reviews
-recalled in the last 30 days, your level from the placement test, and every skill's state. Before
+recalled in the last 30 days, your level from the placement test, under "What you can do" the
+can-do line of every skill you have practised, mastered or tested out ("I can say hello and
+goodbye and ask how someone is."), and every skill's state. Before
 your first lesson: "Finish a lesson to see your stats."
 
 **Settings.** *Learning*: the daily goal, how accents are graded (an accent slip is almost right,

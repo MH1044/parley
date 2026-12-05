@@ -63,6 +63,7 @@
   "path.settings": "Settings",
   "path.unit": "Unit {n}: {title} · {cefr}",
   "path.next_region": "Next",
+  "path.level": "Level: {level} · {percent}% of the way to {next}",
   "path.next": "Next: {skill} · lesson {n} of about {m}",
   "path.next_story": "Next: the story of Unit {n} · {title}",
   "path.you_are_here": "You are here",
@@ -236,6 +237,7 @@
   "stats.day": "{date}: {xp} XP",
   "stats.day_frozen": "{date}: kept by a streak freeze",
   "stats.skills": "Skills",
+  "stats.can_do": "What you can do",
 
   "settings.title": "Settings",
   "settings.learning": "Learning",

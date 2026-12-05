@@ -932,3 +932,8 @@ button.match.pair-wrong {
   margin: 0.25rem 0 0.5rem;
   font-weight: 600;
 }
+
+/* The level line on the path. */
+.path .level {
+  margin: 0.25rem 0;
+}

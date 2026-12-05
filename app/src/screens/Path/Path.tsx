@@ -26,6 +26,7 @@ import type { SettingsTab } from '../Settings/Settings'
 import { languageName, t } from '../../strings'
 import MasteredBadge from '../../components/MasteredBadge'
 import { stateLabel } from './labels'
+import { levelOf } from './level'
 import SkillDetail from './SkillDetail'
 
 /** How long a start may take before the path says "Getting your lesson…". */
@@ -280,6 +281,9 @@ export default function Path({
     return <Loading onUseCoursePack={() => void takeCoursePack(writing)} />
   }
 
+  // The level line: "Level: A1 · 34% of the way to A2" (Top 25 #19 of the test report).
+  const level = path ? levelOf(path) : null
+
   // Until the path arrives, a calm placeholder and no buttons: in testing, a half-drawn header
   // read "Review (0)" for a second or more, and a press on it did nothing.
   if (!path && !error) {
@@ -304,6 +308,7 @@ export default function Path({
           <>
             <StreakBadge streak={path.streak} freezes={path.freezes} week={path.week} />
             <GoalRing xp={path.today_xp} goal={path.goal_xp} />
+            {level && <p className="level">{t('path.level', level)}</p>}
           </>
         )}
         {(path?.next_skill_id || path?.story_next) && (

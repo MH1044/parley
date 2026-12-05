@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { errorMessage, statsGet, type Stats as StatsView } from '../../api/commands'
+import { errorMessage, pathGet, statsGet, type Stats as StatsView } from '../../api/commands'
 import StreakBadge from '../../components/StreakBadge'
 import { t } from '../../strings'
 import { stateLabel } from '../Path/labels'
+import { skillDone } from '../Path/level'
 
 interface Props {
   lang: string
@@ -13,6 +14,27 @@ interface Props {
 export default function Stats({ lang, onBack }: Props) {
   const [stats, setStats] = useState<StatsView | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // The can-do lines of the skills done (practised, mastered or tested out), from the path, which
+  // carries them; none while it has not answered or when it fails.
+  const [canDo, setCanDo] = useState<string[]>([])
+
+  useEffect(() => {
+    let cancelled = false
+    pathGet(lang).then(
+      (path) => {
+        if (cancelled || !path) return
+        setCanDo(
+          path.units.flatMap((unit) =>
+            unit.skills.filter((skill) => skillDone(skill) && skill.can_do).map((skill) => skill.can_do),
+          ),
+        )
+      },
+      () => {},
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [lang])
 
   useEffect(() => {
     let cancelled = false
@@ -84,6 +106,16 @@ export default function Stats({ lang, onBack }: Props) {
                 })}
           </p>
           {stats.cefr_estimate && <p>{t('stats.level', { cefr: stats.cefr_estimate })}</p>}
+          {canDo.length > 0 && (
+            <section>
+              <h2>{t('stats.can_do')}</h2>
+              <ul className="can-do">
+                {canDo.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </section>
+          )}
           <section>
             <h2>{t('stats.skills')}</h2>
             <ul className="skill-progress">
