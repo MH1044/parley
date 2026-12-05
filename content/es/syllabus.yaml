@@ -32,7 +32,7 @@ units:
           - {lemma: día, pos: noun, gender: m, en: [day], rank: 127}
           - {lemma: tarde, pos: noun, gender: f, en: [afternoon, evening], rank: 253}
           - {lemma: noche, pos: noun, gender: f, en: [night], rank: 252}
-          - {lemma: tal, pos: adv, en: [such], rank: 584}
+          - {lemma: tal, pos: adv, en: ["how (in ¿qué tal?)", such], rank: 584}
           - {lemma: gracias, pos: intj, en: [thank you, thanks], rank: 470}
           - {lemma: bien, pos: adv, en: [well, fine], rank: 94}
           - {lemma: muy, pos: adv, en: [very], rank: 90}

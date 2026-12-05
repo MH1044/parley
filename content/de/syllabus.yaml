@@ -63,14 +63,14 @@ units:
           Sie sind. Sie with a capital letter is the polite you, for adults you do not
           know; du is for friends, family and children. Herr and Frau go before a surname
           when you address someone politely. Freut mich (pleased to meet you) is short for
-          es freut mich, from freuen (to please).
+          es freut mich (it pleases me), from freuen: freut is its form after es.
         lemmas:
           - {lemma: heißen, pos: verb, en: [to be called], rank: 363}
           - {lemma: sein, pos: verb, en: [to be], rank: 12}
           - {lemma: Name, pos: noun, gender: m, en: [name], rank: 471}
           - {lemma: Herr, pos: noun, gender: m, en: [Mr, gentleman], rank: 616}
-          - {lemma: Frau, pos: noun, gender: f, en: [Mrs, Ms, woman], rank: 280}
-          - {lemma: freuen, pos: verb, en: [to please, to be glad], rank: 601}
+          - {lemma: Frau, pos: noun, gender: f, en: [woman, Mrs, Ms], rank: 280}
+          - {lemma: freuen, pos: verb, en: [to be glad, to please], rank: 601}
           - {lemma: Entschuldigung, pos: intj, en: [excuse me, sorry], rank: 1755}
         examples:
           - {id: 1, target: "Ich heiße Anna.", en: ["My name is Anna.", "I am called Anna."]}
