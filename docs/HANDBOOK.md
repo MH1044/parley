@@ -805,7 +805,9 @@ and extra spaces never count (`¿Qué  TAL?` is `qué tal`). Then, in order:
   contractions written out on both sides: "it's not far" is right for "It is not far.", "I
   cannot find it" for "I can't find it", "What's your name?" for "What is your name?".
 - **article** (vocabulary nouns): the noun without its article is almost ("Almost: remember the
-  article: el día"); the noun with another article is wrong ("Día is masculine: el día.").
+  article: el día"), and so is the noun alone with an accent slip as well ("dia": "Almost: remember
+  the article and the accent: el día"); the noun with another article is wrong ("Día is masculine:
+  el día.").
 - **accent**: it differs only in accents, or in German writes `ae`, `oe`, `ue`, `ss` or drops the
   umlaut: almost with the default setting ("Almost: mind the accent: días"), wrong with
   `strict`, correct with a note with `ignore`. A German word whose only difference is `ss` for

@@ -501,6 +501,24 @@ pub fn grade(ctx: &GradeCtx, ex: &Exercise, answer: &Answer) -> Grade {
                 vec![target.clone()],
             );
         }
+        // The noun alone with an accent slip as well, "dia" for "el día" (added after testing,
+        // 2026-12-03: it was left unchecked): almost, or wrong under the strict accent setting.
+        if accent_equal(ctx.lang, &given, &noun_norm) {
+            let (verdict, opening) = match ctx.leniency {
+                AccentLeniency::Strict => (Verdict::Wrong, "Wrong"),
+                AccentLeniency::Lenient | AccentLeniency::Ignore => (Verdict::Almost, "Almost"),
+            };
+            return graded(
+                kind,
+                verdict,
+                vec![Tag::Article, Tag::Accent],
+                Some(format!(
+                    "{opening}: remember the article and the accent: {target}"
+                )),
+                Some(target.clone()),
+                vec![target.clone()],
+            );
+        }
         let own_article = normalise(ctx.lang, &noun.article);
         let other_article = definite_articles(ctx.lang)
             .iter()
@@ -1046,6 +1064,31 @@ mod tests {
         let ignore = ctx(&forms, Lang::De, AccentLeniency::Ignore);
         let g = grade(&ignore, &listen("heißen"), &text("heissen"));
         assert_eq!(g.message.as_deref(), Some("Note the ß: heißen"));
+    }
+
+    /// The noun alone with an accent slip: almost, naming the article and the accent; wrong when
+    /// accents are strict.
+    #[test]
+    fn a_noun_without_its_article_and_its_accent_is_almost() {
+        let forms = forms();
+        let mut c = ctx(&forms, Lang::Es, AccentLeniency::Lenient);
+        c.noun = noun_info(Lang::Es, "el día", &forms);
+        let ex = to_target(&["el día"]);
+        let g = grade(&c, &ex, &text("dia"));
+        assert_eq!(g.verdict, Verdict::Almost);
+        assert_eq!(g.tags, [Tag::Article, Tag::Accent]);
+        assert_eq!(
+            g.message.as_deref(),
+            Some("Almost: remember the article and the accent: el día")
+        );
+        assert_eq!(g.rating, Some(Rating::Hard));
+        c.leniency = AccentLeniency::Strict;
+        let g = grade(&c, &ex, &text("dia"));
+        assert_eq!(g.verdict, Verdict::Wrong);
+        assert_eq!(
+            g.message.as_deref(),
+            Some("Wrong: remember the article and the accent: el día")
+        );
     }
 
     #[test]

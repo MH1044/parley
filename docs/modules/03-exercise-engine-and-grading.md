@@ -283,6 +283,9 @@ one line on stderr and nothing on stdout, in module 01's wording):
      "Almost: remember the article: {target}"; `A` is a definite article of the language other
      than the noun's, a space and the normalised noun → `wrong`, `[article]`, "{Noun} is
      {gender}: {target}." (`{target}` the first expected answer as written; `corrected` it too).
+     Added after testing (2026-12-03): `A` accent-equal to the normalised noun but not equal ("dia"
+     for "el día") → `almost`, `[article, accent]`, "Almost: remember the article and the accent:
+     {target}" (strict accents: `wrong`, "Wrong: remember the article and the accent: {target}").
      Definite articles: es el, la, los, las; fr le, la, les, l'; de der, die, das, den, dem, des.
   3. accent: the first candidate accent-equal to `A`: lenient → `almost`, `[accent]`, "Almost: mind
      the accent: {words}", Hard; strict → `wrong`, `[accent]`, "Wrong: mind the accent: {words}",

@@ -1,0 +1,13 @@
+{
+  "verdict": "almost",
+  "tags": [
+    "article",
+    "accent"
+  ],
+  "message": "Almost: remember the article and the accent: el día",
+  "corrected": "el día",
+  "words": [
+    "el día"
+  ],
+  "rating": 2
+}
