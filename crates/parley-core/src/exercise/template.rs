@@ -257,23 +257,43 @@ pub fn english_order(n: usize, rng: &mut dyn Rng) -> Vec<u32> {
         return order;
     }
     shuffle(&mut order, rng);
-    if !is_english_order(&order, n) {
+    let fixed: Vec<usize> = (0..n).filter(|&at| order[at] as usize == at).collect();
+    if fixed.len() == n {
+        // The pairs' own order: turned by a drawn step, as before.
         order.rotate_left(1 + below(rng, n - 1));
+    } else if fixed.len() == 1 {
+        // One pair on its own row (added after testing, 2026-12-03: word 1 sat beside its
+        // meaning A): it changes places with the next row, which then holds neither its own.
+        let at = fixed[0];
+        order.swap(at, (at + 1) % n);
+    } else if fixed.len() > 1 {
+        // Several on their own rows: they pass their meanings round among themselves.
+        let first = order[fixed[0]];
+        for k in 0..fixed.len() - 1 {
+            order[fixed[k]] = order[fixed[k + 1]];
+        }
+        order[fixed[fixed.len() - 1]] = first;
     }
     order
 }
 
-/// Whether `order` can show the English sides of `n` pairs: every pair index once, and not the
-/// pairs' own order (with fewer than 2 pairs, the one order there is).
+/// Whether `order` can show the English sides of `n` pairs: every pair index once, and none on
+/// its own pair's row (with fewer than 2 pairs, the one order there is). Until testing showed a
+/// word beside its own meaning (2026-12-03), only the pairs' own order as a whole was ruled out.
 pub fn is_english_order(order: &[u32], n: usize) -> bool {
-    let in_place = |list: &[u32]| {
-        list.iter()
-            .enumerate()
-            .all(|(at, &index)| index as usize == at)
-    };
     let mut sorted = order.to_vec();
     sorted.sort_unstable();
-    sorted.len() == n && in_place(&sorted) && (n < 2 || !in_place(order))
+    let every_index = sorted.len() == n
+        && sorted
+            .iter()
+            .enumerate()
+            .all(|(at, &index)| index as usize == at);
+    every_index
+        && (n < 2
+            || order
+                .iter()
+                .enumerate()
+                .all(|(at, &index)| index as usize != at))
 }
 
 /// Gives a `match_pairs` exercise without a usable `english_order` one drawn with `rng`: an AI
@@ -663,6 +683,10 @@ mod tests {
                 sorted.sort_unstable();
                 assert_eq!(sorted, own, "n {n} seed {seed}: every pair once");
                 assert_ne!(order, own, "n {n} seed {seed}: not the pairs' order");
+                assert!(
+                    order.iter().enumerate().all(|(at, &i)| i as usize != at),
+                    "n {n} seed {seed}: no meaning on its own word's row: {order:?}"
+                );
                 assert!(is_english_order(&order, n));
                 assert_eq!(
                     order,
@@ -676,16 +700,26 @@ mod tests {
                 "n {n}: a shuffle that keeps the pairs' order is turned: {order:?}"
             );
         }
-        // Drawn, not fixed: every one of the 23 other orders of four pairs turns up.
+        // Drawn, not fixed: every one of the 9 orders of four pairs with no meaning on its own
+        // word's row turns up.
         let seen: std::collections::BTreeSet<Vec<u32>> = (0..2_000u64)
             .map(|seed| english_order(4, &mut SplitMix64::new(seed)))
             .collect();
-        assert_eq!(seen.len(), 23);
+        assert_eq!(seen.len(), 9);
         assert!(!is_english_order(&[0, 1, 2, 3], 4), "the pairs' own order");
         assert!(!is_english_order(&[1, 0, 2], 4), "a pair missing");
         assert!(!is_english_order(&[1, 1, 2, 3], 4), "a pair twice");
         assert!(!is_english_order(&[4, 0, 1, 2], 4), "no pair 4");
-        assert!(is_english_order(&[1, 0, 2, 3], 4));
+        assert!(
+            !is_english_order(&[1, 0, 2, 3], 4),
+            "two meanings on their own rows"
+        );
+        assert!(
+            !is_english_order(&[0, 2, 3, 1], 4),
+            "the first word beside its meaning"
+        );
+        assert!(is_english_order(&[1, 0, 3, 2], 4));
+        assert!(is_english_order(&[1, 2, 3, 0], 4));
     }
 
     #[test]

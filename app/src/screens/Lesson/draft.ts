@@ -110,8 +110,8 @@ export function choosePair(draft: Draft, choice: HalfPair): Draft {
 
 /**
  * The rows of the meanings column, top to bottom, as pair indexes: the order the exercise gives
- * when it is every pair once and not the words' own order; otherwise each meaning one row up from
- * its word (the first at the foot), so the two columns never line up.
+ * when it is every pair once with none on its own word's row; otherwise each meaning one row up
+ * from its word (the first at the foot), so no word ever sits beside its own meaning.
  */
 export function meaningOrder(count: number, given?: number[]): number[] {
   const own = Array.from({ length: count }, (_, index) => index)
@@ -119,7 +119,8 @@ export function meaningOrder(count: number, given?: number[]): number[] {
     given !== undefined &&
     given.length === count &&
     [...given].sort((a, b) => a - b).every((index, at) => index === at) &&
-    given.some((index, at) => index !== at)
+    // No meaning on its own word's row (added after testing, 2026-12-03).
+    given.every((index, at) => index !== at)
   ) {
     return [...given]
   }

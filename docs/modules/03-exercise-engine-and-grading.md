@@ -433,8 +433,12 @@ one line on stderr and nothing on stdout, in module 01's wording):
   pairs' own order, turns them by 1 to n − 1 places (drawn), so a seed always gives the same order
   and no order is the pairs' own. The template draws it right after shuffling the pairs, which
   moves the draws of the exercises after it: a seed's lesson from the `match_pairs` on differs
-  from before. An exercise without a usable order (`is_english_order`: every pair index once and
-  not the pairs' own order), such as an AI or course-pack exercise or one stored before exercises
+  from before. Changed after testing (2026-12-03), when one word still sat beside its own meaning
+  (word 1 and meaning A): no meaning may be on its own word's row. A shuffle that leaves exactly
+  one there swaps it with the next row, and one that leaves several passes their meanings round
+  among them, with no further draw, so a seed whose order was already usable gives the same
+  order as before. An exercise without a usable order (`is_english_order`: every pair index once
+  and none on its own pair's row), such as an AI or course-pack exercise or one stored before exercises
   carried the order, gets one from `give_english_order` when its lesson starts (module 04); an
   order in a course pack is never kept (module 07). The order is only how the exercise is shown:
   answers still name pairs by index, and grading, the checks L5 to L9 and the AI answer schema do

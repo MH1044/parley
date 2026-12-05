@@ -103,8 +103,8 @@ the lesson length in Settings); a locked skill says which skill to finish first.
 **Lessons.** "Exercise 3 of 12" at the top, then one of: *What does el día mean?* (four choices),
 *Translate into Spanish* or *Translate into English* (typed, or built from tiles), *Fill the gap* with an English hint (which names the word when the gap wants
 another form of it: "can (pouvoir)" for *peux*), and *Match the pairs*: the words numbered
-from 1 on the left, their meanings lettered from A on the right in a shuffled order that never
-lines up with the words; choose a word and a meaning, either way round, to make a pair. Both
+from 1 on the left, their meanings lettered from A on the right in a shuffled order where no
+meaning sits beside its own word; choose a word and a meaning, either way round, to make a pair. Both
 halves of a pair then show the word's number in the pair's own colour, and nothing on the screen
 moves; **Start over**, under the columns, undoes every pair. When the pairs are checked and one
 is wrong, the wrong pairs are outlined and crossed, and the result lists the right ones ("Here are

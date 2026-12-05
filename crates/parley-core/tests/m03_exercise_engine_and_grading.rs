@@ -3210,7 +3210,14 @@ fn match_pairs_never_shows_the_english_in_the_order_of_the_words() {
         }
     }
     assert!(seen >= 100, "{seen} match_pairs exercises built");
-    assert!(orders.len() > 10, "the order is drawn: {orders:?}");
+    // Four pairs have 9 orders with no meaning on its own word's row (changed after testing,
+    // 2026-12-03, from any order but the words' own); every one is drawn.
+    assert_eq!(orders.len(), 9, "the order is drawn: {orders:?}");
+    for order in &orders {
+        if order.iter().enumerate().any(|(at, &i)| i as usize == at) {
+            problems.push(format!("{order:?} puts a meaning on its own word's row"));
+        }
+    }
     let shown: Vec<&String> = problems.iter().take(30).collect();
     assert!(
         problems.is_empty(),
