@@ -132,7 +132,9 @@ is coming back. "Almost: mind the accent: …", the article lines and "Typo: …
 button to press is in the same place on every exercise, however long the result. Not checked
 means a free translation Parley cannot decide offline: the sheet shows one correct answer from the
 course under yours, so you can compare (for *Nous n'avons pas de sucre.*, "A correct answer: We
-have no sugar."); **I was right** accepts yours from then on, **Check with AI** asks the AI judge
+have no sugar."); **I was right** counts yours as right and asks "Accept this answer from now
+on?": **Yes, from now on** accepts it in later lessons too, **Just this time** only now; **Check
+with AI** asks the AI judge
 (see *Answer checks* below), and **Continue** (or Enter) leaves it unchecked. The keyboard does it
 all: Enter checks and continues, 1 to 4 choose an option, a number and a letter (3 then A, or A
 then 3) make a pair, Backspace or Esc lets go of a half-made pair, and Esc asks "Quit this

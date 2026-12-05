@@ -1146,6 +1146,8 @@ describe('Result sheet (acceptance test 13)', () => {
     const result = await screen.findByRole('region', { name: 'Result' })
     await expectText('Not checked', result)
     fireEvent.click(within(result).getByRole('button', { name: 'I was right' }))
+    // "Accept this answer from now on?" comes first (added after testing).
+    fireEvent.click(within(result).getByRole('button', { name: 'Yes, from now on' }))
     await waitFor(() =>
       expect(callsOf('exercise_i_was_right')).toEqual([{ session_id: SESSION, exercise_id: 'e1' }]),
     )

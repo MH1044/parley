@@ -6,6 +6,7 @@ import {
   exerciseCheck,
   exerciseDontKnow,
   exerciseIWasRight,
+  exerciseRightThisOnce,
   exerciseSubmit,
   explainAnswer,
   explainNotes,
@@ -134,6 +135,8 @@ export default function Lesson({
   // The first letter shown after Check on an empty box: "Starts with v" (added after testing); the
   // answer then counts as helped by a hint.
   const [letter, setLetter] = useState<string | null>(null)
+  // I was right was pressed: "Accept this answer from now on?" is asked (added after testing).
+  const [asking, setAsking] = useState(false)
   const [busy, setBusy] = useState(false)
   const [quitting, setQuitting] = useState(false)
   // What had the focus when "Quit this lesson?" opened, given it back by Keep going.
@@ -538,11 +541,18 @@ export default function Lesson({
     }
   }
 
-  async function iWasRight() {
+  /**
+   * I was right, after "Accept this answer from now on?": Yes remembers it (accepted from now on),
+   * Just this time counts it as right now only.
+   */
+  async function iWasRight(remember: boolean) {
     if (busy || !exercise) return
     setBusy(true)
+    setAsking(false)
     try {
-      const result = await exerciseIWasRight(started.session_id, exercise.id)
+      const result = remember
+        ? await exerciseIWasRight(started.session_id, exercise.id)
+        : await exerciseRightThisOnce(started.session_id, exercise.id)
       if (result) setGrade(result)
     } catch (reason) {
       setError(errorMessage(reason))
@@ -587,6 +597,7 @@ export default function Lesson({
       setGrade(null)
       setError(null)
       setLetter(null)
+      setAsking(false)
       setExplain(null)
       setTake(null)
       setSpeakResult(null)
@@ -803,7 +814,9 @@ export default function Lesson({
           busy={busy}
           claimState={claimState}
           explain={explain}
-          onIWasRight={() => void iWasRight()}
+          onIWasRight={() => setAsking(true)}
+          asking={asking}
+          onAccept={(remember) => void iWasRight(remember)}
           onCheckWithAi={() => void checkWithAi()}
           onExplain={exercise?.type === 'speak' ? undefined : () => void explainThis()}
           onSetUpAi={() => askForSetup(() => void explainThis())}

@@ -179,6 +179,16 @@ pub async fn explain_answer(
     .map_err(|_| unfinished())?
 }
 
+/// "I was right", **Just this time**: right now, not accepted from now on.
+#[tauri::command(rename_all = "snake_case")]
+pub fn exercise_right_this_once(
+    state: State<'_, AppState>,
+    session_id: String,
+    exercise_id: String,
+) -> Result<Grade, AppError> {
+    state.with(|p| p.exercise_right_this_once(&session_id, &exercise_id))
+}
+
 /// **Practise these now** (module 15): a short review session over the given items, offline.
 #[tauri::command(rename_all = "snake_case")]
 pub fn practice_start(

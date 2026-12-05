@@ -81,6 +81,8 @@ export const COMMANDS = [
   'exercise_dont_know',
   // Module 15: Practise these now.
   'practice_start',
+  // I was right, just this time (added after testing).
+  'exercise_right_this_once',
 ] as const
 
 export type Command = (typeof COMMANDS)[number]
@@ -920,6 +922,11 @@ export function exerciseDontKnow(
     exercise_id: exerciseId,
     response_ms: responseMs,
   })
+}
+
+/** I was right, Just this time: right now, not accepted from now on. */
+export function exerciseRightThisOnce(sessionId: string, exerciseId: string): Promise<Grade> {
+  return call<Grade>('exercise_right_this_once', { session_id: sessionId, exercise_id: exerciseId })
 }
 
 export function exerciseIWasRight(sessionId: string, exerciseId: string): Promise<Grade> {

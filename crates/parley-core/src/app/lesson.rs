@@ -966,6 +966,25 @@ impl Parley {
             .map_err(run_error)
     }
 
+    /// "I was right", **Just this time**: right now, not accepted from now on.
+    pub fn exercise_right_this_once(
+        &mut self,
+        session_id: &str,
+        exercise_id: &str,
+    ) -> Result<Grade, AppError> {
+        let store = open_store(&mut self.store)?;
+        let active = self.runs.get_mut(session_id).ok_or_else(not_available)?;
+        active
+            .run
+            .right_this_once(
+                store,
+                &run_settings(&self.settings),
+                exercise_id,
+                &*self.env.clock,
+            )
+            .map_err(run_error)
+    }
+
     /// Finishes a run: XP, the day's credit, the streak and the weekly record (module 03). Then,
     /// whatever the result, the speaking takes are removed unless **Keep my recordings** is on
     /// (module 10).

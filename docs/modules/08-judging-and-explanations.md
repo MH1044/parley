@@ -309,7 +309,11 @@ the sheet where **Check** was, module 04; every other button is the sheet's):
 - `unchecked` with `judge_error`: "Not checked", then the error as `AiBanner` shows it (402: the
   message, exactly one link and "or use your own key or a local model in Settings"; disconnected:
   **Reconnect**; `busy` and `ai_invalid`: **Try again**, which calls `exercise_check`; anything else
-  its message), "A correct answer: {answer}", **I was right**, **Continue**.
+  its message), "A correct answer: {answer}", **I was right**, **Continue**. Added after testing
+  (2026-12-03): **I was right** first asks "Accept this answer from now on?" with **Yes, from now
+  on** (`exercise_i_was_right`, as before: accepted from now on) and **Just this time** (the new
+  command `exercise_right_this_once`: reviewed Good as a learner override, the answer not
+  accepted, so the same answer is unchecked next time).
 - **Explain** shows "Explaining…", then the text and "Tip: {tip}" when there is a tip, or the error
   as `AiBanner` shows it (with **Try again** for `busy` and `ai_invalid`); a `needs_consent` error
   opens the AI setup dialog.

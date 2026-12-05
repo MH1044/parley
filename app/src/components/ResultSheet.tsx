@@ -45,6 +45,10 @@ interface Props {
   /** What Explain shows, once asked for. */
   explain?: ExplainView | null
   onIWasRight: () => void
+  /** I was right was pressed: the sheet asks "Accept this answer from now on?" (added after
+   * testing), and the answer goes to `onAccept` with whether to remember it. */
+  asking?: boolean
+  onAccept?: (remember: boolean) => void
   /** Check with AI on an unchecked answer, and Try again after the judge's call failed. */
   onCheckWithAi?: () => void
   /** Explain, after an answer that was almost right or wrong. */
@@ -112,6 +116,8 @@ export default function ResultSheet({
   claimState,
   explain,
   onIWasRight,
+  asking = false,
+  onAccept,
   onCheckWithAi,
   onExplain,
   onSetUpAi,
@@ -238,6 +244,19 @@ export default function ResultSheet({
           onStatus={onStatus}
         />
       )}
+      {unchecked && asking && onAccept && (
+        <div className="accept-question" role="group" aria-label={t('result.accept_question')}>
+          <p>{t('result.accept_question')}</p>
+          <div className="actions">
+            <button type="button" autoFocus onClick={() => onAccept(true)} disabled={busy}>
+              {t('result.accept_yes')}
+            </button>
+            <button type="button" onClick={() => onAccept(false)} disabled={busy}>
+              {t('result.accept_once')}
+            </button>
+          </div>
+        </div>
+      )}
       {(offerCheckWithAi || unchecked || offerExplain) && (
         <div className="actions">
           {offerCheckWithAi && (
@@ -245,7 +264,7 @@ export default function ResultSheet({
               {t('result.check_with_ai')}
             </button>
           )}
-          {unchecked && (
+          {unchecked && !asking && (
             <button type="button" onClick={onIWasRight} disabled={busy}>
               {t('result.i_was_right')}
             </button>

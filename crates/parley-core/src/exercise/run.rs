@@ -666,6 +666,32 @@ impl LessonRun {
         exercise_id: &str,
         clock: &dyn Clock,
     ) -> Result<Grade, RunError> {
+        self.overridden(store, settings, exercise_id, clock, true)
+    }
+
+    /// "I was right", **Just this time** (added after testing, 2026-12-03): the answer counts as
+    /// right and the card is reviewed Good as a learner override, as with "I was right", but the
+    /// answer is not accepted from now on, so the same answer is left unchecked next time.
+    /// Refused as "I was right" is.
+    pub fn right_this_once(
+        &mut self,
+        store: &mut Store,
+        settings: &RunSettings,
+        exercise_id: &str,
+        clock: &dyn Clock,
+    ) -> Result<Grade, RunError> {
+        self.overridden(store, settings, exercise_id, clock, false)
+    }
+
+    /// A learner override of an unchecked answer, remembered (accepted from now on) or not.
+    fn overridden(
+        &mut self,
+        store: &mut Store,
+        settings: &RunSettings,
+        exercise_id: &str,
+        clock: &dyn Clock,
+        remember: bool,
+    ) -> Result<Grade, RunError> {
         let index = self.index_of(exercise_id)?;
         let Some(answered) = &self.answered[index] else {
             return Err(RunError::EmptyAnswer);
@@ -675,7 +701,22 @@ impl LessonRun {
         }
         let ex = &self.exercises[index];
         let now = clock.now_ms();
-        let accepted = accept_learner_answer(store, ex, &answered.answer, now)?;
+        let accepted = if remember {
+            accept_learner_answer(store, ex, &answered.answer, now)?
+        } else {
+            Grade {
+                verdict: Verdict::Correct,
+                tags: Vec::new(),
+                message: None,
+                corrected: None,
+                words: Vec::new(),
+                rating: Some(srs::Rating::Good),
+                explanation: None,
+                expected: None,
+                judge_error: None,
+                feedback: None,
+            }
+        };
         let rating = rating_for(&Outcome {
             verdict: srs::Verdict::Correct,
             used_hint: false,
@@ -1043,6 +1084,55 @@ mod tests {
             run.dont_know(&mut store, &forms, &settings, "e3", None, &clock)
                 .unwrap_err(),
             RunError::NotAvailable
+        );
+    }
+
+    /// Just this time: right now, reviewed Good, but the same answer is unchecked in the next
+    /// lesson, since it was not accepted from now on.
+    #[test]
+    fn right_this_once_is_not_remembered() {
+        let mut store = started();
+        let forms = example_forms();
+        let settings = RunSettings::default();
+        let clock = day(1);
+        let mut run = LessonRun::start_lesson(&mut store, &lesson(1), "s1", &clock).unwrap();
+        let grade = run
+            .submit(
+                &mut store,
+                &forms,
+                &settings,
+                &submit("e2", text("Buen día")),
+                &clock,
+            )
+            .unwrap();
+        assert_eq!(grade.verdict, Verdict::Unchecked);
+        let grade = run
+            .right_this_once(&mut store, &settings, "e2", &clock)
+            .unwrap();
+        assert_eq!(
+            (grade.verdict, grade.rating),
+            (Verdict::Correct, Some(Rating::Good))
+        );
+        assert_eq!(store.review_log().unwrap().len(), 1);
+        assert_eq!(
+            run.right_this_once(&mut store, &settings, "e2", &clock)
+                .unwrap_err(),
+            RunError::AlreadyChecked
+        );
+        let mut run = LessonRun::start_lesson(&mut store, &lesson(2), "s2", &clock).unwrap();
+        let again = run
+            .submit(
+                &mut store,
+                &forms,
+                &settings,
+                &submit("e2", text("Buen día")),
+                &clock,
+            )
+            .unwrap();
+        assert_eq!(
+            again.verdict,
+            Verdict::Unchecked,
+            "not accepted from now on"
         );
     }
 

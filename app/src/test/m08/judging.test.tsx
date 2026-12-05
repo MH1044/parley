@@ -625,6 +625,8 @@ describe('Not checked (acceptance tests 8 to 11)', () => {
     await expectText(JUDGE_OFFLINE)
     expect(screen.queryByRole('button', { name: CHECK_WITH_AI })).toBeNull()
     fireEvent.click(within(result).getByRole('button', { name: I_WAS_RIGHT }))
+    // "Accept this answer from now on?" comes first (added after testing).
+    fireEvent.click(within(result).getByRole('button', { name: 'Yes, from now on' }))
     await waitFor(() => expect(callsOf('exercise_i_was_right')).toEqual([{ session_id: SESSION, exercise_id: 'e1' }]))
   })
 
