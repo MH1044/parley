@@ -135,7 +135,9 @@ lesson?"; **Keep going** (or Esc again) puts you back in your answer, ready to t
 nothing typed, Check (or Enter) gives the answer's first letter instead of a refusal: "Starts with
 G. Answer what you remember, or choose I don't know.", and a right answer after it counts as
 helped by a hint. **I don't know**, beside Check on every exercise but a speaking one, shows the
-answer as a wrong one, and the word comes back soon.
+answer as a wrong one, and the word comes back soon. Before a verb is first asked, a card above
+its first exercise shows its present forms: "Pouvoir – to be able to: je peux, tu peux, nous
+pouvons."; a near miss on a form then says "Almost: right verb, wrong form – peux".
 The line in the bar, beside the button, names the keys of the exercise shown. The summary shows
 the XP earned, how many of the checked answers were correct ("10 of 10 correct"; an answer that
 was almost right or a typo counts as correct, as it does for XP), how many were
@@ -438,6 +440,8 @@ language (`es`, `fr`, `de`) has a folder with:
   Wiktionary.
 - `numbers.yaml`: the words for 0 to 100.
 - `exclude.txt`: lemmas never taught or shown, one per line.
+- `form-cards-skip.txt`: verbs that get no form card before they are first asked (verbs met the
+  other way round, "me gusta", "freut mich", and weather verbs), one lemma per line.
 - `sentences-exclude.txt`: course-pack sentences a lesson never uses (odd, misleading or
   unsuitable), one per line as written; case and punctuation do not matter, accents do. The
   published pack cannot change, so they are left out when a lesson takes its sentences. French

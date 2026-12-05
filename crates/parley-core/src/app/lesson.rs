@@ -23,8 +23,8 @@ use crate::ai::{
     self, AiClient, AiError, Cache, Called, LessonChecks, LessonCtx, LessonPrompt, LessonResponse,
     OFFLINE_LESSON, ProviderKind, lesson_checks,
 };
-use crate::api::{LessonStarted, NOTHING_TO_REVIEW_YET, next_review_notice};
-use crate::content::{Example, ItemKind, Lang, tokenise};
+use crate::api::{FormCard, LessonStarted, NOTHING_TO_REVIEW_YET, next_review_notice};
+use crate::content::{Example, ItemKind, Lang, Pos, tokenise};
 use crate::env::{Clock, Rng};
 use crate::error::{AppError, ErrorCode};
 use crate::exercise::compose::{kind_for, space_out_mirrors};
@@ -226,6 +226,73 @@ fn build_template(
     (lesson, credits)
 }
 
+/// Verbs that get no form card (see [`form_cards`]), one lemma a line.
+const FORM_CARDS_SKIP_ES: &str = include_str!("../../../../content/es/form-cards-skip.txt");
+const FORM_CARDS_SKIP_FR: &str = include_str!("../../../../content/fr/form-cards-skip.txt");
+const FORM_CARDS_SKIP_DE: &str = include_str!("../../../../content/de/form-cards-skip.txt");
+
+/// The form cards of a lesson (added after testing, 2026-12-03, when "peux" and "pouvons" were
+/// asked before anything showed them): one for each verb whose item the learner has never been
+/// asked (no card yet), in the order of its first exercise, with the present forms the forms
+/// table gives (`Forms::present_card`); a verb with fewer than two known forms has none, and so
+/// has a verb on the language's `content/<lang>/form-cards-skip.txt` (Spanish "gustar" is taught
+/// as "me gusta", German "freuen" as "freut mich", so "yo gusto" and "ich freue" would mislead).
+fn form_cards(
+    store: &Store,
+    course: &Course,
+    lesson: &Lesson,
+) -> Result<Vec<FormCard>, StoreError> {
+    let lang = course.syllabus.lang;
+    let mut cards: Vec<FormCard> = Vec::new();
+    let skipped: Vec<&str> = match lang {
+        Lang::Es => FORM_CARDS_SKIP_ES,
+        Lang::Fr => FORM_CARDS_SKIP_FR,
+        Lang::De => FORM_CARDS_SKIP_DE,
+    }
+    .lines()
+    .map(str::trim)
+    .filter(|line| !line.is_empty() && !line.starts_with('#'))
+    .collect();
+    for ex in &lesson.exercises {
+        if cards.iter().any(|card| card.item_id == ex.item_id) {
+            continue;
+        }
+        let Some(item) = course.items.iter().find(|item| item.id == ex.item_id) else {
+            continue;
+        };
+        let Some(lemma) = item.lemmas.first() else {
+            continue;
+        };
+        let verb = item.kind == ItemKind::Vocab
+            && course
+                .syllabus
+                .units
+                .iter()
+                .flat_map(|unit| &unit.skills)
+                .filter(|skill| skill.id == item.skill)
+                .flat_map(|skill| &skill.lemmas)
+                .any(|entry| &entry.lemma == lemma && entry.pos == Pos::Verb);
+        if !verb
+            || skipped.contains(&lemma.as_str())
+            || store.card(&item.id, Facet::Receptive)?.is_some()
+            || store.card(&item.id, Facet::Productive)?.is_some()
+        {
+            continue;
+        }
+        let forms = course.forms.present_card(lang, lemma);
+        if forms.is_empty() {
+            continue;
+        }
+        cards.push(FormCard {
+            item_id: item.id.clone(),
+            lemma: lemma.clone(),
+            meaning: item.en.first().cloned().unwrap_or_default(),
+            forms,
+        });
+    }
+    Ok(cards)
+}
+
 /// How a P1 error shows at the lesson start (docs/PUBLIK-INTEGRATION.md §9): offline is a notice;
 /// no consent yet shows nothing (the lesson never waits for it); anything else is the AI banner.
 fn error_shown(error: AiError) -> (Option<String>, Option<AppError>) {
@@ -262,6 +329,10 @@ impl Parley {
         for ex in &mut lesson.exercises {
             give_english_order(ex, rng);
         }
+        let form_cards = match self.content.get(&lang) {
+            Some(course) if learn => form_cards(store, course, &lesson)?,
+            _ => Vec::new(),
+        };
         let run = LessonRun::start_lesson(store, &lesson, &id, clock)?;
         if let Some(micros) = shown.cost_micros {
             store.add_session_cost(&id, micros)?;
@@ -294,6 +365,7 @@ impl Parley {
             ai_error: shown.ai_error,
             story: None,
             reading: None,
+            form_cards,
         })
     }
 
@@ -659,6 +731,7 @@ impl Parley {
                 ai_error: None,
                 story: None,
                 reading: None,
+                form_cards: Vec::new(),
             });
         }
         let mut entries = Vec::new();
@@ -717,6 +790,7 @@ impl Parley {
             ai_error: None,
             story: None,
             reading: None,
+            form_cards: Vec::new(),
         })
     }
 
@@ -811,6 +885,7 @@ impl Parley {
             ai_error: None,
             story: None,
             reading: None,
+            form_cards: Vec::new(),
         })
     }
 

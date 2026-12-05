@@ -428,6 +428,16 @@ export interface LessonStarted {
   story?: Story | null
   /** A written story's reading view (module 19); none for an AI or imported story. */
   reading?: Reading | null
+  /** New verbs with their present forms, shown above each verb's first exercise. */
+  form_cards?: FormCard[]
+}
+
+/** A new verb's form card: "Pouvoir – to be able to: je peux, tu peux, nous pouvons." */
+export interface FormCard {
+  item_id: string
+  lemma: string
+  meaning: string
+  forms: string[]
 }
 
 /** One piece of a written story's paragraph (module 19). */

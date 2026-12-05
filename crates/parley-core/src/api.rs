@@ -480,6 +480,21 @@ pub struct LessonStarted {
     /// A written story's reading view (module 19): every word with its English, each paragraph's
     /// English, and whether it is still Beta. None for an AI or imported story.
     pub reading: Option<Reading>,
+    /// The verbs this lesson asks for the first time, each with its present forms, shown above
+    /// the verb's first exercise (added after testing, 2026-12-03): "Pouvoir – to be able to:
+    /// je peux, tu peux, nous pouvons." Left out of the JSON when empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub form_cards: Vec<FormCard>,
+}
+
+/// A new verb's form card: the item it teaches, the infinitive, its first meaning, and its
+/// present forms with their pronouns.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FormCard {
+    pub item_id: String,
+    pub lemma: String,
+    pub meaning: String,
+    pub forms: Vec<String>,
 }
 
 /// The author of a pack sentence an exercise shows; empty for a sentence without one.

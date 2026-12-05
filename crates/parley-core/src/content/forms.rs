@@ -10,8 +10,8 @@ use std::io::Read;
 
 use serde::{Deserialize, Serialize};
 
-use super::ContentError;
 use super::syllabus::Gender;
+use super::{ContentError, Lang};
 
 /// One row of a forms table.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
@@ -129,6 +129,116 @@ impl Forms {
         })
     }
 
+    /// A verb's present forms as a form card teaches them before the verb is first asked (added
+    /// after testing, 2026-12-03): "je peux", "tu peux", "nous pouvons" (es "yo puedo", "tú
+    /// puedes", "nosotros podemos"; de "ich kann", "du kannst", "wir können"). A person comes from
+    /// the table's present, non-subjunctive row for it, written in the language's letters. The
+    /// table keeps one row a form, so a form that is also another person has only that person's
+    /// row: French "tu" then takes "je"'s form when it ends in -s or -x (je peux, tu peux), German
+    /// "ich" takes "er"'s form when it does not end in -t (er kann, ich kann), German "du" takes
+    /// it when it ends in -st, -ßt, -zt or -xt (er heißt, du heißt), and German "wir" is the
+    /// infinitive. Empty when fewer than two persons are known, or `lemma` is not a verb of
+    /// the table.
+    pub fn present_card(&self, lang: Lang, lemma: &str) -> Vec<String> {
+        let letters: &str = match lang {
+            Lang::Es => "áéíóúüñ",
+            Lang::Fr => "àâæçéèêëîïôœùûüÿ",
+            Lang::De => "äöüß",
+        };
+        let written = |form: &str| {
+            !form.is_empty()
+                && form
+                    .chars()
+                    .all(|c| c.is_ascii_lowercase() || letters.contains(c))
+        };
+        let rows: Vec<&FormRow> = self
+            .by_lemma
+            .get(lemma)
+            .map(|indexes| indexes.iter().map(|&i| &self.rows[i]).collect())
+            .unwrap_or_default();
+        let slot = |person: &str, number: &str| -> Option<&str> {
+            rows.iter()
+                .filter(|row| row.pos == "verb" && written(&row.form))
+                .find(|row| {
+                    let tags: Vec<&str> = row.tags.split_whitespace().collect();
+                    tags.contains(&"present")
+                        && tags.contains(&person)
+                        && tags.contains(&number)
+                        && !tags.iter().any(|tag| {
+                            matches!(
+                                *tag,
+                                "subjunctive"
+                                    | "imperative"
+                                    | "participle"
+                                    | "gerund"
+                                    | "multiword-construction"
+                                    | "reflexive"
+                                    | "vos-form"
+                                    | "formal"
+                            )
+                        })
+                })
+                .map(|row| row.form.as_str())
+        };
+        let mut first = slot("first-person", "singular").map(str::to_string);
+        let mut second = slot("second-person", "singular").map(str::to_string);
+        let mut plural = slot("first-person", "plural").map(str::to_string);
+        match lang {
+            Lang::Fr => {
+                if second.is_none()
+                    && let Some(je) = &first
+                    && (je.ends_with('s') || je.ends_with('x'))
+                {
+                    second = Some(je.clone());
+                }
+            }
+            Lang::De => {
+                let er = slot("third-person", "singular");
+                if first.is_none()
+                    && let Some(er) = er
+                    && !er.ends_with('t')
+                {
+                    first = Some(er.to_string());
+                }
+                if second.is_none()
+                    && let Some(er) = er
+                    && ["st", "ßt", "zt", "xt"].iter().any(|end| er.ends_with(end))
+                {
+                    second = Some(er.to_string());
+                }
+                if plural.is_none() && !rows.is_empty() && written(lemma) {
+                    plural = Some(lemma.to_string());
+                }
+            }
+            Lang::Es => {}
+        }
+        let pronouns: [&str; 3] = match lang {
+            Lang::Es => ["yo", "tú", "nosotros"],
+            Lang::Fr => ["je", "tu", "nous"],
+            Lang::De => ["ich", "du", "wir"],
+        };
+        let known: Vec<String> = [first, second, plural]
+            .into_iter()
+            .zip(pronouns)
+            .filter_map(|(form, pronoun)| {
+                let form = form?;
+                // French "je" is "j'" before a vowel or a mute h: j'ai, j'habite.
+                let elided = lang == Lang::Fr
+                    && pronoun == "je"
+                    && form
+                        .chars()
+                        .next()
+                        .is_some_and(|c| "aâàeéèêiîoôuûhœ".contains(c));
+                Some(if elided {
+                    format!("j'{form}")
+                } else {
+                    format!("{pronoun} {form}")
+                })
+            })
+            .collect();
+        if known.len() < 2 { Vec::new() } else { known }
+    }
+
     /// The gender of the noun rows of `noun` (the lemma), when any carries one.
     pub fn gender_of(&self, noun: &str) -> Option<Gender> {
         self.by_lemma
@@ -152,6 +262,78 @@ mod tests {
         fue\tser\tverb\t\tpreterite third-person singular\n\
         mesa\tmesa\tnoun\tf\tcanonical\n\
         Tisch\tTisch\tnoun\tm\tcanonical\n";
+
+    /// The form card's persons: the table's own rows, and the fallbacks for a form the table keeps
+    /// under another person.
+    #[test]
+    fn a_present_card_takes_three_persons() {
+        let fr = Forms::load_tsv(
+            "# source: hand-written; sha256: -; date: 2026-12-05\n\
+             peux\tpouvoir\tverb\t\tfirst-person indicative present singular\n\
+             pø\tpouvoir\tverb\t\tfirst-person indicative present singular\n\
+             pouvons\tpouvoir\tverb\t\tfirst-person indicative plural present\n\
+             puissions\tpouvoir\tverb\t\tfirst-person plural present subjunctive\n\
+             ai\tavoir\tverb\t\tfirst-person indicative present singular\n\
+             as\tavoir\tverb\t\tindicative present second-person singular\n\
+             avons\tavoir\tverb\t\tfirst-person indicative plural present\n\
+             parle\tparler\tverb\t\tfirst-person indicative present singular\n"
+                .as_bytes(),
+        )
+        .unwrap();
+        assert_eq!(
+            fr.present_card(Lang::Fr, "pouvoir"),
+            ["je peux", "tu peux", "nous pouvons"]
+        );
+        assert_eq!(
+            fr.present_card(Lang::Fr, "avoir"),
+            ["j'ai", "tu as", "nous avons"]
+        );
+        assert!(
+            fr.present_card(Lang::Fr, "parler").is_empty(),
+            "one person is not a card"
+        );
+        assert!(fr.present_card(Lang::Fr, "venu").is_empty());
+
+        let de = Forms::load_tsv(
+            "# source: hand-written; sha256: -; date: 2026-12-05\n\
+             kann\tkönnen\tverb\t\tpresent singular third-person\n\
+             kannst\tkönnen\tverb\t\tindicative present second-person singular\n\
+             könnt\tkönnen\tverb\t\tindicative plural present second-person\n\
+             wohnt\twohnen\tverb\t\tpresent singular third-person\n\
+             wohnst\twohnen\tverb\t\tpresent second-person singular\n\
+             heiße\theißen\tverb\t\tfirst-person present singular\n\
+             heißt\theißen\tverb\t\tpresent singular third-person\n"
+                .as_bytes(),
+        )
+        .unwrap();
+        assert_eq!(
+            de.present_card(Lang::De, "können"),
+            ["ich kann", "du kannst", "wir können"]
+        );
+        assert_eq!(
+            de.present_card(Lang::De, "wohnen"),
+            ["du wohnst", "wir wohnen"],
+            "er wohnt is not ich's form"
+        );
+        assert_eq!(
+            de.present_card(Lang::De, "heißen"),
+            ["ich heiße", "du heißt", "wir heißen"]
+        );
+
+        let es = Forms::load_tsv(
+            "# source: hand-written; sha256: -; date: 2026-12-05\n\
+             puedo\tpoder\tverb\t\tfirst-person present singular\n\
+             puedes\tpoder\tverb\t\tindicative informal present second-person singular\n\
+             podés\tpoder\tverb\t\tindicative informal present second-person singular vos-form\n\
+             podemos\tpoder\tverb\t\tfirst-person indicative plural present\n"
+                .as_bytes(),
+        )
+        .unwrap();
+        assert_eq!(
+            es.present_card(Lang::Es, "poder"),
+            ["yo puedo", "tú puedes", "nosotros podemos"]
+        );
+    }
 
     #[test]
     fn a_form_is_literary_only_when_every_analysis_is() {

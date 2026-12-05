@@ -871,3 +871,14 @@ button.match.pair-wrong {
   margin: 0.25rem 0;
   opacity: 0.8;
 }
+
+/* A new verb's forms, above its first exercise. */
+.form-card {
+  border-left: 4px solid var(--accent, currentColor);
+  padding: 0.5rem 0.75rem;
+  margin: 0.5rem 0 0.75rem;
+}
+
+.form-card p {
+  margin: 0;
+}

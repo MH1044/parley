@@ -294,3 +294,59 @@ fn i_dont_know_counts_as_a_wrong_answer_at_the_lesson_end() {
     let summary = ok(app.lesson_finish(&lesson.session_id));
     assert_eq!((summary.correct, summary.checked), (0, wrong));
 }
+
+/// A form card before a new verb is first asked (added after testing, 2026-12-03): the first
+/// lesson of a skill with verbs carries a card for each verb it asks, with the verb's present
+/// forms, in the order of its first exercise; once answered, a verb has no card in the next
+/// lesson; a review has none.
+#[test]
+fn a_new_verb_is_shown_with_its_forms_first() {
+    let dir = tempfile::tempdir().unwrap();
+    let clock = TestClock::new();
+    let mut app = started_with(dir.path(), &clock);
+    let skill = "es.a1.u01.s03";
+    let lesson = ok(app.lesson_start(skill, "learn"));
+    assert!(!lesson.form_cards.is_empty(), "{:?}", lesson.form_cards);
+    let mut first_seen: Vec<&str> = Vec::new();
+    for exercise in &lesson.exercises {
+        if !first_seen.contains(&exercise.item_id.as_str()) {
+            first_seen.push(&exercise.item_id);
+        }
+    }
+    let carded: Vec<&str> = lesson
+        .form_cards
+        .iter()
+        .map(|c| c.item_id.as_str())
+        .collect();
+    let in_order: Vec<&str> = first_seen
+        .iter()
+        .copied()
+        .filter(|id| carded.contains(id))
+        .collect();
+    assert_eq!(carded, in_order, "in the order of the first exercises");
+    if let Some(hablar) = lesson.form_cards.iter().find(|card| card.lemma == "hablar") {
+        assert_eq!(hablar.forms, ["yo hablo", "tú hablas", "nosotros hablamos"]);
+        assert_eq!(hablar.meaning, "to speak");
+        assert_eq!(hablar.item_id, format!("{skill}#l:hablar"));
+    }
+    for exercise in &lesson.exercises {
+        ok(app.exercise_submit(
+            &lesson.session_id,
+            &exercise.id,
+            &right_answer(exercise),
+            Some(4_000),
+            false,
+        ));
+    }
+    ok(app.lesson_finish(&lesson.session_id));
+    let next = ok(app.lesson_start(skill, "learn"));
+    assert!(
+        next.form_cards
+            .iter()
+            .all(|card| !carded.contains(&card.item_id.as_str())),
+        "a verb already asked has no card"
+    );
+    clock.advance(DAY_MS);
+    let review = ok(app.review_start("es", 20));
+    assert!(review.form_cards.is_empty());
+}

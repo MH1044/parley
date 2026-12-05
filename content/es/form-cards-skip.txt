@@ -1,0 +1,14 @@
+# Verbs that get no form card before they are first asked, one lemma a line: verbs a learner
+# meets the other way round ("me gusta", "freut mich") or only in the third person (weather),
+# whose "I, you, we" forms would mislead. Blank lines and # lines are skipped.
+# Used the other way round: the thing liked is the subject.
+gustar
+encantar
+interesar
+apetecer
+doler
+parecer
+preocupar
+# Weather.
+llover
+nevar

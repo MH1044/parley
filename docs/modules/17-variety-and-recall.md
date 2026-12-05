@@ -95,6 +95,23 @@ Planning level, made exact when the module starts.
   answer is refused as already checked; a `speak` exercise, an unknown exercise or a story session
   is no longer available. This is the one command the module adds.
 
+- **A form card before a new verb** (added after testing, 2026-12-03: "peux" and "pouvons" were
+  asked before anything showed them). `LessonStarted` gains `form_cards: Vec<FormCard { item_id,
+  lemma, meaning, forms }>` (left out of the JSON when empty; never stored in the lesson): for a
+  lesson in learn mode, one card for each verb item the learner has no card for yet, in the order
+  of its first exercise, with the forms `Forms::present_card` gives: "je peux", "tu peux", "nous
+  pouvons" (es yo, tú, nosotros; de ich, du, wir), each from the table's present, non-subjunctive
+  row for that person, written in the language's letters. The table keeps one row a form, so a
+  form shared by two persons has only one row: French "tu" then takes "je"'s form ending in -s or
+  -x, German "ich" takes "er"'s form not ending in -t (kann), German "du" takes "er"'s form ending
+  in -st, -ßt, -zt or -xt (heißt), German "wir" is the infinitive, and French "je" elides before a
+  vowel or h (j'ai). Fewer than two known persons: no card. A verb on
+  `content/<lang>/form-cards-skip.txt` has none: verbs met the other way round ("me gusta", "freut
+  mich") and weather verbs, whose "I, you, we" would mislead. The lesson shows the card, "Pouvoir
+  – to be able to: je peux, tu peux, nous pouvons.", above the verb's first exercise only (a
+  `complementary` region named "A new verb"); "Almost: right verb, wrong form – peux." on a near
+  miss was already there.
+
 ## UI
 
 - **Fill the gap**: the sentence with its gap, "In English: {sentence_en}", **Show the first
@@ -266,4 +283,4 @@ module 03's composer fixture shape); UI tests in `app/src/test/m17/`.
 
 In progress: an item's two directions spaced apart; tiles for every typed exercise with Type /
 Tiles in the lesson, and accent letters; the first letter on an empty answer and I don't know
-(2026-12-03)
+(2026-12-03); a form card before a new verb (2026-12-05)

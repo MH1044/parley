@@ -235,6 +235,7 @@ impl Parley {
             ai_error: None,
             story: Some(story),
             reading: None,
+            form_cards: Vec::new(),
         })
     }
 

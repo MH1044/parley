@@ -172,6 +172,14 @@ export default function Lesson({
   const quitTitle = useId()
 
   const exercise = exercises[index]
+  // A new verb's forms, above its first exercise of the lesson (added after testing).
+  const formCard = exercise
+    ? (started.form_cards ?? []).find(
+        (card) =>
+          card.item_id === exercise.item_id &&
+          exercises.findIndex((shown) => shown.item_id === card.item_id) === index,
+      )
+    : undefined
   // The tiles of the exercise shown, when it has a typed answer (module 17).
   const tiles = useMemo(() => (exercise ? tilesFor(exercise, exercises) : null), [exercise, exercises])
 
@@ -730,6 +738,17 @@ export default function Lesson({
         <p className="counter">{t('exercise.counter', { i: index + 1, n: exercises.length })}</p>
       )}
       {index === 0 && started.notice && <p className="notice">{started.notice}</p>}
+      {formCard && (
+        <aside className="form-card" aria-label={t('exercise.form_card')}>
+          <p lang={lang}>
+            {t('exercise.form_card_text', {
+              lemma: formCard.lemma.charAt(0).toUpperCase() + formCard.lemma.slice(1),
+              meaning: formCard.meaning,
+              forms: formCard.forms.join(', '),
+            })}
+          </p>
+        </aside>
+      )}
       {index === 0 && started.ai_error && <AiBanner error={started.ai_error} />}
       {exercise ? (
         <ExerciseView
