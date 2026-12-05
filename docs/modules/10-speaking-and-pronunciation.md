@@ -896,4 +896,12 @@ halves of 11, 14, 15, 16, 19, 21 and 25 in `app/src/test/m10/speaking.test.tsx`.
 
 ## Status
 
-Done (2026-11-14)
+Done (2026-11-14). Added after testing (2026-12-05): a take checked by ear. With no AI set up
+(no provider chosen, or no consent yet), a take also shows a group named "Check it yourself": "Or
+check it yourself: play the voice and your take, then say how it went." with **Play the voice**,
+**I said it right** and **Try again** (which lets go of the take). **I said it right** calls the
+new command `speak_self_check(session_id, exercise_id)`: the exercise is answered with no text and
+counts as right ("You checked it by ear."), and its card (item, productive) is reviewed Good as a
+learner override; no transcription, no network. **Check** keeps its behaviour, so with no AI it
+still opens module 16's short panel. An unknown or non-speaking exercise is no longer available,
+and one already answered was already checked.

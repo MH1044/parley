@@ -94,6 +94,8 @@ pub const COMMANDS: &[&str] = &[
     "practice_start",
     // I was right, just this time (added after testing).
     "exercise_right_this_once",
+    // A speaking exercise checked by ear, with no AI (added after testing).
+    "speak_self_check",
 ];
 
 /// The event every AI command that changes the status emits it on, with the [`crate::ai::AiStatus`].
@@ -733,7 +735,7 @@ mod tests {
             serde_json::to_string(&status).unwrap(),
             r#"{"lang":"es","state":"not_published","version":null,"bytes":null,"size":null}"#
         );
-        assert_eq!(COMMANDS.len(), 62);
+        assert_eq!(COMMANDS.len(), 63);
         assert_eq!(COMMANDS[0], "app_start");
         assert_eq!(COMMANDS[22], "backup_import");
         assert_eq!(COMMANDS[23], "ai_status");
@@ -780,7 +782,8 @@ mod tests {
                 "lesson_quit",
                 "exercise_dont_know",
                 "practice_start",
-                "exercise_right_this_once"
+                "exercise_right_this_once",
+                "speak_self_check"
             ]
         );
         assert_eq!(

@@ -966,6 +966,25 @@ impl Parley {
             .map_err(run_error)
     }
 
+    /// **I said it right**: a speaking exercise checked by ear, offline, with no transcription.
+    pub fn speak_self_check(
+        &mut self,
+        session_id: &str,
+        exercise_id: &str,
+    ) -> Result<Grade, AppError> {
+        let store = open_store(&mut self.store)?;
+        let active = self.runs.get_mut(session_id).ok_or_else(not_available)?;
+        active
+            .run
+            .speak_self_check(
+                store,
+                &run_settings(&self.settings),
+                exercise_id,
+                &*self.env.clock,
+            )
+            .map_err(run_error)
+    }
+
     /// "I was right", **Just this time**: right now, not accepted from now on.
     pub fn exercise_right_this_once(
         &mut self,

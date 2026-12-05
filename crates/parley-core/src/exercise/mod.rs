@@ -15,8 +15,8 @@ pub mod wordbank;
 pub use check::{Allowed, CheckCtx, CheckFailure, check_exercise, coverage, max_words};
 pub use compose::{Capabilities, ComposeRequest, Plan, PlanEntry, compose};
 pub use run::{
-    LessonPaused, LessonRun, LessonSummary, RunError, RunSettings, SkillOutcome, Submission,
-    UnitComplete, WordLine,
+    LessonPaused, LessonRun, LessonSummary, RunError, RunSettings, SAID_IT_RIGHT, SkillOutcome,
+    Submission, UnitComplete, WordLine,
 };
 pub use template::{
     TemplateCtx, english_order, give_english_order, is_english_order, template, template_lesson,

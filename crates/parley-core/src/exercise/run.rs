@@ -42,6 +42,9 @@ impl Default for RunSettings {
     }
 }
 
+/// The message of a speaking exercise checked by ear: **I said it right**.
+pub const SAID_IT_RIGHT: &str = "You checked it by ear.";
+
 /// One answer to one exercise of the run.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Submission {
@@ -574,6 +577,68 @@ impl LessonRun {
         Ok((graded, true))
     }
 
+    /// **I said it right** on a speaking exercise checked by ear, with no transcription (added
+    /// after testing, 2026-12-03): the learner played their take beside the voice and says it was
+    /// right. The exercise is answered (with no text), counts as right, and its card (item,
+    /// productive) is reviewed Good as a learner override. An unknown exercise, or one that is not
+    /// `speak`, is no longer available; one already answered was already checked.
+    pub fn speak_self_check(
+        &mut self,
+        store: &mut Store,
+        settings: &RunSettings,
+        exercise_id: &str,
+        clock: &dyn Clock,
+    ) -> Result<Grade, RunError> {
+        let index = self.index_of(exercise_id)?;
+        if self.answered[index].is_some() {
+            return Err(RunError::AlreadyChecked);
+        }
+        let ex = &self.exercises[index];
+        if !matches!(ex.body, Body::Speak { .. }) {
+            return Err(RunError::NotAvailable);
+        }
+        let now = clock.now_ms();
+        if store.introduce(&ex.item_id, now)? {
+            self.introduced.push(ex.item_id.clone());
+        }
+        let rating = rating_for(&Outcome {
+            verdict: srs::Verdict::Correct,
+            used_hint: false,
+            exercise_type: ex.kind().as_str().to_string(),
+            response_ms: None,
+            learner_override: true,
+        });
+        let context = self.review_context(ex, srs::Verdict::Correct, None);
+        store.review(
+            &ex.item_id,
+            Facet::Productive,
+            rating,
+            now,
+            &context,
+            &settings.srs,
+        )?;
+        let graded = Grade {
+            verdict: Verdict::Correct,
+            tags: Vec::new(),
+            message: Some(SAID_IT_RIGHT.to_string()),
+            corrected: None,
+            words: Vec::new(),
+            rating: Some(rating),
+            explanation: None,
+            expected: None,
+            judge_error: None,
+            feedback: None,
+        };
+        self.answered[index] = Some(Answered {
+            answer: Answer::Text(String::new()),
+            response_ms: None,
+            used_hint: false,
+            grade: graded.clone(),
+            judge_tags: Vec::new(),
+        });
+        Ok(graded)
+    }
+
     /// The exercise `exercise_id` and, once answered, its answer, grade and the judge's tags. An
     /// unknown exercise is no longer available.
     pub(crate) fn state(&self, exercise_id: &str) -> Result<ExerciseState<'_>, RunError> {
@@ -1089,6 +1154,43 @@ mod tests {
 
     /// Just this time: right now, reviewed Good, but the same answer is unchecked in the next
     /// lesson, since it was not accepted from now on.
+    /// I said it right (a speaking exercise checked by ear): right, reviewed Good, once; a second
+    /// press, and any other exercise, are refused.
+    #[test]
+    fn a_speaking_exercise_can_be_checked_by_ear() {
+        let mut store = started();
+        let settings = RunSettings::default();
+        let clock = day(1);
+        let mut speaking = lesson(1);
+        speaking.exercises[2].body = Body::Speak {
+            text: "Buenos días.".into(),
+            prompt_en: "Good morning.".into(),
+        };
+        let mut run = LessonRun::start_lesson(&mut store, &speaking, "s1", &clock).unwrap();
+        let grade = run
+            .speak_self_check(&mut store, &settings, "e3", &clock)
+            .unwrap();
+        assert_eq!(
+            (grade.verdict, grade.rating, grade.message.as_deref()),
+            (Verdict::Correct, Some(Rating::Good), Some(SAID_IT_RIGHT))
+        );
+        let log = store.review_log().unwrap();
+        assert_eq!(log.len(), 1);
+        assert_eq!(log[0].facet, Facet::Productive);
+        assert_eq!(
+            run.speak_self_check(&mut store, &settings, "e3", &clock)
+                .unwrap_err(),
+            RunError::AlreadyChecked
+        );
+        assert_eq!(
+            run.speak_self_check(&mut store, &settings, "e1", &clock)
+                .unwrap_err(),
+            RunError::NotAvailable
+        );
+        let summary = run.finish(&mut store, &settings, &clock).unwrap();
+        assert_eq!((summary.correct, summary.checked), (1, 1));
+    }
+
     #[test]
     fn right_this_once_is_not_remembered() {
         let mut store = started();

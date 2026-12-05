@@ -13,6 +13,7 @@ import {
   lessonFinish,
   lessonQuit,
   practiceStart,
+  speakSelfCheck,
   lessonStart,
   onAiStatus,
   sessionSkip,
@@ -364,6 +365,21 @@ export default function Lesson({
     } finally {
       setBusy(false)
       setChecking(false)
+    }
+  }
+
+  /** I said it right: the take was checked by ear, with no AI (added after testing). */
+  async function saidItRight() {
+    if (busy || !exercise || exercise.type !== 'speak') return
+    setBusy(true)
+    setSpeakError(null)
+    try {
+      const result = await speakSelfCheck(started.session_id, exercise.id)
+      if (result) setGrade(result)
+    } catch (reason) {
+      setError(errorMessage(reason))
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -790,6 +806,8 @@ export default function Lesson({
             onRetry: () => void checkSpeech(false),
             onTryAgain: trySpeakingAgain,
             onCantSpeak: () => void cantSpeak(),
+            selfCheck: !aiReady,
+            onSaidItRight: () => void saidItRight(),
             onStatus: (status) => setClaimState(status.claim_state),
           }}
         />

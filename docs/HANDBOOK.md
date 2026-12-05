@@ -360,7 +360,9 @@ The exercise shows the sentence, its English, and **Play** and **Slow**. Hold **
 ("Hold to talk, or hold Space"), or hold Space, and say the sentence: the button reads
 **Recording…** and the microphone level shows under it; letting go stops the take, and so does
 its limit of 15 seconds. Then "Your take: 2.4 s" and **Replay my take**; holding again records a
-new take. **Check** sends the take to be transcribed (16 kHz mono, the silence around it trimmed;
+new take. With no AI set up you can check a take by ear, with nothing sent anywhere: "Or check it
+yourself: play the voice and your take, then say how it went." with **Play the voice**, **I said
+it right** (the exercise counts as right, "You checked it by ear.") and **Try again**. **Check** sends the take to be transcribed (16 kHz mono, the silence around it trimmed;
 the expected sentence is never sent, so what you said is heard as you said it) and scores it on
 your computer: "Parley heard: yo es estudiante", then each word of the sentence, "yo: right" (✓),
 "soy: heard es" (≠) or "un: missed" (✗), each in its own colour, "Also heard: señor" for extra

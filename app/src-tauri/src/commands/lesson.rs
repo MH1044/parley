@@ -179,6 +179,16 @@ pub async fn explain_answer(
     .map_err(|_| unfinished())?
 }
 
+/// **I said it right**: a speaking exercise checked by ear, offline.
+#[tauri::command(rename_all = "snake_case")]
+pub fn speak_self_check(
+    state: State<'_, AppState>,
+    session_id: String,
+    exercise_id: String,
+) -> Result<Grade, AppError> {
+    state.with(|p| p.speak_self_check(&session_id, &exercise_id))
+}
+
 /// "I was right", **Just this time**: right now, not accepted from now on.
 #[tauri::command(rename_all = "snake_case")]
 pub fn exercise_right_this_once(

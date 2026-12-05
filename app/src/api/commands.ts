@@ -83,6 +83,8 @@ export const COMMANDS = [
   'practice_start',
   // I was right, just this time (added after testing).
   'exercise_right_this_once',
+  // A speaking exercise checked by ear, with no AI (added after testing).
+  'speak_self_check',
 ] as const
 
 export type Command = (typeof COMMANDS)[number]
@@ -922,6 +924,11 @@ export function exerciseDontKnow(
     exercise_id: exerciseId,
     response_ms: responseMs,
   })
+}
+
+/** I said it right: a speaking exercise checked by ear, offline. */
+export function speakSelfCheck(sessionId: string, exerciseId: string): Promise<Grade> {
+  return call<Grade>('speak_self_check', { session_id: sessionId, exercise_id: exerciseId })
 }
 
 /** I was right, Just this time: right now, not accepted from now on. */

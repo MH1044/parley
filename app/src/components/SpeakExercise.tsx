@@ -50,6 +50,10 @@ export interface SpeakProps {
   onTryAgain: () => void
   /** Can't speak now: this and every later speaking exercise of the lesson are skipped. */
   onCantSpeak: () => void
+  /** No AI is set up: a take can be checked by ear, beside the voice (added after testing). */
+  selfCheck?: boolean
+  /** I said it right, after checking the take by ear. */
+  onSaidItRight?: () => void
   /** Reconnect succeeded: the new status. */
   onStatus?: (status: AiStatus) => void
 }
@@ -126,6 +130,8 @@ export default function SpeakExercise({
   onTryAgain,
   onCantSpeak,
   onStatus,
+  selfCheck = false,
+  onSaidItRight,
 }: Props) {
   const [recording, setRecording] = useState(false)
   const [level, setLevel] = useState(FLOOR)
@@ -283,6 +289,23 @@ export default function SpeakExercise({
           <button type="button" onClick={() => void replay()}>
             {t('speak.replay')}
           </button>
+        </div>
+      )}
+      {selfCheck && onSaidItRight && take && !recording && !result && (
+        <div className="self-check" role="group" aria-label={t('speak.self_check_label')}>
+          <p>{t('speak.self_check')}</p>
+          <div className="actions">
+            <button type="button" onClick={() => void playVoice()}>
+              {t('speak.play_voice')}
+            </button>
+            <button type="button" disabled={busy} onClick={onSaidItRight}>
+              {t('speak.said_it_right')}
+            </button>
+            <button type="button" disabled={busy} onClick={() => onTake(null)}>
+              {t('speak.try_again')}
+            </button>
+          </div>
+          {voiceError && <p className="error">{voiceError}</p>}
         </div>
       )}
       {result && (
