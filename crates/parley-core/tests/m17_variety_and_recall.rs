@@ -1,7 +1,8 @@
 //! Acceptance tests of module 17, variety and recall, in the core
 //! (docs/modules/17-variety-and-recall.md): an item's two directions are never asked within
 //! three exercises of each other, in lessons and in reviews, and **I don't know** shows the answer
-//! and counts as a wrong answer (both added after testing, 2026-12-03).
+//! and counts as a wrong answer (both added after testing, 2026-12-03); no more than three
+//! exercises of one type come in a row where another could go in between (2026-12-06).
 //!
 //! The app runs over the Spanish course of tests/fixtures/seed-course/, a temporary data directory,
 //! a clock the test moves, seeded randomness and a network that fails every call (invariant I3).
@@ -16,7 +17,7 @@ use parley_core::app::{Config, CourseFiles, Env, Parley};
 use parley_core::content::Lang;
 use parley_core::env::{Clock, FailingNet, Fs, FsError, SplitMix64};
 use parley_core::error::AppError;
-use parley_core::exercise::compose::REVERSE_GAP;
+use parley_core::exercise::compose::{MAX_RUN, REVERSE_GAP};
 use parley_core::exercise::{Body, Exercise, ExerciseType};
 use parley_core::grading::{Answer, Verdict};
 
@@ -195,6 +196,148 @@ fn mirror_in(exercises: &[Exercise]) -> Option<(String, String)> {
         }
     }
     None
+}
+
+/// Why exercise `j` may not go in front of exercise `i` under the run rule, or none when it may:
+/// it passes an exercise of its own item, it would bring a direction within three of its other
+/// direction, or it is a `match_pairs` showing a word no exercise before `i` has shown.
+fn kept_back(exercises: &[Exercise], i: usize, j: usize) -> Option<&'static str> {
+    let moved = &exercises[j];
+    if exercises[i..j].iter().any(|e| e.item_id == moved.item_id) {
+        return Some("own item");
+    }
+    let directions = |e: &Exercise| e.kind() != ExerciseType::MatchPairs;
+    let opposite = |a: &Exercise, b: &Exercise| {
+        directions(a) && directions(b) && a.item_id == b.item_id && a.facet != b.facet
+    };
+    let mut trial: Vec<&Exercise> = exercises.iter().collect();
+    let step = trial.remove(j);
+    trial.insert(i, step);
+    let close = |order: &[&Exercise]| {
+        (0..order.len())
+            .filter(|&k| {
+                order[k.saturating_sub(REVERSE_GAP)..k]
+                    .iter()
+                    .any(|p| opposite(p, order[k]))
+            })
+            .count()
+    };
+    let before: Vec<&Exercise> = exercises.iter().collect();
+    if close(&trial) > close(&before) {
+        return Some("two directions");
+    }
+    if let Body::MatchPairs { pairs, .. } = &moved.body {
+        let shown: Vec<&str> = exercises[..i].iter().flat_map(Exercise::targets).collect();
+        if pairs
+            .iter()
+            .any(|[word, _]| !shown.contains(&word.as_str()))
+        {
+            return Some("a word not met");
+        }
+    }
+    None
+}
+
+/// The first run of more than [`MAX_RUN`] exercises of one type that the run rule should have
+/// broken: some later exercise of another type could have gone in front of its fourth.
+fn breakable_run(exercises: &[Exercise]) -> Option<String> {
+    for i in MAX_RUN..exercises.len() {
+        let kind = exercises[i].kind();
+        if !exercises[i - MAX_RUN..i].iter().all(|e| e.kind() == kind) {
+            continue;
+        }
+        if let Some(j) = (i + 1..exercises.len())
+            .find(|&j| exercises[j].kind() != kind && kept_back(exercises, i, j).is_none())
+        {
+            return Some(format!(
+                "{} {:?} could go in front of {} ({:?})",
+                exercises[j].id,
+                exercises[j].kind(),
+                exercises[i].id,
+                kind
+            ));
+        }
+    }
+    None
+}
+
+/// Every lesson and review of the seed course, played five times a skill a day apart with every
+/// answer right: where four exercises of one type come in a row, nothing later could have gone in
+/// front of the fourth (the run rule, which gives way to an item's first exercise, its two
+/// directions and the words of a `match_pairs`); and the first lesson, five new words, has its
+/// intros broken after the fourth by the pairs.
+#[test]
+fn no_more_than_three_of_a_type_in_a_row_where_another_could_go_between() {
+    let dir = tempfile::tempdir().unwrap();
+    let clock = TestClock::new();
+    let mut app = started_with(dir.path(), &clock);
+    let skills: Vec<String> = ok(app.path_get("es"))
+        .units
+        .iter()
+        .flat_map(|unit| unit.skills.iter().map(|s| s.id.clone()))
+        .collect();
+    let mut sessions = 0;
+    for skill in &skills {
+        for _ in 0..5 {
+            let lesson = ok(app.lesson_start(skill, "learn"));
+            if sessions == 0 {
+                // Five new words: four intros, the pairs, the fifth intro, then the productive
+                // entries alternating gap and translation.
+                use ExerciseType::{FillGap, MatchPairs, PickMeaning, TranslateToTarget};
+                let kinds: Vec<ExerciseType> =
+                    lesson.exercises.iter().map(Exercise::kind).collect();
+                assert_eq!(
+                    kinds,
+                    [
+                        PickMeaning,
+                        PickMeaning,
+                        PickMeaning,
+                        PickMeaning,
+                        MatchPairs,
+                        PickMeaning,
+                        FillGap,
+                        TranslateToTarget,
+                        FillGap,
+                        TranslateToTarget,
+                        FillGap
+                    ]
+                );
+            }
+            if let Some(found) = breakable_run(&lesson.exercises) {
+                panic!("{skill}: {found}");
+            }
+            for exercise in &lesson.exercises {
+                ok(app.exercise_submit(
+                    &lesson.session_id,
+                    &exercise.id,
+                    &right_answer(exercise),
+                    Some(4_000),
+                    false,
+                ));
+            }
+            ok(app.lesson_finish(&lesson.session_id));
+            sessions += 1;
+            clock.advance(DAY_MS);
+            let review = ok(app.review_start("es", 20));
+            if let Some(found) = breakable_run(&review.exercises) {
+                panic!("{skill}: {found} in a review");
+            }
+            if !review.exercises.is_empty() {
+                for exercise in &review.exercises {
+                    ok(app.exercise_submit(
+                        &review.session_id,
+                        &exercise.id,
+                        &right_answer(exercise),
+                        Some(4_000),
+                        false,
+                    ));
+                }
+                ok(app.lesson_finish(&review.session_id));
+                sessions += 1;
+            }
+        }
+    }
+    assert!(sessions >= 40, "{sessions} sessions");
 }
 
 /// No lesson of any skill of the seed course, played five times a day apart with every answer

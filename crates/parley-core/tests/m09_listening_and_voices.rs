@@ -1526,11 +1526,14 @@ fn t10_cant_listen_now_at_ten_turns_listen_type_off_until_eleven() {
     let mut setup = Setup::new();
     practise_vocabulary(&mut setup.app, SKILL);
 
-    // 10:00, a Spanish voice installed: the next lesson has its two listen_type exercises.
+    // 10:00, a Spanish voice installed: the next lesson has its listen_type exercises (up to two;
+    // module 17's rotation leaves this lesson one translate_to_en to turn).
     assert!(setup.app.listen_available(Lang::Es));
     assert_eq!(setup.app.audio_status().listen_off_until, None);
     let kinds = next_lesson_kinds(&mut setup.app, SKILL);
-    assert_eq!(count(&kinds, ExerciseType::ListenType), 2, "{kinds:?}");
+    let listening = count(&kinds, ExerciseType::ListenType);
+    assert!((1..=2).contains(&listening), "{kinds:?}");
+    let translating = count(&kinds, ExerciseType::TranslateToEn);
 
     setup
         .app
@@ -1544,8 +1547,9 @@ fn t10_cant_listen_now_at_ten_turns_listen_type_off_until_eleven() {
     );
     let kinds = next_lesson_kinds(&mut setup.app, SKILL);
     assert_eq!(count(&kinds, ExerciseType::ListenType), 0, "{kinds:?}");
-    assert!(
-        count(&kinds, ExerciseType::TranslateToEn) >= 2,
+    assert_eq!(
+        count(&kinds, ExerciseType::TranslateToEn),
+        translating + listening,
         "the sentences stay translate_to_en: {kinds:?}"
     );
 
@@ -1559,7 +1563,11 @@ fn t10_cant_listen_now_at_ten_turns_listen_type_off_until_eleven() {
     setup.set_now(ELEVEN);
     assert!(setup.app.listen_available(Lang::Es));
     let kinds = next_lesson_kinds(&mut setup.app, SKILL);
-    assert_eq!(count(&kinds, ExerciseType::ListenType), 2, "{kinds:?}");
+    assert_eq!(
+        count(&kinds, ExerciseType::ListenType),
+        listening,
+        "{kinds:?}"
+    );
 }
 
 /// 10, session_skip("speak"): "records the same for module 10 and changes nothing yet".

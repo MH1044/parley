@@ -395,7 +395,10 @@ one line on stderr and nothing on stdout, in module 01's wording):
   its lemma has a space); productive phrase or pattern → `translate_to_target`. Then with
   `audio_out` the first 2 `translate_to_en` entries become `listen_type`; with `mic` the first 2
   `translate_to_target` entries of phrase or pattern items whose focus has at most 8 words become
-  `speak`. `focus` is the item's target; `n` counts from 1.
+  `speak`. `focus` is the item's target; `n` counts from 1. Module 17 turns the kinds into a
+  rotation per class and adds its run rule (no more than three of one type in a row where another
+  can be moved in between), so the fixtures of acceptance test 13 give the orders and kinds those
+  rules give (2026-12-06).
 - Runner: `start_lesson` stores the lesson (`lessons` id `{skill_id}/{seq}`, content its JSON; an
   existing (skill, seq) row is kept) and a `sessions` row (kind lesson, `local_date` of the start);
   `start_review` only the session (kind review). `submit`: an unknown exercise id → "This exercise

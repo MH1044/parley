@@ -2818,7 +2818,8 @@ fn json_file(rel: &str) -> Value {
 // days every reviewed card is due with equal retrievability and due date and the queue falls to
 // item id in byte order, receptive first; introduced cards never reviewed have retrievability 0.
 // `new` is true for every entry of an item the lesson introduces (its intro, its productive
-// entry and a match_pairs entry for it), as the Design notes' decisions record.
+// entry and a match_pairs entry for it), as the Design notes' decisions record. Module 17's type
+// rotation and run rule apply on top: the plans are the orders those rules give.
 #[test]
 fn t13_composer_fixtures_give_the_expected_plans() {
     for name in ["composer-a", "composer-b", "composer-c"] {

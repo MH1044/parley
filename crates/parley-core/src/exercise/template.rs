@@ -3,7 +3,7 @@
 //! the offline course, and fills the gaps an AI lesson leaves.
 
 use super::check::{Allowed, CheckCtx, check_exercise, max_words};
-use super::compose::{Plan, PlanEntry};
+use super::compose::{Plan, PlanEntry, Step, run_order};
 use super::types::{Body, Exercise, ExerciseType, Lesson, Origin};
 use super::wordbank::word_bank;
 use crate::content::{
@@ -379,16 +379,32 @@ fn attempts(kind: ExerciseType) -> &'static [ExerciseType] {
 /// `pick_meaning` → `translate_to_en`; `fill_gap` → `translate_to_target`; `listen_type` →
 /// `translate_to_en`; `speak` → `translate_to_target`), keeping the first that passes
 /// `check_exercise` with the entry's item's lemmas as focus and the lesson's earlier exercises as
-/// `seen`. An entry with none is dropped. `max_words` comes from the lesson skill's level.
+/// `seen`. An entry with none is dropped. `max_words` comes from the lesson skill's level. Last,
+/// the run rule walks the exercises made (module 17), since a fallback can make a new run of one
+/// type; an exercise keeps its id `e{n}` wherever it moves.
 pub fn template_lesson(plan: &Plan, ctx: &TemplateCtx, seq: u32, rng: &mut dyn Rng) -> Lesson {
-    let mut exercises: Vec<Exercise> = Vec::new();
+    let mut made: Vec<Exercise> = Vec::new();
     let mut seen: Vec<(ExerciseType, String)> = Vec::new();
     for entry in &plan.entries {
         if let Some(ex) = template_for_entry(entry, ctx, &seen, rng) {
             seen_push(&mut seen, ctx.syllabus.lang, &ex);
-            exercises.push(ex);
+            made.push(ex);
         }
     }
+    let steps: Vec<Step> = made
+        .iter()
+        .map(|ex| Step {
+            item_id: ex.item_id.clone(),
+            facet: ex.facet,
+            kind: ex.kind(),
+            partners: shown_partners(ex, ctx),
+        })
+        .collect();
+    let mut slots: Vec<Option<Exercise>> = made.into_iter().map(Some).collect();
+    let exercises: Vec<Exercise> = run_order(&steps)
+        .into_iter()
+        .filter_map(|k| slots[k].take())
+        .collect();
     Lesson {
         schema: Lesson::SCHEMA.to_string(),
         lang: ctx.syllabus.lang,
@@ -398,6 +414,26 @@ pub fn template_lesson(plan: &Plan, ctx: &TemplateCtx, seq: u32, rng: &mut dyn R
         exercises,
         ai: None,
     }
+}
+
+/// The other items of the plan whose words a `match_pairs` exercise shows; none for another type.
+fn shown_partners(ex: &Exercise, ctx: &TemplateCtx) -> Vec<String> {
+    let Body::MatchPairs { pairs, .. } = &ex.body else {
+        return Vec::new();
+    };
+    pairs
+        .iter()
+        .filter_map(|[target, _]| {
+            ctx.items
+                .iter()
+                .find(|item| {
+                    item.id != ex.item_id
+                        && item.target == *target
+                        && ctx.plan_items.contains(&item.id)
+                })
+                .map(|item| item.id.clone())
+        })
+        .collect()
 }
 
 /// Adds an exercise's type and normalised first main text to `seen` (L7's memory).
@@ -791,7 +827,8 @@ mod tests {
                 (entry.item_id.as_str(), entry.facet)
             );
         }
-        assert_eq!(lesson.exercises[5].kind(), ExerciseType::MatchPairs);
+        // The run rule moved the pairs in front of the fifth intro (module 17).
+        assert_eq!(lesson.exercises[4].kind(), ExerciseType::MatchPairs);
         let again = template_lesson(&plan, &f.ctx(&ids), 1, &mut SplitMix64::new(9));
         assert_eq!(lesson, again);
         let schema: serde_json::Value =
@@ -799,9 +836,9 @@ mod tests {
         let validator = jsonschema::validator_for(&schema).unwrap();
         let value = serde_json::to_value(&lesson).unwrap();
         assert_eq!(schema_errors(&validator, &value), Vec::<String>::new());
-        assert!(value["exercises"][5]["english_order"].is_array());
+        assert!(value["exercises"][4]["english_order"].is_array());
         let mut broken = value.clone();
-        broken["exercises"][5]["english_order"] = serde_json::json!([0, 0, 1, 2]);
+        broken["exercises"][4]["english_order"] = serde_json::json!([0, 0, 1, 2]);
         assert!(!schema_errors(&validator, &broken).is_empty());
         let mut broken = value.clone();
         broken["exercises"][0]["options"] = serde_json::json!(["a", "b"]);

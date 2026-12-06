@@ -124,7 +124,11 @@ choice is remembered for later lessons (Settings > Learning, *Answer with*). Und
 language you are learning, a row of its accented letters (é è ê à ç … in French; á é í ó ú ñ ü ¿ ¡
 in Spanish; ä ö ü ß in German) types the letter where the cursor is. A sentence you have just translated
 one way is not asked the other way within the next three exercises, in lessons and in reviews,
-unless the session is too short to keep them apart. **Check**, in the bar at the foot of
+unless the session is too short to keep them apart. Exercise types take turns (a new word's gap,
+then the next word's translation), and no more than three of one type come in a row, unless the
+only exercises that could go in between would ask a word before you first meet it or bring a
+sentence's two directions closer than that: a first lesson of five new words starts with four
+"What does … mean?" questions before Match the pairs. **Check**, in the bar at the foot of
 the window, shows the result above it: Correct, Almost, Typo, Not quite or Not checked, the
 reason, the correct answer and, for a sentence from the course pack, its Tatoeba author ("Sentence
 by … on Tatoeba"). A right answer gets a line that names what you did when Parley knows it ("You

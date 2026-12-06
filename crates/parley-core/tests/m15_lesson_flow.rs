@@ -374,9 +374,12 @@ fn t04b_an_almost_answer_counts_as_correct() {
     let lesson = ok(app.lesson_start(GREETINGS, "learn"));
     let mut almost = 0;
     for exercise in &lesson.exercises {
-        // A gap whose answer has an accent, answered without it, is almost.
+        // A gap or a translation whose answer has an accent, answered without it, is almost
+        // (module 17 alternates the two for a lesson's new words).
         let answer = match &exercise.body {
-            Body::FillGap { answer, .. } if answer.contains('ó') || answer.contains('á') => {
+            Body::FillGap { answer, .. } | Body::TranslateToTarget { target: answer, .. }
+                if answer.contains('ó') || answer.contains('á') =>
+            {
                 almost += 1;
                 Answer::Text(answer.replace('ó', "o").replace('á', "a"))
             }
@@ -393,7 +396,7 @@ fn t04b_an_almost_answer_counts_as_correct() {
     let summary = ok(app.lesson_finish(&lesson.session_id));
     assert!(
         almost > 0,
-        "the first lesson of Greetings has a gap with an accent"
+        "the first lesson of Greetings has an answer with an accent"
     );
     assert_eq!(
         summary.correct, summary.checked,

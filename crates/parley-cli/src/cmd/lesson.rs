@@ -349,10 +349,15 @@ mod tests {
                         if introduced < items {
                             assert!(!lesson.exercises.is_empty(), "{} {seq}", skill.id);
                         }
-                        let ids: Vec<&str> =
-                            lesson.exercises.iter().map(|e| e.id.as_str()).collect();
-                        let numbered: Vec<String> =
-                            (1..=ids.len()).map(|n| format!("e{n}")).collect();
+                        // An exercise keeps its plan entry's id when the run rule moves it
+                        // (module 17), so the ids are e1 to eN in some order.
+                        let mut ids: Vec<u32> = lesson
+                            .exercises
+                            .iter()
+                            .map(|e| e.id.trim_start_matches('e').parse().unwrap())
+                            .collect();
+                        ids.sort_unstable();
+                        let numbered: Vec<u32> = (1..=ids.len() as u32).collect();
                         assert_eq!(
                             ids, numbered,
                             "no plan entry dropped: {} {seq} {seed}",

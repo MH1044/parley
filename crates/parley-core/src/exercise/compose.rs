@@ -81,6 +81,183 @@ pub(crate) fn kind_for(item: &ItemRow, facet: Facet) -> ExerciseType {
     }
 }
 
+/// The two types a class of entry alternates between, in plan order (module 17, Design notes):
+/// receptive vocabulary `pick_meaning` then `translate_to_en`; productive vocabulary `fill_gap`
+/// then `translate_to_target`; receptive phrase or pattern `translate_to_en` then `pick_meaning`;
+/// productive phrase or pattern `translate_to_target` only.
+fn rotation_of(kind: ItemKind, facet: Facet) -> [ExerciseType; 2] {
+    use ExerciseType::*;
+    match (kind == ItemKind::Vocab, facet) {
+        (true, Facet::Receptive) => [PickMeaning, TranslateToEn],
+        (true, Facet::Productive) => [FillGap, TranslateToTarget],
+        (false, Facet::Receptive) => [TranslateToEn, PickMeaning],
+        (false, Facet::Productive) => [TranslateToTarget, TranslateToTarget],
+    }
+}
+
+/// The types of a plan's entries, given in plan order: each class (vocabulary or phrase and
+/// pattern, receptive or productive) takes the type its previous entry did not; an item's first
+/// exercise of the lesson, when it is receptive vocabulary, is always `pick_meaning`, the
+/// gentlest, and a multiword lemma's productive entry always `translate_to_target`, as
+/// [`kind_for`] gives it.
+#[derive(Default)]
+struct Rotation {
+    last: HashMap<(bool, Facet), ExerciseType>,
+    met: HashSet<String>,
+}
+
+impl Rotation {
+    fn next(&mut self, item: &ItemRow, facet: Facet) -> ExerciseType {
+        let vocab = item.kind == ItemKind::Vocab;
+        let [first, second] = rotation_of(item.kind, facet);
+        let kind = if vocab && facet == Facet::Receptive && !self.met.contains(&item.id) {
+            ExerciseType::PickMeaning
+        } else if kind_for(item, facet) == ExerciseType::TranslateToTarget {
+            ExerciseType::TranslateToTarget
+        } else if self.last.get(&(vocab, facet)) == Some(&first) {
+            second
+        } else {
+            first
+        };
+        self.last.insert((vocab, facet), kind);
+        self.met.insert(item.id.clone());
+        kind
+    }
+
+    /// An entry whose type is set (a `match_pairs`) still meets its item.
+    fn meet(&mut self, item_id: &str) {
+        self.met.insert(item_id.to_string());
+    }
+}
+
+/// The most exercises of one type in a row that the run rule leaves, where it can move another
+/// in between (module 17).
+pub const MAX_RUN: usize = 3;
+
+/// What the run rule knows of one exercise of a lesson, planned or made.
+#[derive(Debug, Clone)]
+pub(crate) struct Step {
+    pub item_id: String,
+    pub facet: Facet,
+    pub kind: ExerciseType,
+    /// For a `match_pairs`, the other items whose words it shows.
+    pub partners: Vec<String>,
+}
+
+/// How many steps of `order` ask a direction whose other direction is among the previous
+/// [`REVERSE_GAP`] steps, and how many `match_pairs` partners have no step before their
+/// `match_pairs`.
+fn faults(steps: &[Step], order: &[usize]) -> (usize, usize) {
+    let opposite = |a: &Step, b: &Step| {
+        a.item_id == b.item_id
+            && a.facet != b.facet
+            && a.kind != ExerciseType::MatchPairs
+            && b.kind != ExerciseType::MatchPairs
+    };
+    let mut close = 0;
+    let mut unmet = 0;
+    for (i, &k) in order.iter().enumerate() {
+        let start = i.saturating_sub(REVERSE_GAP);
+        if order[start..i]
+            .iter()
+            .any(|&p| opposite(&steps[p], &steps[k]))
+        {
+            close += 1;
+        }
+        unmet += steps[k]
+            .partners
+            .iter()
+            .filter(|partner| !order[..i].iter().any(|&p| steps[p].item_id == **partner))
+            .count();
+    }
+    (close, unmet)
+}
+
+/// The run rule (module 17, Design notes): walking the steps in order, one that would be the
+/// fourth of a type in a row has the nearest later step of another type moved in front of it,
+/// when the move passes no step of the moved step's own item (so an item's first exercise stays
+/// first), leaves no `match_pairs` partner unmet that was met, and brings no direction within
+/// [`REVERSE_GAP`] of its other direction; with no such step the run stays. The order, as
+/// indexes into `steps`.
+pub(crate) fn run_order(steps: &[Step]) -> Vec<usize> {
+    let mut order: Vec<usize> = (0..steps.len()).collect();
+    let mut i = MAX_RUN;
+    while i < order.len() {
+        let kind = steps[order[i]].kind;
+        if order[i - MAX_RUN..i].iter().all(|&k| steps[k].kind == kind) {
+            let (close, unmet) = faults(steps, &order);
+            let found = (i + 1..order.len()).find_map(|j| {
+                let moved = &steps[order[j]];
+                if moved.kind == kind
+                    || order[i..j]
+                        .iter()
+                        .any(|&k| steps[k].item_id == moved.item_id)
+                {
+                    return None;
+                }
+                let mut trial = order.clone();
+                let step = trial.remove(j);
+                trial.insert(i, step);
+                let (c, u) = faults(steps, &trial);
+                (c <= close && u <= unmet).then_some(trial)
+            });
+            if let Some(trial) = found {
+                order = trial;
+            }
+        }
+        i += 1;
+    }
+    order
+}
+
+/// The other items a `match_pairs` entry at `k` will show, as the template finds them: the
+/// vocabulary items after its item's first entry, in plan order, whose target and first meaning
+/// differ from those already taken, up to four pairs with its own.
+fn pair_partners(
+    entries: &[PlanEntry],
+    k: usize,
+    rows: &HashMap<String, ItemRow>,
+    lang: Lang,
+) -> Vec<String> {
+    const PAIRS: usize = 4;
+    let key = |row: &ItemRow| {
+        (
+            normalise(lang, &row.target),
+            normalise(lang, row.en.first().map_or("", String::as_str)),
+        )
+    };
+    let Some(own) = rows.get(&entries[k].item_id) else {
+        return Vec::new();
+    };
+    let mut seen = vec![key(own)];
+    let mut partners = Vec::new();
+    let start = entries
+        .iter()
+        .position(|e| e.item_id == entries[k].item_id)
+        .map_or(0, |i| i + 1);
+    for entry in &entries[start..] {
+        if seen.len() == PAIRS {
+            break;
+        }
+        let Some(row) = rows.get(&entry.item_id) else {
+            continue;
+        };
+        if row.kind != ItemKind::Vocab {
+            continue;
+        }
+        let (target, english) = key(row);
+        if target.is_empty()
+            || english.is_empty()
+            || seen.iter().any(|(t, e)| *t == target || *e == english)
+        {
+            continue;
+        }
+        seen.push((target, english));
+        partners.push(entry.item_id.clone());
+    }
+    partners
+}
+
 /// The store's items, read once each.
 struct Items<'a> {
     store: &'a Store,
@@ -265,8 +442,10 @@ pub fn space_out_mirrors(entries: &mut Vec<PlanEntry>) {
 /// 4. Fill: the cards of the skill's introduced items not already planned as (item, facet), by
 ///    retrievability at `now_ms` ascending, then the item's syllabus position, receptive first.
 ///
+/// Then each class of entry alternates its two types in plan order ([`Rotation`], module 17).
 /// Last, an item's two directions are spaced at least [`REVERSE_GAP`] exercises apart
-/// ([`space_out_mirrors`]).
+/// ([`space_out_mirrors`]), and no more than [`MAX_RUN`] exercises of one type are left in a row
+/// where another can be moved in between ([`run_order`]).
 ///
 /// The plan stops at `lesson_length` entries. With `audio_out` the first 2 `translate_to_en`
 /// entries become `listen_type`; with `mic` the first 2 `translate_to_target` entries of phrase or
@@ -367,6 +546,16 @@ pub fn compose(req: &ComposeRequest, store: &Store, now_ms: i64) -> Result<Plan,
     }
     drafts.truncate(req.lesson_length);
 
+    // Each class alternates its types, in plan order (module 17).
+    let mut rotation = Rotation::default();
+    for d in drafts.iter_mut() {
+        if d.kind == ExerciseType::MatchPairs {
+            rotation.meet(&d.item_id);
+        } else {
+            d.kind = rotation.next(items.get(&d.item_id)?, d.facet);
+        }
+    }
+
     // Capabilities.
     if req.capabilities.audio_out {
         for d in drafts
@@ -407,6 +596,31 @@ pub fn compose(req: &ComposeRequest, store: &Store, now_ms: i64) -> Result<Plan,
         })
         .collect();
     space_out_mirrors(&mut entries);
+    let steps: Vec<Step> = entries
+        .iter()
+        .enumerate()
+        .map(|(k, e)| Step {
+            item_id: e.item_id.clone(),
+            facet: e.facet,
+            kind: e.kind,
+            partners: if e.kind == ExerciseType::MatchPairs {
+                pair_partners(&entries, k, &items.rows, req.lang)
+            } else {
+                Vec::new()
+            },
+        })
+        .collect();
+    let mut slots: Vec<Option<PlanEntry>> = entries.into_iter().map(Some).collect();
+    let entries: Vec<PlanEntry> = run_order(&steps)
+        .into_iter()
+        .enumerate()
+        .filter_map(|(i, k)| {
+            slots[k].take().map(|mut entry| {
+                entry.n = i as u32 + 1;
+                entry
+            })
+        })
+        .collect();
     Ok(Plan { entries })
 }
 
@@ -494,6 +708,118 @@ mod tests {
         assert_eq!(short[0].facet, Facet::Receptive);
     }
 
+    fn step(item: &str, facet: Facet, kind: ExerciseType) -> Step {
+        Step {
+            item_id: item.into(),
+            facet,
+            kind,
+            partners: Vec::new(),
+        }
+    }
+
+    fn kinds(steps: &[Step], order: &[usize]) -> Vec<ExerciseType> {
+        order.iter().map(|&k| steps[k].kind).collect()
+    }
+
+    /// A fourth of a type in a row has the nearest later step of another type moved in front of
+    /// it; a lesson whose remaining steps share one type keeps its run.
+    #[test]
+    fn the_run_rule_breaks_a_fourth_in_a_row() {
+        use ExerciseType::{FillGap, PickMeaning, TranslateToEn};
+        use Facet::{Productive, Receptive};
+        let steps = vec![
+            step("a", Receptive, TranslateToEn),
+            step("b", Receptive, TranslateToEn),
+            step("c", Receptive, TranslateToEn),
+            step("d", Receptive, TranslateToEn),
+            step("e", Receptive, TranslateToEn),
+            step("f", Receptive, PickMeaning),
+            step("g", Productive, FillGap),
+        ];
+        let order = run_order(&steps);
+        assert_eq!(order, [0, 1, 2, 5, 3, 4, 6]);
+        assert_eq!(
+            kinds(&steps, &order),
+            [
+                TranslateToEn,
+                TranslateToEn,
+                TranslateToEn,
+                PickMeaning,
+                TranslateToEn,
+                TranslateToEn,
+                FillGap
+            ]
+        );
+        let same: Vec<Step> = ["a", "b", "c", "d", "e"]
+            .iter()
+            .map(|id| step(id, Receptive, PickMeaning))
+            .collect();
+        assert_eq!(run_order(&same), [0, 1, 2, 3, 4]);
+    }
+
+    /// The run rule never moves a step in front of another of its own item, never brings a
+    /// direction within three of its other direction, and never shows a pair's word before the
+    /// word is met; the next step that can move does.
+    #[test]
+    fn the_run_rule_keeps_first_exercises_directions_and_pairs() {
+        use ExerciseType::{FillGap, MatchPairs, PickMeaning, TranslateToTarget};
+        use Facet::{Productive, Receptive};
+        // The fourth intro cannot be broken: the pairs (showing b and d) would come before d's
+        // intro, a's productive step would pass the pairs of its own item, and d's would come
+        // before d's intro. In front of the fifth, the pairs can go.
+        let mut pairs = step("a", Receptive, MatchPairs);
+        pairs.partners = vec!["b".into(), "d".into()];
+        let steps = vec![
+            step("a", Receptive, PickMeaning),
+            step("b", Receptive, PickMeaning),
+            step("c", Receptive, PickMeaning),
+            step("d", Receptive, PickMeaning),
+            step("e", Receptive, PickMeaning),
+            pairs,
+            step("a", Productive, FillGap),
+            step("d", Productive, TranslateToTarget),
+        ];
+        assert_eq!(run_order(&steps), [0, 1, 2, 3, 5, 4, 6, 7]);
+    }
+
+    /// Each class alternates its two types in plan order; an item's first receptive vocabulary
+    /// exercise is pick_meaning, and a phrase's productive one translate_to_target.
+    #[test]
+    fn each_class_alternates_its_types() {
+        use ExerciseType::*;
+        let row = |id: &str, kind: ItemKind| ItemRow {
+            id: id.into(),
+            lang: Lang::Es,
+            skill_id: SKILL.into(),
+            kind,
+            target: id.into(),
+            en: vec![id.into()],
+            lemmas: vec![id.into()],
+            retired: false,
+        };
+        let mut rotation = Rotation::default();
+        let (a, b, c) = (
+            row("a", ItemKind::Vocab),
+            row("b", ItemKind::Vocab),
+            row("c", ItemKind::Vocab),
+        );
+        let (x, y) = (row("x", ItemKind::Phrase), row("y", ItemKind::Phrase));
+        assert_eq!(rotation.next(&a, Facet::Productive), FillGap);
+        assert_eq!(rotation.next(&x, Facet::Receptive), TranslateToEn);
+        assert_eq!(rotation.next(&b, Facet::Productive), TranslateToTarget);
+        assert_eq!(rotation.next(&y, Facet::Receptive), PickMeaning);
+        assert_eq!(rotation.next(&c, Facet::Productive), FillGap);
+        // a and b were met by their productive entries, so their receptive ones take the
+        // class's turns: pick_meaning, then translate_to_en.
+        assert_eq!(rotation.next(&a, Facet::Receptive), PickMeaning);
+        assert_eq!(rotation.next(&b, Facet::Receptive), TranslateToEn);
+        // A word met for the first time is always pick_meaning.
+        let d = row("d", ItemKind::Vocab);
+        assert_eq!(rotation.next(&d, Facet::Receptive), PickMeaning);
+        assert_eq!(rotation.next(&x, Facet::Productive), TranslateToTarget);
+        assert_eq!(rotation.next(&y, Facet::Productive), TranslateToTarget);
+    }
+
     /// (item, facet, kind, new) of each entry, the item without its skill prefix.
     fn summary(plan: &Plan) -> Vec<(String, Facet, ExerciseType, bool)> {
         plan.entries
@@ -520,6 +846,10 @@ mod tests {
         use Facet::*;
         let store = started();
         let plan = compose(&request(false, false), &store, 0).unwrap();
+        // Module 17: the productive entries alternate fill_gap and translate_to_target, and the
+        // run rule moves the pairs in front of the fifth intro. Nothing can go in front of the
+        // fourth: a productive entry there would be within three of its own intro, or in front
+        // of it, and the pairs would show día before its intro; so four intros stay in a row.
         assert_eq!(
             summary(&plan),
             [
@@ -527,12 +857,12 @@ mod tests {
                 entry("l:adiós", Receptive, PickMeaning, true),
                 entry("l:bueno", Receptive, PickMeaning, true),
                 entry("l:día", Receptive, PickMeaning, true),
-                entry("l:noche", Receptive, PickMeaning, true),
                 entry("l:hola", Receptive, MatchPairs, true),
+                entry("l:noche", Receptive, PickMeaning, true),
                 entry("l:hola", Productive, FillGap, true),
-                entry("l:adiós", Productive, FillGap, true),
+                entry("l:adiós", Productive, TranslateToTarget, true),
                 entry("l:bueno", Productive, FillGap, true),
-                entry("l:día", Productive, FillGap, true),
+                entry("l:día", Productive, TranslateToTarget, true),
                 entry("l:noche", Productive, FillGap, true),
             ]
         );
@@ -551,14 +881,16 @@ mod tests {
             store.introduce(id, 0).unwrap();
         }
         let plan = compose(&request(false, false), &store, 0).unwrap();
+        // Module 17: the sentences' receptive entries alternate translate_to_en and
+        // pick_meaning, and the vocabulary's productive ones fill_gap and translate_to_target.
         let expected = vec![
             entry("l:tal", Receptive, PickMeaning, true),
             entry("l:gracias", Receptive, PickMeaning, true),
             entry("e:1", Receptive, TranslateToEn, true),
-            entry("e:2", Receptive, TranslateToEn, true),
+            entry("e:2", Receptive, PickMeaning, true),
             entry("e:3", Receptive, TranslateToEn, true),
             entry("l:tal", Productive, FillGap, true),
-            entry("l:gracias", Productive, FillGap, true),
+            entry("l:gracias", Productive, TranslateToTarget, true),
             // The fill's two cards of hola, back to back at the end, are spaced out: its
             // receptive card comes in front of the sentences' productive entries.
             entry("l:hola", Receptive, PickMeaning, false),
@@ -571,7 +903,7 @@ mod tests {
         let both = compose(&request(true, true), &store, 0).unwrap();
         let mut turned = expected;
         turned[2].2 = ListenType;
-        turned[3].2 = ListenType;
+        turned[4].2 = ListenType;
         turned[8].2 = Speak;
         turned[9].2 = Speak;
         assert_eq!(summary(&both), turned);
@@ -615,7 +947,7 @@ mod tests {
                 entry("l:tal", Receptive, MatchPairs, true),
                 entry("l:día", Receptive, PickMeaning, false),
                 entry("l:tal", Productive, FillGap, true),
-                entry("l:noche", Productive, FillGap, false),
+                entry("l:noche", Productive, TranslateToTarget, false),
                 entry("l:gracias", Productive, FillGap, true),
             ]
         );

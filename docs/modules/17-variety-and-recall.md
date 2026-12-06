@@ -187,6 +187,28 @@ answer first.").
   earlier in the lesson; when no such entry exists the run stays (a lesson whose remaining entries
   are all of one type). The same walk runs over the template lesson's exercises,
   since a fallback (`fill_gap` → `translate_to_target`) can make a new run.
+- **The run rule gives way to the two directions (decided during implementation, 2026-12-06).**
+  The two-directions rule above came after this one, from a bug that hurt (an answer asked straight
+  back), so a move that would bring a direction within `REVERSE_GAP` of its other direction is
+  not made, like one that passes an entry of the moved entry's own item. In a first lesson with
+  four or five new words nothing may go in front of the fourth intro: each earlier word's
+  productive entry would be within three of its intro, a later word's would come before its
+  intro, and the `match_pairs` would show a word before its intro. The rule therefore breaks the
+  intros after the fourth, with the `match_pairs`, and acceptance test 1's plan starts with four
+  `pick_meaning` intros, not three. The rotation runs over the composed plan in plan order, before
+  the capabilities and the two-directions rule; the run rule runs last, over the plan and over the
+  template lesson's exercises (an exercise keeps its id `e{n}` when it moves). A `match_pairs`
+  entry's words are found as the template finds them (the item's and the next vocabulary items of
+  the plan with a different target and first meaning, four in all); a move may not leave one of
+  them unmet that was met. Reviews and practice keep module 03's kinds, and their template lessons
+  go through the same run rule. The capabilities apply after the rotation, as module 03's
+  acceptance test 13 asks (they change only the entries they turn), so with a voice the first two
+  `translate_to_en` entries the rotation leaves become `listen_type`: a lesson with two receptive
+  sentences now has one, and module 09's test 10 counts the lesson's listening exercises instead
+  of expecting two. Module 03's composer fixtures change to the orders and kinds
+  these rules give, worked out by hand: `composer-a` puts the `match_pairs` in front of the fifth
+  intro and alternates the productive entries; `composer-b` and `composer-c` keep their orders
+  with the rotated kinds.
 - **The cap (maintainer decision, 2026-11-18).** A word the lesson introduces keeps its
   appearances: module 03's step 2 stays, so the first new vocabulary item has its intro, the
   `match_pairs` and its productive exercise, and every other new item its intro and productive
@@ -237,7 +259,8 @@ module 03's composer fixture shape); UI tests in `app/src/test/m17/`.
 
 1. Composer fixture `variety-a` (5 new vocabulary items of the course's first skill, no dues): the
    plan worked out by hand in `variety-a.expected.json`, 11 entries: five `pick_meaning` intros
-   (the run rule breaks them after the third), one `match_pairs` for the first item, five
+   (the run rule breaks them after the fourth, with the
+   `match_pairs`: see the Design notes), one `match_pairs` for the first item, five
    productive entries alternating `fill_gap` and `translate_to_target`; no run of more than three
    of one type; the first item is the focus of three entries and every other of two.
 2. Composer fixture `variety-b` (a skill with every item introduced, an earlier skill with a card of
@@ -283,4 +306,7 @@ module 03's composer fixture shape); UI tests in `app/src/test/m17/`.
 
 In progress: an item's two directions spaced apart; tiles for every typed exercise with Type /
 Tiles in the lesson, and accent letters; the first letter on an empty answer and I don't know
-(2026-12-03); a form card before a new verb (2026-12-05)
+(2026-12-03); a form card before a new verb (2026-12-05); Scope 1, the rotation per class and the
+run rule, over composed plans and template lessons (2026-12-06). To come: Scope 2 (a word at most
+twice), Scope 3 (earlier skills in the fill), the golden cases of `tests/cases/17-variety-and-recall/`
+and acceptance test 4's play-through of the real courses.
