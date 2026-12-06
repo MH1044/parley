@@ -15,7 +15,8 @@ pub use self::fsrs::{
     Scheduled, SrsParams, default_weights, replay, retrievability, schedule,
 };
 pub use self::mastery::{
-    CardRef, SkillState, due_queue, mastery_of, queue_order, skill_mastery, skill_state,
+    CardRef, SkillState, due_queue, mastered_if_right, mastery_of, queue_order, skill_mastery,
+    skill_state,
 };
 pub use self::placement::{
     PLACEMENT_QUESTIONS, Placement, PlacementResult, SkillRef, simulate, simulate_with_units,

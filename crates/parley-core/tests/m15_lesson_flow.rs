@@ -312,6 +312,39 @@ fn t11_skill_mastered_is_marked_once() {
     );
 }
 
+/// Acceptance test 13: "1 more lesson to master {skill}." is said by the lesson after which the
+/// next lesson, answered right, masters the skill, and by no other: the first lesson of Greetings
+/// leaves more words than the next lesson introduces, so it says nothing; the lesson that says it
+/// is followed by the one that masters the skill (the clock is fixed, so the reviewed cards stay
+/// fresh); and a mastered skill never says it.
+#[test]
+fn t13_one_more_lesson_to_master_is_said_only_when_it_is_known() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut app = started(dir.path());
+    let first = finish_lesson(&mut app, GREETINGS).skill.unwrap();
+    assert!(
+        !first.one_more_to_master,
+        "words are left for later lessons"
+    );
+    let mut said = false;
+    for _ in 0..10 {
+        let skill = finish_lesson(&mut app, GREETINGS).skill.unwrap();
+        if skill.mastered_now {
+            assert!(said, "the lesson before it said one more lesson");
+            assert!(!skill.one_more_to_master);
+            let again = finish_lesson(&mut app, GREETINGS).skill.unwrap();
+            assert!(!again.one_more_to_master, "a mastered skill");
+            return;
+        }
+        assert!(
+            !said,
+            "one more lesson, and this one did not master the skill"
+        );
+        said = skill.one_more_to_master;
+    }
+    panic!("Greetings is mastered within eleven lessons");
+}
+
 /// Unit complete: only the lesson that takes the unit's last skill to practised or mastered says
 /// "Unit 1 complete: Hello", and names that skill as the story's.
 #[test]

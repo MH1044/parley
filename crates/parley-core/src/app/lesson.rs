@@ -33,7 +33,7 @@ use crate::exercise::{
     Plan, PlanEntry, RunError, RunSettings, SkillOutcome, Submission, TemplateCtx, UnitComplete,
     WordLine, compose, give_english_order, template_lesson,
 };
-use crate::game::can_now;
+use crate::game::{can_now, one_more_to_master};
 use crate::grading::{Answer, Grade};
 use crate::settings::Settings;
 use crate::srs::{Facet, SkillState, due_queue, skill_state};
@@ -1054,8 +1054,18 @@ impl Parley {
         }
         if let (Some(skill_id), Some(before)) = (&active.skill_id, active.skill_before) {
             let after = skill_state(store, skill_id, clock.now_ms())?;
+            // The next lesson as a lesson start would plan it; capabilities only change types.
+            let next = ComposeRequest {
+                lang: active.lang,
+                skill_id: skill_id.clone(),
+                lesson_length: self.settings.lesson_length as usize,
+                new_items_per_lesson: self.settings.new_items_per_lesson as usize,
+                capabilities: Capabilities::default(),
+            };
+            let one_more =
+                after != SkillState::Mastered && one_more_to_master(store, &next, clock.now_ms())?;
             if let Some(course) = self.content.get(&active.lang) {
-                let (outcome, unit) = lesson_outcome(course, skill_id, before, after);
+                let (outcome, unit) = lesson_outcome(course, skill_id, before, after, one_more);
                 summary.skill = outcome;
                 summary.unit_complete = unit;
             }
@@ -1101,6 +1111,7 @@ fn lesson_outcome(
     skill_id: &str,
     before: SkillState,
     after: SkillState,
+    one_more_to_master: bool,
 ) -> (Option<SkillOutcome>, Option<UnitComplete>) {
     let Some((n, unit)) = course
         .syllabus
@@ -1133,6 +1144,7 @@ fn lesson_outcome(
         state_before: before,
         state_after: after,
         mastered_now: before != SkillState::Mastered && after == SkillState::Mastered,
+        one_more_to_master,
     };
     (Some(outcome), unit_complete)
 }

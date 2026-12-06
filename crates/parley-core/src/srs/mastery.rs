@@ -104,6 +104,52 @@ fn progress(items: &[String], cards: &[Card]) -> Progress {
     }
 }
 
+/// Whether `skill_id` would be mastered, by [`skill_state`]'s rule, if every card of `planned`
+/// were answered right now: those cards at retrievability 1 (a card not yet made counts once
+/// made), every other card at its retrievability at `now_ms`, and every item with a reviewed card
+/// or a planned one. Cards of other skills in `planned` change nothing.
+pub fn mastered_if_right(
+    store: &Store,
+    skill_id: &str,
+    planned: &HashSet<(String, Facet)>,
+    now_ms: i64,
+) -> Result<bool, StoreError> {
+    let items = store.item_ids(skill_id)?;
+    if items.is_empty() {
+        return Ok(false);
+    }
+    let cards = store.skill_cards(skill_id)?;
+    let practised = items.iter().all(|id| {
+        planned.iter().any(|(item, _)| item == id)
+            || cards
+                .iter()
+                .any(|card| card.item_id == *id && card.last_review.is_some())
+    });
+    if !practised {
+        return Ok(false);
+    }
+    let existing: f64 = cards
+        .iter()
+        .map(|card| {
+            if planned.contains(&(card.item_id.clone(), card.facet)) {
+                1.0
+            } else {
+                retrievability(card, now_ms)
+            }
+        })
+        .sum();
+    let made = planned
+        .iter()
+        .filter(|(id, facet)| {
+            items.contains(id)
+                && !cards
+                    .iter()
+                    .any(|card| card.item_id == *id && card.facet == *facet)
+        })
+        .count();
+    Ok((existing + made as f64) / (2 * items.len()) as f64 >= MASTERED_AT)
+}
+
 /// Whether a prerequisite is met: the skill is tested out, or every one of its items has a
 /// reviewed card (practised or mastered). A prerequisite the store does not know is not met.
 fn prerequisite_met(store: &Store, skill_id: &str) -> Result<bool, StoreError> {
@@ -281,6 +327,54 @@ mod tests {
         assert!((mastery - 0.375).abs() < 1e-6, "{mastery}");
         assert_eq!(mastery_of(&cards, 0, now), 0.0);
         assert_eq!(mastery_of(&[], 3, now), 0.0);
+    }
+
+    /// Planned right answers count at retrievability 1, other cards at theirs; every item needs a
+    /// reviewed or planned card; cards of other skills change nothing.
+    #[test]
+    fn mastered_if_right_counts_the_planned_cards_as_known() {
+        use crate::content::parse_syllabus;
+        use crate::content::test_support::{EXAMPLE_SYLLABUS, example_forms};
+        use crate::srs::{Rating, SrsParams, Verdict};
+        use crate::store::ReviewContext;
+
+        let syllabus = parse_syllabus("valid-es.yaml", EXAMPLE_SYLLABUS).unwrap();
+        let mut store = Store::open_in_memory().unwrap();
+        store.start_course(&syllabus, &example_forms(), 0).unwrap();
+        let skill = "es.a1.u01.s01";
+        let items = store.item_ids(skill).unwrap();
+        let all = |items: &[String]| -> HashSet<(String, Facet)> {
+            items
+                .iter()
+                .flat_map(|id| Facet::ALL.map(|facet| (id.clone(), facet)))
+                .collect()
+        };
+        // Nothing reviewed: every card planned masters it, one item left out does not.
+        assert!(mastered_if_right(&store, skill, &all(&items), 0).unwrap());
+        assert!(!mastered_if_right(&store, skill, &all(&items[1..]), 0).unwrap());
+        assert!(!mastered_if_right(&store, skill, &HashSet::new(), 0).unwrap());
+        let mut planned = all(&items);
+        planned.insert(("es.a1.u02.s01#l:otro".into(), Facet::Receptive));
+        assert!(mastered_if_right(&store, skill, &planned, 0).unwrap());
+        // Every card reviewed right at 10, the first item's planned again: still known at 10,
+        // not after a year without review.
+        let ctx = ReviewContext {
+            exercise_type: "translate".into(),
+            verdict: Verdict::Correct,
+            response_ms: None,
+            session_id: "s".into(),
+        };
+        let p = SrsParams::default();
+        for item in &items {
+            for facet in Facet::ALL {
+                store
+                    .review(item, facet, Rating::Good, 10, &ctx, &p)
+                    .unwrap();
+            }
+        }
+        let first = all(&items[..1]);
+        assert!(mastered_if_right(&store, skill, &first, 10).unwrap());
+        assert!(!mastered_if_right(&store, skill, &first, 10 + 365 * DAY_MS).unwrap());
     }
 
     #[test]

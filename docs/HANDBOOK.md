@@ -169,7 +169,9 @@ A lesson with every answer right says "12 of 12 correct – perfect!", and one w
 answer shows the 5 XP it earned for that under its XP: "+5 perfect bonus". Under the moments,
 **Words you learned** lists the words the lesson taught ("la veste: jacket") and **Words to watch**
 the ones you got wrong, each once, with **Practise these now (about 1 min)**, a short session of
-both directions of each, offline, that counts as a review and ends with "Practice complete". The
+both directions of each, offline, that counts as a review and ends with "Practice complete".
+When the skill's next lesson would master it if you got everything right, the lesson end says so:
+"1 more lesson to master Greetings."; when that is not certain, it says nothing. The
 lesson end's bar has **Next lesson** (focused, so Enter starts it: the path's next step, the skill's
 page first for a new skill, a finished unit's story first) and **Back to my path** (Esc). Reviews
 end the same way ("Review complete"). There is no limit on lessons.

@@ -176,6 +176,9 @@ pub struct SkillOutcome {
     pub state_after: SkillState,
     /// The lesson took the skill to Mastered.
     pub mastered_now: bool,
+    /// The skill's next lesson, answered right, would master it: "1 more lesson to master
+    /// {skill}." (`game::one_more_to_master`).
+    pub one_more_to_master: bool,
 }
 
 /// A unit the lesson finished: its number, title, and the skill whose story the unit ends with.

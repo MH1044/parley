@@ -128,6 +128,9 @@ export default function Summary({
           )}
         </>
       )}
+      {summary.skill?.one_more_to_master && !summary.skill.mastered_now && (
+        <p className="one-more">{t('summary.one_more', { skill: summary.skill.title })}</p>
+      )}
       <div className="action-bar">
         <button type="button" disabled={busy} onClick={onContinue}>
           {t('summary.back')}

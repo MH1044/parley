@@ -85,6 +85,17 @@ describe('skill mastered and unit complete (acceptance test 11)', () => {
     expect(screen.getByText('Mastered')).toBeInTheDocument()
   })
 
+  it('says when one more lesson would master the skill (acceptance test 13)', () => {
+    const learning = { ...mastered, state_after: 'practised' as const, mastered_now: false }
+    const { unmount } = render(
+      <Summary summary={summary({ skill: { ...learning, one_more_to_master: true } })} onContinue={() => {}} />,
+    )
+    expect(screen.getByText('1 more lesson to master Asking the way.')).toBeInTheDocument()
+    unmount()
+    render(<Summary summary={summary({ skill: { ...learning, one_more_to_master: false } })} onContinue={() => {}} />)
+    expect(screen.queryByText(/more lesson to master/)).toBeNull()
+  })
+
   it('says nothing for a skill that was already mastered', () => {
     render(
       <Summary

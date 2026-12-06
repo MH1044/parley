@@ -98,7 +98,10 @@ Planning level: which types and commands change, made exact when the module star
 - Pure functions (in `game::progress`), each with unit tests: `lessons_about(items, introduced,
   new_per_lesson, finished) -> u32`, `minutes_for(exercises) -> u32`, `goal_crossed(daily_xp,
   session_xp, goal) -> bool`, `xp_goal_line(goal) -> &'static str` key, and
-  `one_more_to_master(store, skill, settings, now) -> bool` (Design notes).
+  `one_more_to_master(store, request, now) -> Result<bool, StoreError>`, `request` the next
+  lesson's `ComposeRequest` from the settings (Design notes); module 02 gains
+  `srs::mastered_if_right(store, skill, planned, now)`, the mastery rule with the planned cards
+  taken at retrievability 1.
 
 ## UI
 
@@ -187,7 +190,10 @@ about two lessons, 4 to 5 minutes."; 50 → "50 XP is about two or three lessons
   the skill's next lesson (deterministic, composed at the lesson end from the store) together with
   the cards already reviewed would make the skill Mastered by module 02's rule if every planned
   answer were right (each planned card taken at retrievability 1, every other card at its
-  retrievability now). Otherwise nothing is said: no guess is shown as a promise.
+  retrievability now). Otherwise nothing is said: no guess is shown as a promise. Built
+  (2026-12-06): the plan is composed with the learner's lesson length and new words a lesson and
+  no capabilities (they change types, not cards); a skill that is mastered after the lesson never
+  says it, and the line sits under **Words to watch**.
 - **Words.** `learned` lists the items whose cards this session created (`introduce` returned true),
   with the first English meaning; a phrase item shows its sentence. `to_watch` lists items with a
   `wrong` verdict; `almost`, `typo` and `unchecked` are not missed words. A `match_pairs` exercise
@@ -287,6 +293,6 @@ wrong answer, already in the XP), from the test report (2026-12-05). On the path
 not practised, mastered or tested out, and the share of that level's skills that are, rounded
 down), worked out in the interface from the path view; and in Stats, under "What you can do",
 the can-do lines of those skills, taken from the path view, so Stats' own data is unchanged (Top
-25 #19 of the test report, 2026-12-05). Not yet: "1 more lesson to master {skill}."
-(`one_more_to_master`). Scope 9, the path: the Next card, unit levels, "You are here" scrolled into
+25 #19 of the test report, 2026-12-05). "1 more lesson to master {skill}." (`one_more_to_master`,
+2026-12-06). Scope 9, the path: the Next card, unit levels, "You are here" scrolled into
 view, the Mastered badge, and locked units folded (2026-12-05).

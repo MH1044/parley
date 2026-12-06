@@ -1,5 +1,32 @@
-//! How far along a skill is, for the path's Next card and the skill page
+//! How far along a skill is, for the path's Next card, the skill page and the lesson end
 //! (docs/modules/15-lesson-flow.md, Design notes).
+
+use std::collections::HashSet;
+
+use crate::exercise::compose::{ComposeRequest, compose};
+use crate::srs::{SkillState, mastered_if_right, skill_state};
+use crate::store::{Store, StoreError};
+
+/// "1 more lesson to master {skill}." (module 15, Design notes): the skill is not mastered at
+/// `now_ms`, and the plan of its next lesson, composed from the store as a lesson start would
+/// compose it, would make it mastered if every planned answer were right. A guess is never shown
+/// as a promise: anything else is false.
+pub fn one_more_to_master(
+    store: &Store,
+    request: &ComposeRequest,
+    now_ms: i64,
+) -> Result<bool, StoreError> {
+    if skill_state(store, &request.skill_id, now_ms)? == SkillState::Mastered {
+        return Ok(false);
+    }
+    let plan = compose(request, store, now_ms)?;
+    let planned: HashSet<_> = plan
+        .entries
+        .iter()
+        .map(|entry| (entry.item_id.clone(), entry.facet))
+        .collect();
+    mastered_if_right(store, &request.skill_id, &planned, now_ms)
+}
 
 /// About how many lessons the skill takes in all: the lessons already finished, plus one for each
 /// `new_per_lesson` items still to introduce (at least one more). It only changes as items are

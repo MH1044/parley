@@ -574,6 +574,8 @@ export interface SkillOutcome {
   state_before: SkillState
   state_after: SkillState
   mastered_now: boolean
+  /** The next lesson, answered right, would master the skill: "1 more lesson to master Greetings." */
+  one_more_to_master?: boolean
 }
 
 /** The unit a lesson completed, and the skill whose story it ends with (module 15). */
