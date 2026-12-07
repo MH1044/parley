@@ -365,7 +365,8 @@ correct, almost or wrong, with the corrected answer and a short reason; a correc
 remembered, so the same answer is accepted offline from then on, whichever provider judged it.
 Without a provider, or when the check could not be made, the answer shows "Not checked" with the
 reason, one correct answer from the course to compare with ("A correct answer: …"), **Check with
-AI** (which opens the AI setup dialog when AI is not set up yet) and **I was right**; at $0.00 the
+AI** (marked "AI" while AI is not set up, when it opens a short "Uses AI" panel with its cost and
+then, on **Set it up**, the AI setup dialog) and **I was right**; at $0.00 the
 judge stops for the rest of the lesson. The lesson summary counts the right answers over the
 checked ones ("10 of 10 correct") and an answer left unchecked apart ("2 not checked"), never as
 wrong. After an answer that was almost right or wrong, **Explain** gives up to 80 words of plain
