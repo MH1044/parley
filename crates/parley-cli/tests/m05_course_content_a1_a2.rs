@@ -1118,7 +1118,9 @@ fn course_report(attested: Value, a1_share: Value) -> Value {
         "attested_share": attested,
         "a1_rank_le_2000_share": a1_share,
         "checklist_uncovered": ["a1.g.plural_nouns", "a2.f.directions"],
-        "unreviewed_units": ["es.a1.u02", "es.a2.u01"]
+        "unreviewed_units": ["es.a1.u02", "es.a2.u01"],
+        "stories": 0,
+        "unreviewed_stories": []
     })
 }
 

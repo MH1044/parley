@@ -178,12 +178,42 @@ describe('the path (acceptance test 8)', () => {
     render(<Path lang="fr" onStart={onStart} onNothingToReview={() => {}} onStats={() => {}} onSettings={() => {}} />)
     expect(await screen.findByText('Camille runs a small café in Lyon. Today a new customer comes in.')).toBeInTheDocument()
     const unit = screen.getByRole('heading', { name: 'Unit 3: Food and drink · A1' }).closest('section') as HTMLElement
-    expect(within(unit).getByRole('button', { name: 'Fresh story (AI)' })).toBeInTheDocument()
+    // With AI not set up, Fresh story (AI) carries module 16's mark.
+    expect(within(unit).getByRole('button', { name: 'Fresh story (AI), uses AI' })).toBeInTheDocument()
     fireEvent.click(within(unit).getByRole('button', { name: 'Read a story' }))
     await waitFor(() => expect(onStart).toHaveBeenCalled())
     expect(fake.calls.filter((call) => call.command === 'lesson_start').map((call) => call.args)).toEqual([
       { skill_id: 'fr.a1.u03.s04', mode: 'written_story' },
     ])
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('Fresh story (AI) opens the short AI panel while AI is not set up, and starts the AI story once it is (acceptance test 11)', async () => {
+    fake.answers.set('settings_get', () => ({ ai: { fresh_lessons: true } }))
+    fake.answers.set('ai_status', () => ({ provider: 'unset', needs_consent: true }))
+    fake.answers.set('path_get', () => pathView())
+    fake.answers.set('lesson_start', () => started(true))
+    const first = render(
+      <Path lang="fr" onStart={() => {}} onNothingToReview={() => {}} onStats={() => {}} onSettings={() => {}} />,
+    )
+    fireEvent.click(await screen.findByRole('button', { name: 'Fresh story (AI), uses AI' }))
+    const panel = await screen.findByRole('dialog', { name: 'Uses AI' })
+    expect(
+      within(panel).getByText('A fresh story uses AI: about $0.01 with publik API, free with a local model.'),
+    ).toBeInTheDocument()
+    fireEvent.click(within(panel).getByRole('button', { name: 'Not now' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(fake.calls.filter((call) => call.command === 'lesson_start')).toHaveLength(0)
+    first.unmount()
+
+    fake.calls.length = 0
+    fake.answers.set('ai_status', () => ({ provider: 'publik', needs_consent: false }))
+    const onStart = vi.fn()
+    render(<Path lang="fr" onStart={onStart} onNothingToReview={() => {}} onStats={() => {}} onSettings={() => {}} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Fresh story (AI)' }))
+    await waitFor(() => expect(onStart).toHaveBeenCalled())
+    expect(fake.calls.filter((call) => call.command === 'lesson_start').map((call) => call.args)).toEqual([
+      { skill_id: 'fr.a1.u03.s04', mode: 'story' },
+    ])
   })
 })

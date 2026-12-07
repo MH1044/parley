@@ -201,8 +201,8 @@ your speaking uses AI: about $0.0005 a try with publik API, or free with the loc
   panel does not open again. **Check with AI** and the AI story open the panel before any command
   while `ai_status` says AI is not set up (a provider unset or consent missing), and also when the
   command answers `needs_consent`; a speaking check opens it only on `needs_consent`, as Scope 5
-  says. **Fresh story (AI)** already names AI in its label, so only an AI-only **Read a story** gets
-  the mark; **Check with AI** and **Natural voice** get it too. Module 04, 06, 07, 08, 09 and 10
+  says. The AI story button (**Fresh story (AI)**, or **Read a story** where a unit has no written
+  story), **Check with AI** and **Natural voice** carry the mark. Module 04, 06, 07, 08, 09 and 10
   interface tests that pressed these controls with no provider now meet the panel first and look
   the controls up by their marked names.
 - Modules 11 and 12 are Planned with their tabs as consent triggers; their specs gain a line that

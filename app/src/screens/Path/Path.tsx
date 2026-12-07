@@ -475,11 +475,12 @@ export default function Path({
                     type="button"
                     disabled={!unit.story.available || (story !== null && !story.error)}
                     onClick={() => unit.story && void startStory(unit.story.skill_id)}
-                    aria-label={!unit.written_story && !aiReady ? aiLabel(t('path.story')) : undefined}
+                    aria-label={
+                      aiReady ? undefined : aiLabel(unit.written_story ? t('story.fresh') : t('path.story'))
+                    }
                   >
                     {unit.written_story ? t('story.fresh') : t('path.story')}
-                    {/* Fresh story (AI) says so in its label; an AI-only Read a story gets the mark. */}
-                    {!unit.written_story && !aiReady && <AiMark />}
+                    {!aiReady && <AiMark />}
                   </button>
                 )}
                 {!(unit.written_story ?? unit.story)?.available && (

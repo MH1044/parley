@@ -268,6 +268,12 @@ Golden cases through the binary in `tests/cases/19-offline-stories-and-character
 
 ## Status
 
-In progress: Scope 1 to 6 and the Beta tag of Scope 8 (2026-12-03): 48 stories, the casts and
-banners, the reading view and validation. To come: module 16's AI mark and short panel on
-**Fresh story (AI)** (Scope 7) and the story counts of `parley content report` (Scope 8).
+Done (2026-12-07): Scope 1 to 6 and the Beta tag of Scope 8 (2026-12-03), 48 stories, the casts
+and banners, the reading view and validation; module 16's AI mark and short panel on **Fresh story
+(AI)** (Scope 7) and the story counts of `parley content report` (Scope 8). Made exact: the report's
+`stories` is the number of stories in `stories.yaml` (0 without one) and `unreviewed_stories` the
+units whose story is `unreviewed`, in syllabus order; `content report` keeps the stories it parsed
+while validating. Acceptance test 12 is a unit test of the report over
+`tests/fixtures/stories/valid-es.yaml` and the seed course (2 stories, `es.a1.u01` unreviewed), and
+module 05's report test and golden on its fixture course, which has no stories, now read 0 and an
+empty list.

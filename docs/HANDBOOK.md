@@ -668,7 +668,7 @@ at most 30 words.
 
 ```
 parley content report --lang es --content tests/fixtures/course05/course --pack es-2026-11-05.sqlite3 --json
-{"lang":"es","units":{"A1":2,"A2":1},"skills":4,"skills_per_unit":{"min":1,"max":2},"lemmas":{"A1":18,"A2":5},"examples":16,"attested_share":0.5625,"a1_rank_le_2000_share":0.8235,"checklist_uncovered":["a1.g.plural_nouns","a2.f.directions"],"unreviewed_units":["es.a1.u02","es.a2.u01"]}
+{"lang":"es","units":{"A1":2,"A2":1},"skills":4,"skills_per_unit":{"min":1,"max":2},"lemmas":{"A1":18,"A2":5},"examples":16,"attested_share":0.5625,"a1_rank_le_2000_share":0.8235,"checklist_uncovered":["a1.g.plural_nouns","a2.f.directions"],"unreviewed_units":["es.a1.u02","es.a2.u01"],"stories":0,"unreviewed_stories":[]}
 ```
 
 (The pack is the small one of the previous section, built with `--built-at 2026-11-05`.) It
@@ -677,7 +677,8 @@ and those A2 adds, and the examples; `attested_share` is the share of examples t
 for word, sentences of the pack, and `a1_rank_le_2000_share` the share of single-word A1 lemmas
 among the pack's 2,000 most frequent. Both are null without `--pack`. `checklist_uncovered`
 lists the checklist entries no skill teaches yet, and `unreviewed_units` the units awaiting
-native-speaker review. A course with errors gives the validate report instead, with exit code 1.
+native-speaker review; `stories` counts the written stories of `stories.yaml` (0 without one) and
+`unreviewed_stories` lists the units whose story still shows as Beta. A course with errors gives the validate report instead, with exit code 1.
 
 ### Frequency ranks: `parley freq check`
 

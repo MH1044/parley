@@ -55,6 +55,7 @@ pub fn run(args: &[String], out: &mut dyn Write, err: &mut dyn Write) -> u8 {
         check.checklist.as_ref(),
         check.review.as_ref(),
         stats.as_ref(),
+        check.stories.as_ref(),
     );
     print_json(out, &report);
     0

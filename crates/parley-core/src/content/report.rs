@@ -15,7 +15,8 @@ use serde::Serialize;
 use super::checklist::Checklist;
 use super::forms::Forms;
 use super::pack::PackError;
-use super::review::ReviewFile;
+use super::review::{ReviewFile, ReviewStatus};
+use super::stories::Stories;
 use super::syllabus::{Cefr, Lemma, Syllabus};
 use super::tokenise::tokenise;
 use super::{Lang, display_path, nfc};
@@ -110,6 +111,10 @@ pub struct CourseReport {
     pub checklist_uncovered: Vec<String>,
     /// Units `review.yaml` marks unreviewed (every unit without one), in syllabus order.
     pub unreviewed_units: Vec<String>,
+    /// The written stories of `stories.yaml` (module 19); 0 without one.
+    pub stories: usize,
+    /// The units whose written story is `unreviewed`, shown as Beta, in syllabus order.
+    pub unreviewed_stories: Vec<String>,
 }
 
 /// `part / whole` rounded half up to 4 decimal places, in integer arithmetic so the result is the
@@ -141,6 +146,7 @@ pub fn course_report(
     checklist: Option<&Checklist>,
     review: Option<&ReviewFile>,
     pack: Option<&PackStats>,
+    stories: Option<&Stories>,
 ) -> CourseReport {
     let mut units = LevelCounts::default();
     for unit in &s.units {
@@ -225,6 +231,19 @@ pub fn course_report(
             Some(review) => review.unreviewed_units(s),
             None => s.units.iter().map(|unit| unit.id.clone()).collect(),
         },
+        stories: stories.map_or(0, |stories| stories.stories.len()),
+        unreviewed_stories: s
+            .units
+            .iter()
+            .filter(|unit| {
+                stories.is_some_and(|stories| {
+                    stories.stories.iter().any(|story| {
+                        story.unit == unit.id && story.status == ReviewStatus::Unreviewed
+                    })
+                })
+            })
+            .map(|unit| unit.id.clone())
+            .collect(),
     }
 }
 
@@ -317,7 +336,7 @@ mod tests {
     #[test]
     fn the_report_counts_the_course_without_a_pack() {
         let s = syllabus();
-        let report = course_report(&s, &example_forms(), None, None, None);
+        let report = course_report(&s, &example_forms(), None, None, None, None);
         assert_eq!(report.units, LevelCounts { a1: 1, a2: 0 });
         assert_eq!(report.skills, 1);
         assert_eq!(report.skills_per_unit, SkillsPerUnit { min: 1, max: 1 });
@@ -334,9 +353,32 @@ mod tests {
                 "lang": "es", "units": {"A1": 1, "A2": 0}, "skills": 1,
                 "skills_per_unit": {"min": 1, "max": 1}, "lemmas": {"A1": 7, "A2": 0},
                 "examples": 4, "attested_share": null, "a1_rank_le_2000_share": null,
-                "checklist_uncovered": [], "unreviewed_units": ["es.a1.u01"]
+                "checklist_uncovered": [], "unreviewed_units": ["es.a1.u01"],
+                "stories": 0, "unreviewed_stories": []
             })
         );
+    }
+
+    /// The written stories are counted, and those still unreviewed listed by unit in syllabus
+    /// order (module 19, acceptance test 12): the fixture's two stories over the seed course, the
+    /// first unreviewed and the second reviewed.
+    #[test]
+    fn the_report_counts_the_stories_and_lists_the_unreviewed_ones() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let read = |rel: &str| std::fs::read_to_string(root.join(rel)).unwrap();
+        let s = parse_syllabus(
+            "syllabus.yaml",
+            &read("tests/fixtures/seed-course/es/syllabus.yaml"),
+        )
+        .unwrap();
+        let stories = crate::content::parse_stories(
+            "stories.yaml",
+            &read("tests/fixtures/stories/valid-es.yaml"),
+        )
+        .unwrap();
+        let report = course_report(&s, &Forms::default(), None, None, None, Some(&stories));
+        assert_eq!(report.stories, 2);
+        assert_eq!(report.unreviewed_stories, ["es.a1.u01"]);
     }
 
     #[test]
@@ -352,7 +394,7 @@ mod tests {
         extra.id = "es.a2.u01.s02".into();
         a2.skills.push(extra);
         s.units.push(a2);
-        let report = course_report(&s, &Forms::default(), None, None, None);
+        let report = course_report(&s, &Forms::default(), None, None, None, None);
         assert_eq!(report.units, LevelCounts { a1: 1, a2: 1 });
         assert_eq!(report.skills, 3);
         assert_eq!(report.skills_per_unit, SkillsPerUnit { min: 1, max: 2 });
@@ -376,7 +418,7 @@ mod tests {
         for (lemma, rank) in [("hola", 5), ("bueno", 2_000), ("día", 40), ("noche", 2_001)] {
             pack.freq.insert(lemma.into(), rank);
         }
-        let report = course_report(&s, &example_forms(), None, None, Some(&pack));
+        let report = course_report(&s, &example_forms(), None, None, Some(&pack), None);
         assert_eq!(report.attested_share, Some(0.5));
         assert_eq!(report.a1_rank_le_2000_share, Some(0.4286));
     }

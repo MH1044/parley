@@ -111,6 +111,8 @@ pub(super) struct CourseCheck {
     pub loaded: Option<Loaded>,
     pub checklist: Option<Checklist>,
     pub review: Option<ReviewFile>,
+    /// The written stories, when `stories.yaml` parses (module 19), for the report.
+    pub stories: Option<Stories>,
 }
 
 /// One language folder: the syllabus rules (V01 to V22), then CL01 to CL04 when
@@ -145,9 +147,12 @@ pub(super) fn check_course(target: &Target, forms: Option<&Forms>) -> CourseChec
         }
     }
 
+    let mut stories = None;
     let path = target.sibling("stories.yaml");
     if path.is_file() {
-        report.extend(check_stories(&path, loaded.as_ref()));
+        let (checked, parsed) = check_stories(&path, loaded.as_ref());
+        report.extend(checked);
+        stories = parsed;
     }
 
     CourseCheck {
@@ -155,32 +160,36 @@ pub(super) fn check_course(target: &Target, forms: Option<&Forms>) -> CourseChec
         loaded,
         checklist,
         review,
+        stories,
     }
 }
 
-/// ST01 for `stories.yaml`, then ST02 to ST11 against the syllabus when it loaded.
-fn check_stories(path: &Path, loaded: Option<&Loaded>) -> Report {
+/// ST01 for `stories.yaml`, then ST02 to ST11 against the syllabus when it loaded; and the stories
+/// when the file parses.
+fn check_stories(path: &Path, loaded: Option<&Loaded>) -> (Report, Option<Stories>) {
     let file = display_path(path);
     let text = match fs::read_to_string(path) {
         Ok(text) => text,
         Err(e) => {
-            return Report {
+            let report = Report {
                 errors: vec![format!("{file}: {e}")],
                 warnings: Vec::new(),
             };
+            return (report, None);
         }
     };
     let stories: Stories = match parse_stories(&file, &text) {
         Ok(stories) => stories,
         Err(errors) => {
-            return Report {
+            let report = Report {
                 errors: errors.into_iter().map(|e| e.0).collect(),
                 warnings: Vec::new(),
             };
+            return (report, None);
         }
     };
     let Some(loaded) = loaded else {
-        return Report::default();
+        return (Report::default(), Some(stories));
     };
     let ctx = StoryContext {
         file: &file,
@@ -188,7 +197,8 @@ fn check_stories(path: &Path, loaded: Option<&Loaded>) -> Report {
         numbers: &loaded.siblings.numbers,
         exclude: &loaded.siblings.exclude,
     };
-    parley_core::content::validate_stories(&stories, &loaded.syllabus, &ctx)
+    let report = parley_core::content::validate_stories(&stories, &loaded.syllabus, &ctx);
+    (report, Some(stories))
 }
 
 /// The `*.yaml` files of a directory, in byte order of file name.
