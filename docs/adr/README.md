@@ -21,6 +21,7 @@ reverse, each with what was rejected and why. `docs/ARCHITECTURE.md` §9 summari
 | [0014](0014-os-voices.md) | OS voices through tts, and Speech Dispatcher's spd-say on Linux | Accepted |
 | [0015](0015-speaking-crates.md) | Speaking through cpal, rubato, hound and whisper-rs | Accepted |
 | [0016](0016-publik-sign-in-at-first-launch.md) | Sign in with publik at first launch, with a way past it | Accepted |
+| [0017](0017-reminders.md) | The daily reminder through tauri-plugin-notification | Accepted |
 
 ## Rules
 

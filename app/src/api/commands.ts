@@ -211,6 +211,8 @@ export interface Settings {
    */
   publik?: { sign_in_offered: boolean; count_use: boolean }
   update_check: boolean
+  /** Remind me each day at {time} (module 20): off by default, "19:00", only while Parley runs. */
+  reminder?: { enabled: boolean; time: string }
 }
 
 export interface CourseSummary {

@@ -18,7 +18,8 @@ use tauri::{Emitter, Manager, RunEvent};
 
 /// Opens the window: the app state over the app data directory with the computer's speakers and
 /// voices (whose end of a clip or utterance is the `audio://ended` event) and its microphone, the
-/// dialog plugin for `file_pick`, and every command of `parley_core::api::COMMANDS`. Only one copy
+/// dialog plugin for `file_pick`, the notification plugin and the once-a-minute check of the daily
+/// reminder (module 20), and every command of `parley_core::api::COMMANDS`. Only one copy
 /// runs: a second launch brings this window to the front and exits. Quitting stops a take in
 /// progress and removes the takes unless the learner keeps them.
 pub fn run() {
@@ -33,6 +34,8 @@ pub fn run() {
     }));
     let app = builder
         .plugin(tauri_plugin_dialog::init())
+        // The daily reminder's notification (module 20), sent from Rust only.
+        .plugin(tauri_plugin_notification::init())
         .setup(|app| {
             let data_dir = app.path().app_data_dir()?;
             // A directory that cannot be created shows the data-file screen at app_start.
@@ -48,6 +51,8 @@ pub fn run() {
                 p.set_speaking(state::desktop_speaking());
             });
             app.manage(state);
+            // The daily reminder: checked once a minute while Parley runs (module 20).
+            commands::reminder::start(app.handle().clone());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

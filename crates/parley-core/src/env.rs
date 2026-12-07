@@ -186,6 +186,14 @@ pub fn local_date(clock: &dyn Clock) -> LocalDate {
     local_date_at(clock.now_ms(), clock.utc_offset_minutes())
 }
 
+/// The minute of the day where the learner is (0 to 1,439): the clock shifted by its UTC offset.
+pub fn local_minute(clock: &dyn Clock) -> u32 {
+    let local_ms = clock
+        .now_ms()
+        .saturating_add(i64::from(clock.utc_offset_minutes()) * 60_000);
+    (local_ms.rem_euclid(MS_PER_DAY) / 60_000) as u32
+}
+
 /// The civil date at `ms` milliseconds since the epoch where the UTC offset is
 /// `utc_offset_minutes` (east positive): shifted by the offset, then floored to whole days.
 pub fn local_date_at(ms: i64, utc_offset_minutes: i32) -> LocalDate {

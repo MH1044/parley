@@ -227,6 +227,8 @@ pub struct Settings {
     /// Module 21; a file written before it has none and takes the defaults.
     pub publik: PublikSettings,
     pub update_check: bool,
+    /// The daily reminder (module 20); a file written before it has none and takes the defaults.
+    pub reminder: ReminderSettings,
 }
 
 impl Default for Settings {
@@ -246,8 +248,45 @@ impl Default for Settings {
             ai: AiSettings::default(),
             publik: PublikSettings::default(),
             update_check: true,
+            reminder: ReminderSettings::default(),
         }
     }
+}
+
+/// **Remind me each day at {time}** (module 20): off by default, at 19:00 local time.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ReminderSettings {
+    pub enabled: bool,
+    /// `HH:MM`, 24-hour, local time.
+    pub time: String,
+}
+
+impl Default for ReminderSettings {
+    fn default() -> Self {
+        ReminderSettings {
+            enabled: false,
+            time: "19:00".into(),
+        }
+    }
+}
+
+impl ReminderSettings {
+    /// The time as minutes after midnight; none for a time that is not `HH:MM`.
+    pub fn minute(&self) -> Option<u32> {
+        clock_minute(&self.time)
+    }
+}
+
+/// `HH:MM` (00:00 to 23:59) as minutes after midnight.
+fn clock_minute(text: &str) -> Option<u32> {
+    let (hours, minutes) = text.split_once(':')?;
+    if hours.len() != 2 || minutes.len() != 2 {
+        return None;
+    }
+    let hours: u32 = hours.parse().ok()?;
+    let minutes: u32 = minutes.parse().ok()?;
+    (hours < 24 && minutes < 60).then_some(hours * 60 + minutes)
 }
 
 impl Settings {
@@ -310,6 +349,8 @@ enum Rule {
     Bool,
     Text,
     TextOrNull,
+    /// A clock time, `HH:MM`.
+    Time,
 }
 
 /// The rule of every leaf, by dotted path.
@@ -347,6 +388,8 @@ fn rule(path: &str) -> Option<Rule> {
         "ai.local.base_url" => Rule::Text,
         "publik.sign_in_offered" | "publik.count_use" => Rule::Bool,
         "update_check" => Rule::Bool,
+        "reminder.enabled" => Rule::Bool,
+        "reminder.time" => Rule::Time,
         _ => return None,
     })
 }
@@ -397,6 +440,7 @@ fn check(path: &str, value: &Value) -> Result<(), AppError> {
         (Rule::Bool, Value::Bool(_)) => true,
         (Rule::Text, Value::String(_)) => true,
         (Rule::TextOrNull, Value::String(_) | Value::Null) => true,
+        (Rule::Time, Value::String(s)) => clock_minute(s).is_some(),
         _ => false,
     };
     if ok { Ok(()) } else { Err(invalid_value(path)) }
@@ -497,7 +541,8 @@ mod tests {
                                      "speech_model": null, "speech_voice": null },
                         "local": { "base_url": "http://localhost:11434/v1", "chat_model": null } },
                 "publik": { "sign_in_offered": false, "count_use": true },
-                "update_check": true
+                "update_check": true,
+                "reminder": { "enabled": false, "time": "19:00" }
             })
         );
         let text = Settings::default().to_file_text();
@@ -683,6 +728,40 @@ mod tests {
         assert!(!quiet.audio.answer_sounds);
         let text = quiet.to_file_text();
         assert!(!parse_settings(text.as_bytes()).unwrap().audio.answer_sounds);
+    }
+
+    /// Module 20, acceptance test 8: the reminder is off at 19:00 by default, also for a file
+    /// written before it; a time that is not HH:MM is refused; a good patch is kept.
+    #[test]
+    fn the_reminder_defaults_to_off_at_seven_and_takes_a_clock_time() {
+        let defaults = Settings::default().reminder;
+        assert!(!defaults.enabled);
+        assert_eq!(defaults.time, "19:00");
+        assert_eq!(defaults.minute(), Some(19 * 60));
+        let old = parse_settings(br#"{"schema": "parley.settings/1"}"#).unwrap();
+        assert_eq!(old.reminder, defaults);
+        for bad in ["7pm", "24:00", "19:60", "9:30", ""] {
+            assert_eq!(
+                apply_patch(&old, &json!({"reminder": {"time": bad}}))
+                    .unwrap_err()
+                    .message,
+                "Invalid value for reminder.time.",
+                "{bad}"
+            );
+        }
+        let set = apply_patch(
+            &old,
+            &json!({"reminder": {"enabled": true, "time": "07:30"}}),
+        )
+        .unwrap();
+        assert!(set.reminder.enabled);
+        assert_eq!(set.reminder.minute(), Some(7 * 60 + 30));
+        assert_eq!(
+            parse_settings(set.to_file_text().as_bytes())
+                .unwrap()
+                .reminder,
+            set.reminder
+        );
     }
 
     #[test]

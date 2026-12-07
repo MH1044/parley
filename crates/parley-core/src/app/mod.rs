@@ -36,6 +36,7 @@ mod judge;
 mod lesson;
 mod pack;
 mod placement;
+mod reminder;
 mod speak;
 mod stats;
 mod story;
@@ -46,6 +47,7 @@ pub use judge::{
 };
 pub use lesson::{AiAccess, JobOutcome, LessonBegin, LessonJob};
 pub use pack::{InstalledPack, LockedPack, PackInstallError, PackSentence, attributions};
+pub use reminder::{REMINDER_LAST_DATE, ReminderNote};
 pub use speak::{
     DownloadBegin, DownloadOutcome, ModelDownload, SpeakBegin, TranscribeJob, TranscribeOutcome,
 };

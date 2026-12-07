@@ -48,8 +48,9 @@ motion to), 16 (no sound or speech attempt without a voice).
    module the reminder comes only while Parley is running, the window open or minimised; reminders
    while Parley is closed (scheduled system notifications) are later work, after module 14
    (Design notes).
-7. A decision record `docs/adr/0016-reminders.md` for the notification dependency, which has one
-   maintainer, and its exit (in scope here, as CONTRIBUTING.md asks).
+7. A decision record `docs/adr/0017-reminders.md` (0016 went to the publik sign-in) for the
+   notification dependency, which has one maintainer, and its exit (in scope here, as
+   CONTRIBUTING.md asks).
 
 ## Files
 
@@ -227,7 +228,7 @@ with the sound player replaced by a recorder.
 
 ## Status
 
-In progress: Scope 1 and 2, praise that names what was done and kinder wrong answers (2026-12-05).
+Done (2026-12-07): Scope 1 and 2, praise that names what was done and kinder wrong answers (2026-12-05).
 Set by the runner on every graded answer of a lesson, review or practice; a speaking take and an
 AI judge's verdict get no line yet, and `listen_type` of a word gives "A correct answer: …" (the
 runner does not know the word's meaning) where the Design notes say `meaning`. Scope 3 to 5,
@@ -240,6 +241,15 @@ recorder. The lesson plays the tick or tone when the grade arrives and holds the
 autoplay until it has ended; a story plays them for its questions and the chime at **Finish**.
 The verdict pulses once, and the path's goal ring fills to its value as it appears and pulses
 once when full; the lesson end has no ring, so its goal moment is the brighter chime and the
-"Goal reached" line. With reduced motion asked for, neither gets its animation class. To come:
-Scope 6 and 7, the daily reminder and its decision record (the notification dependency is the
-maintainer's to approve; the record will be ADR-0017, since 0016 is the sign-in's).
+"Goal reached" line. With reduced motion asked for, neither gets its animation class. Scope 6 and 7 (2026-12-07): the daily reminder and ADR-0017, after the maintainer
+approved the notification dependency the same day. Made exact: `game::reminder_due(today, minute,
+reminder, today_xp, goal_xp, last_reminded)` takes the local date and the minute of the day
+(`env::local_minute`) instead of one local time value; `Parley::reminder_check` reads the active
+course, today's XP and the goal, and on a due reminder writes today's date to `meta`
+(`reminder_last_date`) and returns the title "Parley" and the body; the desktop crate's
+`commands::reminder` runs the check once a minute behind a `Notifier` trait, which the desktop
+test replaces. `reminder.time` is refused unless it is `HH:MM` from 00:00 to 23:59. Settings >
+Learning shows **Remind me each day at** with a time field (disabled while off) and "Parley
+reminds you only while it is open or minimised." Still open from Scope 1 and 2: a speaking take
+and an AI judge's verdict get no praise line, and a word's `listen_type` gives "A correct answer:
+…" where the Design notes say `meaning`.

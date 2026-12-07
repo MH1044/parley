@@ -17,7 +17,9 @@ account and no network. The things worth protecting, and what protects them:
 
 Untrusted input is treated as such: course packs and backups from other people, every AI response,
 and every file the learner imports are validated against a schema before use. The web view has no
-filesystem, shell, dialog or HTTP permission of its own (`app/src-tauri/capabilities/default.json`);
+filesystem, shell, dialog, notification or HTTP permission of its own
+(`app/src-tauri/capabilities/default.json`); the daily reminder's notification is sent from Rust
+with text the core writes, and nothing in it opens anything but Parley's own window;
 it sends intents to commands, and the core decides what happens. The web view never opens a URL it
 made up: the only links it can have opened are the claim, top-up and add-credit URLs the core
 holds, and publik's sign-in page, which the core opens itself when **Sign in with publik** is

@@ -193,7 +193,10 @@ your first lesson: "Finish a lesson to see your stats."
 
 **Settings.** *Learning*: the daily goal, how accents are graded (an accent slip is almost right,
 wrong, or ignored), typing or word bank, exercises per lesson, new words per lesson and the target
-recall (80% to 95%). *AI*: your publik account and the three providers (see *AI* below). *Data*: **Export a backup** writes one JSON file (`parley.backup/1`, laid out
+recall (80% to 95%). **Remind me each day at** (off by default, 19:00) sends one desktop notification
+at that time when today's goal is not met yet ("A few minutes of French today? You're at 12 of 20
+XP."), at most once a day and never about your streak; Parley reminds you only while it is open or
+minimised. *AI*: your publik account and the three providers (see *AI* below). *Data*: **Export a backup** writes one JSON file (`parley.backup/1`, laid out
 in `docs/modules/04-app-shell-and-offline-course.md`), offered as `parley-backup-` and today's date
 in your Documents folder, with your settings and progress, never a
 key, a cache or a pack; **Restore a backup** replaces all your progress on this computer with a

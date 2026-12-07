@@ -66,6 +66,8 @@ export default function Learning() {
   if (!settings) {
     return status ? <p role="alert">{status}</p> : null
   }
+  // The daily reminder (module 20): off at 19:00 unless the settings say otherwise.
+  const reminder = settings.reminder ?? { enabled: false, time: '19:00' }
 
   return (
     <section className="learning" aria-label={t('settings.learning')}>
@@ -125,6 +127,28 @@ export default function Learning() {
         )}
         onChange={(value) => void change({ desired_retention: Number(value) })}
       />
+      <fieldset className="reminder">
+        <legend>{t('settings.reminder')}</legend>
+        <label className="switch">
+          <input
+            type="checkbox"
+            role="switch"
+            checked={reminder.enabled}
+            onChange={(event) => void change({ reminder: { enabled: event.target.checked } })}
+          />
+          {t('settings.reminder_switch')}
+        </label>
+        <input
+          type="time"
+          aria-label={t('settings.reminder_time')}
+          value={reminder.time}
+          disabled={!reminder.enabled}
+          onChange={(event) => {
+            if (event.target.value) void change({ reminder: { time: event.target.value } })
+          }}
+        />
+        <p className="note">{t('settings.reminder_note')}</p>
+      </fieldset>
       {status && (
         <p role="status" className="status">
           {status}

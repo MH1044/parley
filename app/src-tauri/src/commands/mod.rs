@@ -13,6 +13,7 @@ pub mod models;
 pub mod pack;
 pub mod path;
 pub mod placement;
+pub mod reminder;
 pub mod settings;
 pub mod speak;
 pub mod stats;

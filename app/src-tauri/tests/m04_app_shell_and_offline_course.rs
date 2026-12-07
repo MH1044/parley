@@ -546,7 +546,8 @@ fn default_settings() -> Value {
                              "speech_model": null, "speech_voice": null },
                 "local": { "base_url": "http://localhost:11434/v1", "chat_model": null } },
         "publik": { "sign_in_offered": false, "count_use": true },
-        "update_check": true
+        "update_check": true,
+        "reminder": { "enabled": false, "time": "19:00" }
     })
 }
 
@@ -1883,6 +1884,7 @@ fn t08_refused_backups_change_nothing() {
     expected["settings"]["audio"]["voice_note"] =
         serde_json::json!({ "es": true, "fr": true, "de": true });
     expected["settings"]["audio"]["answer_sounds"] = serde_json::json!(true);
+    expected["settings"]["reminder"] = serde_json::json!({ "enabled": false, "time": "19:00" });
     assert_json_close(
         &backup_without(&after, &["exported_at", "app_version"]),
         &expected,

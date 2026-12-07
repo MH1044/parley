@@ -24,6 +24,7 @@ Every licence is checked again at the module that adds the dependency ("verify a
 | Own-key storage | `keyring` 4 | MIT OR Apache-2.0 (06; ADR-0013) | OS keychain on desktop |
 | Hashing | `sha2` | MIT OR Apache-2.0 (01) | Cache keys, pack checksums |
 | Audio I/O | `cpal` 0.18 (capture, a direct dependency from module 10), `rodio` 0.23 (playback; MP3 and WAV through Symphonia) | Apache-2.0 (checked 10); MIT OR Apache-2.0 (rodio checked 09; Symphonia MPL-2.0) | Cross-platform, Android support |
+| Notifications | `tauri-plugin-notification` 2.8 (desktop; `notify-rust` 4.19 underneath) | Apache-2.0 OR MIT; MIT OR Apache-2.0 (checked 20; notify-rust has one maintainer, ADR-0017) | The daily reminder's notification, sent from Rust; no web view permission |
 | Resampling, WAV | `rubato` 5.1, `hound` 3.5 | MIT OR Apache-2.0; Apache-2.0 (checked 10; one maintainer each, ADR-0015) | 16 kHz mono for transcription |
 | OS voices | `tts` 0.26 on Windows, macOS and Android; Speech Dispatcher's `spd-say` command on Linux | MIT (Cargo.toml, checked 09) | WinRT (OneCore voices), AVFoundation, Android; default features off, so no Speech Dispatcher library and no Tolk backend (ADR-0014) |
 | Local transcription | `whisper-rs` 0.16 over whisper.cpp (optional, feature `local-whisper`), ggml Whisper models | Unlicense (moved to Codeberg); MIT; MIT (checked 10; ADR-0015) | Offline speaking checks |
@@ -239,7 +240,8 @@ even after `cache/ai.sqlite3` was removed; its `audio_cache` row is the record f
                        "speech_model": null, "speech_voice": null },
           "local": { "base_url": "http://localhost:11434/v1", "chat_model": null } },
   "publik": { "sign_in_offered": false, "count_use": true },
-  "update_check": true
+  "update_check": true,
+  "reminder": { "enabled": false, "time": "19:00" }
 }
 ```
 
@@ -416,6 +418,7 @@ key in the `Authorization` header and no computer name.
 | 0014 OS voices | Accepted | `tts` on Windows, macOS and Android, Speech Dispatcher's `spd-say` command on Linux, behind the `OsVoices` trait; the exit is the platform speech APIs | `tts` on Linux too (libspeechd and libclang at build time); the platform APIs now; a bundled synthesiser (GPL espeak-ng, large neural models) |
 | 0015 Speaking crates | Accepted | `cpal` capture on a thread that owns the stream, `rubato` to 16 kHz, `hound` WAV, local Whisper through `whisper-rs` behind the off-by-default feature `local-whisper`; the exits are a hand-written WAV header, our own windowed-sinc resampler, and whisper.cpp's C API through our own bindings (or provider transcription only) | provider transcription only (never offline or free); a pure Rust Whisper (larger trees, another model format); linear-interpolation resampling (aliasing); recording in the web view |
 | 0016 publik sign-in | Accepted | **Sign in with publik** as the first screen of the first launch, with **Use Parley without signing in** (also offline); no call until pressed; signing in chooses no AI provider; usage counting for signed-in installs only, switchable, no computer name; I3, I9 and I12 reworded | publik's gate as written (no offline launch, every launch contacts publik); the gate at the first AI action; the screen at every launch; counting off by default |
+| 0017 Reminders | Accepted | `tauri-plugin-notification` from Rust for the daily reminder, a once-a-minute check while Parley runs, the last date in `meta`; the exit is the platform notification calls behind the `Notifier` trait | the platform calls now (three code paths); web view notifications (a web view permission); scheduled system notifications now (need module 14's app identity, nothing on Linux); a login helper (a second process reading the learner's data) |
 
 ## 10. Platforms
 

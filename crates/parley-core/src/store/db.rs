@@ -703,6 +703,26 @@ impl Store {
         Ok(skills)
     }
 
+    /// A value of the `meta` table, such as the date of the last daily reminder (module 20).
+    pub fn meta_get(&self, key: &str) -> Result<Option<String>, StoreError> {
+        Ok(self
+            .conn
+            .query_row("SELECT value FROM meta WHERE key = ?1", [key], |row| {
+                row.get(0)
+            })
+            .optional()?)
+    }
+
+    /// Sets a value of the `meta` table.
+    pub fn meta_set(&mut self, key: &str, value: &str) -> Result<(), StoreError> {
+        self.conn.execute(
+            "INSERT INTO meta (key, value) VALUES (?1, ?2)
+             ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+            params![key, value],
+        )?;
+        Ok(())
+    }
+
     /// The ids of the skill's items that are not retired, in syllabus order.
     pub fn item_ids(&self, skill_id: &str) -> Result<Vec<String>, StoreError> {
         item_ids_in(&self.conn, skill_id)
