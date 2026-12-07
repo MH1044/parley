@@ -58,6 +58,9 @@ const AUDIO_ENTRIES: usize = 2;
 const SPEAK_MAX_WORDS: usize = 8;
 /// The fewest distinct vocabulary items a `match_pairs` entry needs.
 const PAIR_ITEMS: usize = 4;
+/// The most entries whose focus is a word the lesson does not introduce (module 17); a word it
+/// introduces keeps module 03's intro, productive entry and `match_pairs`.
+pub const OLD_WORD_ENTRIES: usize = 2;
 
 /// The exercise type for a card: receptive vocabulary `pick_meaning`; receptive phrase or
 /// pattern `translate_to_en`; productive vocabulary `fill_gap`, or `translate_to_target` when
@@ -258,6 +261,41 @@ fn pair_partners(
     partners
 }
 
+/// A card the fill may take: its retrievability, its place in the syllabus, its facet, its item.
+type FillCard = (f64, usize, Facet, String);
+
+/// How far apart two skills' syllabus places are, so a later skill's items sort after an
+/// earlier one's when retrievability ties.
+const SKILL_STRIDE: usize = 100_000;
+
+/// The cards of `ids` the fill may take (the item's syllabus position plus `base`), leaving out
+/// (item, facet) pairs already planned.
+fn fill_cards(
+    store: &Store,
+    ids: &[String],
+    base: usize,
+    planned: &HashSet<(String, Facet)>,
+    now_ms: i64,
+) -> Result<Vec<FillCard>, StoreError> {
+    let mut cards = Vec::new();
+    for (position, id) in ids.iter().enumerate() {
+        for facet in Facet::ALL {
+            if planned.contains(&(id.clone(), facet)) {
+                continue;
+            }
+            if let Some(card) = store.card(id, facet)? {
+                cards.push((
+                    retrievability(&card, now_ms),
+                    base + position,
+                    facet,
+                    id.clone(),
+                ));
+            }
+        }
+    }
+    Ok(cards)
+}
+
 /// The store's items, read once each.
 struct Items<'a> {
     store: &'a Store,
@@ -440,7 +478,13 @@ pub fn space_out_mirrors(entries: &mut Vec<PlanEntry>) {
 /// 3. The due cards (`due_queue`, at most `lesson_length`), alternating with the productive
 ///    entries of the new items (in order) until both run out.
 /// 4. Fill: the cards of the skill's introduced items not already planned as (item, facet), by
-///    retrievability at `now_ms` ascending, then the item's syllabus position, receptive first.
+///    retrievability at `now_ms` ascending, then the item's syllabus position, receptive first;
+///    once every item of the skill is introduced, this skill's card and then the earlier
+///    skills' card, in turn, each list in that order (module 17).
+///
+/// A word the lesson does not introduce is the focus of at most [`OLD_WORD_ENTRIES`] entries (a
+/// `match_pairs` counting once, for its own item): a due card or a fill card past that is left
+/// out, and the plan is shorter rather than padded (module 17).
 ///
 /// Then each class of entry alternates its two types in plan order ([`Rotation`], module 17).
 /// Last, an item's two directions are spaced at least [`REVERSE_GAP`] exercises apart
@@ -483,9 +527,17 @@ pub fn compose(req: &ComposeRequest, store: &Store, now_ms: i64) -> Result<Plan,
         })
     };
 
+    // How many entries each item is the focus of; a word the lesson does not introduce has room
+    // for at most OLD_WORD_ENTRIES (module 17), a match_pairs counting once, for its own item.
+    let mut focus: HashMap<String, usize> = HashMap::new();
+    let has_room = |focus: &HashMap<String, usize>, id: &str| {
+        new_items.iter().any(|n| n == id) || focus.get(id).copied().unwrap_or(0) < OLD_WORD_ENTRIES
+    };
+
     // 1. The receptive intros of the new items.
     for id in &new_items {
         drafts.push(draft(&mut items, id, Facet::Receptive, None)?);
+        *focus.entry(id.clone()).or_default() += 1;
     }
 
     // 2. A match_pairs entry when there are enough vocabulary items.
@@ -502,6 +554,7 @@ pub fn compose(req: &ComposeRequest, store: &Store, now_ms: i64) -> Result<Plan,
             Facet::Receptive,
             Some(ExerciseType::MatchPairs),
         )?);
+        *focus.entry(vocab[0].clone()).or_default() += 1;
     }
 
     // 3. Due cards, alternating with the productive entries of the new items.
@@ -509,40 +562,75 @@ pub fn compose(req: &ComposeRequest, store: &Store, now_ms: i64) -> Result<Plan,
     let mut new_iter = new_items.iter();
     loop {
         let card = due_iter.next();
-        if let Some(card) = card {
+        if let Some(card) = card
+            && has_room(&focus, &card.item_id)
+        {
             drafts.push(draft(&mut items, &card.item_id, card.facet, None)?);
+            *focus.entry(card.item_id.clone()).or_default() += 1;
         }
         let id = new_iter.next();
         if let Some(id) = id {
             drafts.push(draft(&mut items, id, Facet::Productive, None)?);
+            *focus.entry(id.clone()).or_default() += 1;
         }
         if card.is_none() && id.is_none() {
             break;
         }
     }
 
-    // 4. Fill with the skill's other introduced cards, the least remembered first.
+    // 4. Fill with introduced cards not planned, the least remembered first: this skill's, and
+    // once every item of the skill is introduced, in turn with the cards of every earlier skill
+    // of the course (module 17), skipping words with no room left.
     let planned: HashSet<(String, Facet)> = drafts
         .iter()
         .map(|d| (d.item_id.clone(), d.facet))
         .collect();
-    let mut fill: Vec<(f64, usize, Facet, String)> = Vec::new();
-    for (position, id) in skill_items.iter().enumerate() {
-        for facet in Facet::ALL {
-            if planned.contains(&(id.clone(), facet)) {
-                continue;
-            }
-            if let Some(card) = store.card(id, facet)? {
-                fill.push((retrievability(&card, now_ms), position, facet, id.clone()));
-            }
-        }
-    }
-    fill.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)).then(a.2.cmp(&b.2)));
-    for (_, _, facet, id) in &fill {
-        if drafts.len() >= req.lesson_length {
+    let mut this_skill = fill_cards(store, &skill_items, 0, &planned, now_ms)?;
+    let mut introduced = true;
+    for id in &skill_items {
+        if store.card(id, Facet::Receptive)?.is_none()
+            && store.card(id, Facet::Productive)?.is_none()
+        {
+            introduced = false;
             break;
         }
-        drafts.push(draft(&mut items, id, *facet, None)?);
+    }
+    let mut earlier: Vec<FillCard> = Vec::new();
+    if introduced {
+        for (n, skill) in store.skills(req.lang)?.iter().enumerate() {
+            if skill.id == req.skill_id {
+                break;
+            }
+            let ids = store.item_ids(&skill.id)?;
+            earlier.extend(fill_cards(
+                store,
+                &ids,
+                (n + 1) * SKILL_STRIDE,
+                &planned,
+                now_ms,
+            )?);
+        }
+    }
+    for list in [&mut this_skill, &mut earlier] {
+        list.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)).then(a.2.cmp(&b.2)));
+    }
+    let (mut mine, mut theirs) = (this_skill.into_iter(), earlier.into_iter());
+    let mut turn_mine = true;
+    while drafts.len() < req.lesson_length {
+        let next = |list: &mut std::vec::IntoIter<FillCard>| {
+            list.find(|(_, _, _, id)| has_room(&focus, id))
+        };
+        let picked = if turn_mine {
+            next(&mut mine).or_else(|| next(&mut theirs))
+        } else {
+            next(&mut theirs).or_else(|| next(&mut mine))
+        };
+        let Some((_, _, facet, id)) = picked else {
+            break;
+        };
+        drafts.push(draft(&mut items, &id, facet, None)?);
+        *focus.entry(id).or_default() += 1;
+        turn_mine = !turn_mine;
     }
     drafts.truncate(req.lesson_length);
 
@@ -907,6 +995,128 @@ mod tests {
         turned[8].2 = Speak;
         turned[9].2 = Speak;
         assert_eq!(summary(&both), turned);
+    }
+
+    /// A word the lesson does not introduce is the focus of at most two entries: with no new
+    /// words and every card due, the first due word gets the pairs and one direction, its other
+    /// direction is left out, and the plan is shorter rather than padded.
+    #[test]
+    fn an_old_word_is_the_focus_of_at_most_two_entries() {
+        let mut store = started();
+        let ctx = ReviewContext {
+            exercise_type: "pick_meaning".into(),
+            verdict: Verdict::Correct,
+            response_ms: None,
+            session_id: "s".into(),
+        };
+        let p = SrsParams::default();
+        let ids = store.item_ids(SKILL).unwrap();
+        for id in ids.iter().take(5) {
+            store.introduce(id, 0).unwrap();
+            for facet in Facet::ALL {
+                store.review(id, facet, Rating::Again, 0, &ctx, &p).unwrap();
+            }
+        }
+        let mut req = request(false, false);
+        req.new_items_per_lesson = 0;
+        let plan = compose(&req, &store, DAY_MS).unwrap();
+        let mut counts: HashMap<&str, usize> = HashMap::new();
+        for entry in &plan.entries {
+            *counts.entry(entry.item_id.as_str()).or_default() += 1;
+        }
+        assert!(
+            counts.values().all(|&n| n <= OLD_WORD_ENTRIES),
+            "{counts:?}"
+        );
+        assert_eq!(
+            plan.entries
+                .iter()
+                .filter(|e| e.kind == ExerciseType::MatchPairs)
+                .count(),
+            1
+        );
+        // The pairs and nine of the ten due directions; nothing else is left to fill.
+        assert_eq!(plan.entries.len(), 10);
+    }
+
+    /// Once every item of the skill is introduced, the fill takes this skill's least known card,
+    /// then an earlier skill's, in turn; before that, this skill's alone.
+    #[test]
+    fn the_fill_brings_back_earlier_skills_once_the_skill_is_introduced() {
+        let mut syllabus = parse_syllabus("valid-es.yaml", EXAMPLE_SYLLABUS).unwrap();
+        let mut second = syllabus.units[0].skills[0].clone();
+        second.id = "es.a1.u01.s02".into();
+        second.requires = vec![];
+        syllabus.units[0].skills.push(second);
+        let mut store = Store::open_in_memory().unwrap();
+        store.start_course(&syllabus, &example_forms(), 0).unwrap();
+        let ctx = ReviewContext {
+            exercise_type: "pick_meaning".into(),
+            verdict: Verdict::Correct,
+            response_ms: None,
+            session_id: "s".into(),
+        };
+        let earlier = store.item_ids(SKILL).unwrap();
+        store.introduce(&earlier[0], 0).unwrap();
+        store
+            .review(
+                &earlier[0],
+                Facet::Receptive,
+                Rating::Good,
+                0,
+                &ctx,
+                &SrsParams::default(),
+            )
+            .unwrap();
+        let skill = "es.a1.u01.s02";
+        let ids = store.item_ids(skill).unwrap();
+        for id in &ids {
+            store.introduce(id, 0).unwrap();
+        }
+        let req = ComposeRequest {
+            lang: Lang::Es,
+            skill_id: skill.into(),
+            lesson_length: 4,
+            new_items_per_lesson: 5,
+            capabilities: Capabilities::default(),
+        };
+        let chosen = |plan: &Plan| -> HashSet<(String, Facet)> {
+            plan.entries
+                .iter()
+                .map(|e| (e.item_id.clone(), e.facet))
+                .collect()
+        };
+        let plan = compose(&req, &store, DAY_MS).unwrap();
+        // This skill's first word (never reviewed, both directions at recall 0) and the earlier
+        // skill's: its unreviewed productive card, then its receptive one.
+        let expected: HashSet<(String, Facet)> = [
+            (ids[0].clone(), Facet::Receptive),
+            (earlier[0].clone(), Facet::Productive),
+            (ids[0].clone(), Facet::Productive),
+            (earlier[0].clone(), Facet::Receptive),
+        ]
+        .into_iter()
+        .collect();
+        assert_eq!(chosen(&plan), expected);
+        assert!(plan.entries.iter().all(|e| !e.new));
+        // With one item of the skill not introduced yet, the fill stays in the skill.
+        let mut store = Store::open_in_memory().unwrap();
+        store.start_course(&syllabus, &example_forms(), 0).unwrap();
+        store.introduce(&earlier[0], 0).unwrap();
+        for id in &ids[..ids.len() - 1] {
+            store.introduce(id, 0).unwrap();
+        }
+        let mut req = req;
+        req.new_items_per_lesson = 1;
+        req.lesson_length = 6;
+        let plan = compose(&req, &store, DAY_MS).unwrap();
+        assert!(
+            plan.entries
+                .iter()
+                .all(|e| e.item_id.starts_with("es.a1.u01.s02#")),
+            "{:?}",
+            chosen(&plan)
+        );
     }
 
     #[test]

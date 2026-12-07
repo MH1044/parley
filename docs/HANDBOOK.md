@@ -128,7 +128,10 @@ unless the session is too short to keep them apart. Exercise types take turns (a
 then the next word's translation), and no more than three of one type come in a row, unless the
 only exercises that could go in between would ask a word before you first meet it or bring a
 sentence's two directions closer than that: a first lesson of five new words starts with four
-"What does … mean?" questions before Match the pairs. **Check**, in the bar at the foot of
+"What does … mean?" questions before Match the pairs. A word the lesson does not introduce comes
+up at most twice in it (a new word keeps its three: its first meeting, Match the pairs and its
+gap or translation), and once every word of a skill has been met, its lessons also bring back the
+words you know least from earlier skills, taking turns with the skill's own. **Check**, in the bar at the foot of
 the window, shows the result above it: Correct, Almost, Typo, Not quite or Not checked, the
 reason, the correct answer and, for a sentence from the course pack, its Tatoeba author ("Sentence
 by … on Tatoeba"). A right answer gets a line that names what you did when Parley knows it ("You

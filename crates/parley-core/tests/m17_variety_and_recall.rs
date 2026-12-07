@@ -262,8 +262,9 @@ fn breakable_run(exercises: &[Exercise]) -> Option<String> {
 }
 
 /// Every lesson and review of the seed course, played five times a skill a day apart with every
-/// answer right: where four exercises of one type come in a row, nothing later could have gone in
-/// front of the fourth (the run rule, which gives way to an item's first exercise, its two
+/// answer right: no word is the focus of more than three exercises, or two for a word of an
+/// earlier skill, and earlier skills' words do come back; where four exercises of one type come
+/// in a row, nothing later could have gone in front of the fourth (the run rule, which gives way to an item's first exercise, its two
 /// directions and the words of a `match_pairs`); and the first lesson, five new words, has its
 /// intros broken after the fourth by the pairs.
 #[test]
@@ -277,6 +278,7 @@ fn no_more_than_three_of_a_type_in_a_row_where_another_could_go_between() {
         .flat_map(|unit| unit.skills.iter().map(|s| s.id.clone()))
         .collect();
     let mut sessions = 0;
+    let mut earlier_words = 0;
     for skill in &skills {
         for _ in 0..5 {
             let lesson = ok(app.lesson_start(skill, "learn"));
@@ -305,6 +307,17 @@ fn no_more_than_three_of_a_type_in_a_row_where_another_could_go_between() {
             }
             if let Some(found) = breakable_run(&lesson.exercises) {
                 panic!("{skill}: {found}");
+            }
+            // A word is the focus of at most three exercises (a word the lesson introduces) and
+            // a word of another skill, which the lesson never introduces, of at most two.
+            let mut focus: BTreeMap<&str, usize> = BTreeMap::new();
+            for exercise in &lesson.exercises {
+                *focus.entry(exercise.item_id.as_str()).or_default() += 1;
+            }
+            for (item, n) in &focus {
+                let own = item.starts_with(&format!("{skill}#"));
+                assert!(*n <= if own { 3 } else { 2 }, "{skill}: {item} {n} times");
+                earlier_words += usize::from(!own);
             }
             for exercise in &lesson.exercises {
                 ok(app.exercise_submit(
@@ -338,6 +351,10 @@ fn no_more_than_three_of_a_type_in_a_row_where_another_could_go_between() {
         }
     }
     assert!(sessions >= 40, "{sessions} sessions");
+    assert!(
+        earlier_words > 0,
+        "lessons bring back words of earlier skills"
+    );
 }
 
 /// No lesson of any skill of the seed course, played five times a day apart with every answer

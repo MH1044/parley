@@ -219,6 +219,16 @@ answer first.").
   lesson, which was not chosen. The repetition seen in testing came from old words, which is what
   the cap and the earlier-skills fill address. A lesson is never padded by repeating an old word a
   third time.
+- **The cap and the earlier skills as built (2026-12-07).** `OLD_WORD_ENTRIES` = 2: a due card
+  whose word already has two entries (its `match_pairs` and one direction, when no new vocabulary
+  item took the pairs) is left out, and so is a fill card; the plan is then shorter. A skill is
+  "introduced" when every item of it has a card. The earlier skills are the course's skills
+  before this one in syllabus order (`Store::skills`), tested out or not; their cards sort by
+  retrievability, then by syllabus place across skills, receptive first, and the fill starts with
+  this skill's card, as below (acceptance test 2's text, which put the earlier card first, is
+  corrected to match). The template-lesson time gate composes on a store with no cards, so it
+  never reads the earlier skills; on this machine it swings between runs around its 200 ms limit
+  (198 ms before this change, 180 to 242 ms after it, over three runs).
 - **Earlier skills.** The fill alternates: this skill's card with the lowest retrievability, then
   the earlier skills' card with the lowest, and so on, skipping (item, facet) pairs already planned
   and items at the cap; ties as module 03 (syllabus position, receptive first). Tested-out skills'
@@ -264,8 +274,9 @@ module 03's composer fixture shape); UI tests in `app/src/test/m17/`.
    productive entries alternating `fill_gap` and `translate_to_target`; no run of more than three
    of one type; the first item is the focus of three entries and every other of two.
 2. Composer fixture `variety-b` (a skill with every item introduced, an earlier skill with a card of
-   retrievability 0.4 and this skill's lowest at 0.7): the fill plans the earlier card first, then
-   this skill's, alternating; no item of the plan is the focus of more than two entries, since the
+   retrievability 0.4 and this skill's lowest at 0.7): the fill plans this skill's card first, then
+   the earlier one, alternating (the Design notes' order; corrected 2026-12-07, when this test said
+   the earlier card came first); no item of the plan is the focus of more than two entries, since the
    lesson introduces none.
 3. Composer fixture `variety-c` (a phrase-heavy skill whose old plan had five `translate_to_en` in a
    row): the plan has no run of more than three of one type.
@@ -307,6 +318,9 @@ module 03's composer fixture shape); UI tests in `app/src/test/m17/`.
 In progress: an item's two directions spaced apart; tiles for every typed exercise with Type /
 Tiles in the lesson, and accent letters; the first letter on an empty answer and I don't know
 (2026-12-03); a form card before a new verb (2026-12-05); Scope 1, the rotation per class and the
-run rule, over composed plans and template lessons (2026-12-06). To come: Scope 2 (a word at most
-twice), Scope 3 (earlier skills in the fill), the golden cases of `tests/cases/17-variety-and-recall/`
-and acceptance test 4's play-through of the real courses.
+run rule, over composed plans and template lessons (2026-12-06); Scope 2, a word at most twice,
+and Scope 3, earlier skills in the fill (2026-12-07). To come: Scope 4, Fill the gap showing the
+whole sentence's English (`sentence_en`) instead of the missing word's meaning, the golden cases of
+`tests/cases/17-variety-and-recall/` (the plans are tested as unit tests of the composer and a
+play-through of the seed course for now) and acceptance test 4's play-through of the real
+courses.
