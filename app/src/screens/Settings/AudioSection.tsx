@@ -11,6 +11,9 @@ import {
   type Voice,
 } from '../../api/commands'
 import AiSetupDialog from '../../components/AiSetupDialog'
+import AiPanel from '../../components/AiPanel'
+import AiMark from '../../components/AiMark'
+import { aiLabel } from '../../components/aiLabel'
 import { languageName, t, type StringKey } from '../../strings'
 
 /** The course languages, each with its own OS voice. */
@@ -79,6 +82,9 @@ export default function AudioSection() {
   const [costLine, setCostLine] = useState<string | null>(null)
   const [status, setStatus] = useState<string | null>(null)
   const [dialog, setDialog] = useState(false)
+  // The short panel first (module 16), and whether AI is set up, for Natural voice's mark.
+  const [panel, setPanel] = useState(false)
+  const [aiReady, setAiReady] = useState(false)
   const [busy, setBusy] = useState(false)
   const sourceName = useId()
   const slowId = useId()
@@ -92,6 +98,12 @@ export default function AudioSection() {
       (reason: unknown) => {
         if (!cancelled) setStatus(errorMessage(reason))
       },
+    )
+    aiStatus(false).then(
+      (found) => {
+        if (!cancelled && found) setAiReady(found.provider !== 'unset' && !found.needs_consent)
+      },
+      () => {},
     )
     audioStatus().then(
       (found) => {
@@ -129,7 +141,7 @@ export default function AudioSection() {
       return
     }
     if (!settings || settings.ai.provider === 'unset') {
-      setDialog(true)
+      setPanel(true)
       return
     }
     let consented = true
@@ -140,7 +152,7 @@ export default function AudioSection() {
       // The status could not be read; the provider is chosen, and a play asks again if need be.
     }
     if (!consented) {
-      setDialog(true)
+      setPanel(true)
       return
     }
     await change({ audio: { voice_source: 'natural' } })
@@ -186,8 +198,10 @@ export default function AudioSection() {
             value="natural"
             checked={source === 'natural'}
             onChange={() => void chooseSource('natural')}
+            aria-label={aiReady ? undefined : aiLabel(t('audio.settings.natural_voice'))}
           />
           {t('audio.settings.natural_voice')}
+          {!aiReady && <AiMark />}
         </label>
         {costLine && <p className="cost-line">{costLine}</p>}
       </fieldset>
@@ -245,8 +259,19 @@ export default function AudioSection() {
           {status}
         </p>
       )}
+      {panel && (
+        <AiPanel
+          feature="voice"
+          onSetUp={() => {
+            setPanel(false)
+            setDialog(true)
+          }}
+          onNotNow={() => setPanel(false)}
+        />
+      )}
       {dialog && (
         <AiSetupDialog
+          onStatus={(found) => setAiReady(found.provider !== 'unset' && !found.needs_consent)}
           onClose={(proceed) => {
             setDialog(false)
             // Continue after the consent: natural voices are on; Not now keeps the system voice.

@@ -9,6 +9,8 @@ import type {
   Verdict,
 } from '../api/commands'
 import { t, type StringKey } from '../strings'
+import AiMark from './AiMark'
+import { aiLabel } from './aiLabel'
 import AiBanner from './AiBanner'
 
 const VERDICT_KEYS: Record<Verdict, StringKey> = {
@@ -51,6 +53,8 @@ interface Props {
   onAccept?: (remember: boolean) => void
   /** Check with AI on an unchecked answer, and Try again after the judge's call failed. */
   onCheckWithAi?: () => void
+  /** AI is not set up: Check with AI carries the "AI" mark (module 16). */
+  aiMarked?: boolean
   /** Explain, after an answer that was almost right or wrong. */
   onExplain?: () => void
   /** "More detailed explanations: set up AI (optional)" under an explanation from the notes. */
@@ -119,6 +123,7 @@ export default function ResultSheet({
   asking = false,
   onAccept,
   onCheckWithAi,
+  aiMarked = false,
   onExplain,
   onSetUpAi,
   onStatus,
@@ -260,8 +265,14 @@ export default function ResultSheet({
       {(offerCheckWithAi || unchecked || offerExplain) && (
         <div className="actions">
           {offerCheckWithAi && (
-            <button type="button" onClick={onCheckWithAi} disabled={busy}>
+            <button
+              type="button"
+              onClick={onCheckWithAi}
+              disabled={busy}
+              aria-label={aiMarked ? aiLabel(t('result.check_with_ai')) : undefined}
+            >
               {t('result.check_with_ai')}
+              {aiMarked && <AiMark />}
             </button>
           )}
           {unchecked && !asking && (

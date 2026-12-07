@@ -291,8 +291,9 @@ checked by a native speaker yet." Then come three questions in English (four at 
 shows "Correct" or the right option, and **Finish** gives 10 XP plus 2 per right answer. Stories
 never change your reviews. With **Stories** on in Settings > AI, the unit also offers **Fresh story
 (AI)**, a new story written for your words; an unusable one shows "The AI answer could not be
-used." with **Try again**, and with no provider set up it opens the AI setup dialog first. A course
-without written stories offers only the AI story, as **Read a story**.
+used." with **Try again**, and with no provider set up it opens the short "Uses AI" panel first
+(below). A course without written stories offers only the AI story, as **Read a story**, marked
+"AI" while AI is not set up.
 
 **Answer checks.** With a provider set up, a free translation that matches no accepted answer,
 accent slip or typo is sent to the AI judge, and the result sheet says "Checking…" for a few
@@ -300,9 +301,15 @@ seconds: then Correct, Almost or Wrong with a short reason, "Correct answer: …
 corrected, and after Wrong "Also correct: …" with the course's own answer. A correct answer is
 remembered: the same answer to the same sentence is accepted offline from then on, whichever
 provider judged it. Without a provider the sheet says "Not checked", shows the course's first
-accepted answer ("A correct answer: …") whatever the reason, and offers **Check with AI** (the AI
-setup dialog opens first when AI is not set up yet; **Not now** leaves the answer as it is) and **I
-was right**, with **Continue** in the bar below. When the check cannot be made, "Not checked" says
+accepted answer ("A correct answer: …") whatever the reason, and offers **Check with AI** and **I
+was right**, with **Continue** in the bar below. While AI is not set up, **Check with AI** carries a
+small "AI" mark and opens a short panel, **Uses AI**: "Checking an answer uses AI: about $0.0002
+with publik API, free with a local model.", with **Set it up** and **Details** (both open the full
+AI setup dialog, whose **Continue** then checks the answer) and **Not now** (the answer stays as it
+is, nothing is sent and nothing is remembered, so no panel opens by itself later). The AI story
+("A fresh story uses AI: about $0.01 …"), **Natural voice** ("Natural voices use AI: about $0.0005
+a sentence with publik API.") and a speaking check ("Checking your speaking uses AI: about $0.0005
+a try …") open the same panel first. When the check cannot be made, "Not checked" says
 why, as the AI banner does: offline, "You're offline, so Parley can't check free answers."; with no publik balance
 left, the message, its one link and "or use your own key or a local model in Settings", and no
 more answers are sent to the judge by themselves in that lesson (**Check with AI** still asks once);
@@ -354,7 +361,8 @@ prompt that fails to play by itself shows nothing; a press of **Play** that fail
 a voice: "No Spanish voice is installed. On Windows, open Settings > Time & language > Speech and
 add a voice." (on macOS, System Settings > Accessibility > Spoken Content > System voice > Manage
 Voices; on Linux, install Speech Dispatcher and a voice, or turn on natural voices). *Settings > Audio*: **System voice** or **Natural voice** (choosing natural voices before
-AI is set up opens the AI setup dialog; **Not now** keeps the system voice), the voice of each
+AI is set up opens the short "Uses AI" panel, then the AI setup dialog; **Not now** keeps the
+system voice), the voice of each
 language ("No voice installed" and the help above when there is none), **Slow speed** (0.5 to 1.0
 in steps of 0.05; 0.75 by default), **Play prompts aloud**, and **Clear audio cache** ("Removed 12
 files."). A natural voice comes from the chosen provider: publik API (`tts-1`, voice `alloy`, from
@@ -402,7 +410,8 @@ macOS); with no publik balance left, "Can't check speaking right now." with the 
 its one link, **Use the local model** when it is downloaded, and **Can't speak now**; offline, the
 local model checks the take when it is downloaded ("You're offline, so the local model checked
 this."), and otherwise "Speaking checks need a connection or the local model.". Before AI is set up,
-**Check** opens the AI setup dialog and checks again after its **Continue**.
+**Check** opens the short "Uses AI" panel, then the AI setup dialog, and checks again after its
+**Continue**.
 
 *Settings > Speaking*: **Speaking exercises**; **Check my speaking with** **AI provider** or
 **Local model**; the local models with their sizes (tiny 77.7 MB, base 148.0 MB, small 487.6 MB),

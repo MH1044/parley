@@ -384,6 +384,12 @@ read aloud."; "Parley could not play the sound. Check that a speaker or headphon
 
 ## Design notes
 
+- **The short AI panel (module 16, 2026-12-07).** While AI is not set up, the natural-voice
+  switch, **Check with AI**, the AI story and a speaking check that answers `needs_consent`
+  open first a short panel named **Uses AI** (the feature's line in dollars, **Set it up**,
+  **Not now**, **Details**); **Set it up** and **Details** open this module's setup dialog,
+  unchanged. **Set up AI** on the path and **Use publik API** open the dialog directly.
+
 - The live check of this module was made in the maintainer's setup run of 2026-11-12, recorded in
   `docs/modules/06-publik-and-providers.md` (Design notes), and is used instead of a new one:
   `GET /models` lists no audio model, so the standard ids were probed by maintainer decision;

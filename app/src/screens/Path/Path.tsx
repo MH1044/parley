@@ -21,6 +21,9 @@ import AiBanner from '../../components/AiBanner'
 import AiChip from '../../components/AiChip'
 import Loading from '../Lesson/Loading'
 import AiSetupDialog from '../../components/AiSetupDialog'
+import AiPanel from '../../components/AiPanel'
+import AiMark from '../../components/AiMark'
+import { aiLabel } from '../../components/aiLabel'
 import GoalRing from '../../components/GoalRing'
 import StreakBadge from '../../components/StreakBadge'
 import type { SettingsTab } from '../Settings/Settings'
@@ -84,6 +87,10 @@ export default function Path({
   }, [busy])
   // Nothing AI-related shows until ai_status answers, and nothing while it fails.
   const [ai, setAi] = useState<AiStatus | null>(null)
+  // The short panel the AI story opens while AI is not set up (module 16).
+  const [storyPanel, setStoryPanel] = useState(false)
+  // AI is set up: a provider chosen and agreed to (module 16's marks and panel).
+  const aiReady = ai !== null && ai.provider !== 'unset' && !ai.needs_consent
   const [setup, setSetup] = useState(false)
   // The AI action that opened the consent dialog, run again after its Continue.
   const afterSetup = useRef<(() => void) | null>(null)
@@ -215,7 +222,16 @@ export default function Path({
     }
   }
 
-  async function startStory(skillId: string) {
+  /**
+   * An AI story. While AI is not set up it opens the short panel and calls nothing; `ready` is
+   * set when the setup dialog's Continue runs it.
+   */
+  async function startStory(skillId: string, ready = false) {
+    if (!ready && !aiReady) {
+      afterSetup.current = () => void startStory(skillId, true)
+      setStoryPanel(true)
+      return
+    }
     setError(null)
     setStory({ skillId, error: null })
     try {
@@ -226,8 +242,8 @@ export default function Path({
       const appError = asAppError(reason)
       if (appError?.code === 'needs_consent') {
         setStory(null)
-        afterSetup.current = () => void startStory(skillId)
-        setSetup(true)
+        afterSetup.current = () => void startStory(skillId, true)
+        setStoryPanel(true)
         return
       }
       setStory({
@@ -459,8 +475,11 @@ export default function Path({
                     type="button"
                     disabled={!unit.story.available || (story !== null && !story.error)}
                     onClick={() => unit.story && void startStory(unit.story.skill_id)}
+                    aria-label={!unit.written_story && !aiReady ? aiLabel(t('path.story')) : undefined}
                   >
                     {unit.written_story ? t('story.fresh') : t('path.story')}
+                    {/* Fresh story (AI) says so in its label; an AI-only Read a story gets the mark. */}
+                    {!unit.written_story && !aiReady && <AiMark />}
                   </button>
                 )}
                 {!(unit.written_story ?? unit.story)?.available && (
@@ -472,6 +491,19 @@ export default function Path({
         )
       })}
       {/* The dialog comes last on the page, after every skill and story button. */}
+      {storyPanel && (
+        <AiPanel
+          feature="story"
+          onSetUp={() => {
+            setStoryPanel(false)
+            setSetup(true)
+          }}
+          onNotNow={() => {
+            setStoryPanel(false)
+            afterSetup.current = null
+          }}
+        />
+      )}
       {setup && (
         <AiSetupDialog
           onStatus={setAi}

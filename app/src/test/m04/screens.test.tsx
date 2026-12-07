@@ -1278,7 +1278,7 @@ describe('A free translation not checked (acceptance test 22)', () => {
       ).toBeTruthy()
       // The sheet still offers I was right and Check with AI.
       expect(within(result).getByRole('button', { name: 'I was right' })).toBeInTheDocument()
-      expect(within(result).getByRole('button', { name: 'Check with AI' })).toBeInTheDocument()
+      expect(within(result).getByRole('button', { name: /^Check with AI/ })).toBeInTheDocument()
     })
   }
 
@@ -1434,7 +1434,7 @@ describe('Check and Continue stay in one place (acceptance test 21)', () => {
     const result = await screen.findByRole('region', { name: 'Result' })
     await expectText('Not checked', result)
     expect(within(result).getByRole('button', { name: 'I was right' })).toBeInTheDocument()
-    expect(within(result).getByRole('button', { name: 'Check with AI' })).toBeInTheDocument()
+    expect(within(result).getByRole('button', { name: /^Check with AI/ })).toBeInTheDocument()
     expect(within(result).queryByRole('button', { name: 'Continue' })).toBeNull()
     expect(bar.lastElementChild).toBe(within(bar).getByRole('button', { name: 'Continue' }))
     expect(within(bar).getByRole('button', { name: 'Continue' })).toBeEnabled()

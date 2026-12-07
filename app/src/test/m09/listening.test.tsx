@@ -569,13 +569,15 @@ describe('Settings > Audio (UI)', () => {
     await expectText('No voice installed')
   })
 
-  it('Natural voice with no provider chosen opens the AI setup dialog, and Not now keeps the system voice (I12)', async () => {
+  // Module 16: with no provider Natural voice carries the AI mark and opens the short panel first.
+  it('Natural voice with no provider chosen opens the short AI panel, and Not now keeps the system voice (I12)', async () => {
     aiStatus = STATUS_UNSET
     reply('settings_get', () => settingsWith({}, { provider: 'unset' }))
     await openAudioSettings()
     fireEvent.click(await findControl('System voice'))
-    fireEvent.click(await findControl('Natural voice'))
-    const dialog = await screen.findByRole('dialog', { name: 'Set up AI features' })
+    fireEvent.click(await findControl('Natural voice, uses AI'))
+    const dialog = await screen.findByRole('dialog', { name: 'Uses AI' })
+    expect(within(dialog).getByText('Natural voices use AI: about $0.0005 a sentence with publik API.')).toBeInTheDocument()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Not now' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     await settle()

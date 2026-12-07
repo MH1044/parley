@@ -390,7 +390,7 @@ describe('Consent dialog (acceptance test 18, invariant I12)', () => {
     reply('path_get', () => PATH_WITH_LOCKED)
     await openPath()
     const locked = await screen.findByRole('button', { name: 'Names' })
-    const story = screen.getByRole('button', { name: 'Read a story' })
+    const story = screen.getByRole('button', { name: /^Read a story/ })
     expect(story).toBeDisabled()
     fireEvent.click(screen.getByRole('button', { name: 'Set up AI' }))
     const dialog = await setupDialog()

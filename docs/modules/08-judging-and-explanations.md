@@ -22,7 +22,8 @@ remembered, so the same answer is accepted offline from then on. After an almost
 - Effects of a verdict (§6.5): rating, `judgements` row, `accepted_answers` row for a correct
   answer to the item's own prompt; the call's charge added to the session's cost.
 - Without a ready provider: the result sheet offers **Check with AI** (opens the AI setup dialog
-  when no provider is chosen), **I was right** and **Continue**. **Check with AI** and **Try again**
+  when no provider is chosen; since module 16, the short "Uses AI" panel comes first and leads to
+  it), **I was right** and **Continue**. **Check with AI** and **Try again**
   are the new command `exercise_check`.
 - A 402 during a lesson stops judging for the rest of that lesson.
 - `explain_answer` command, offered only after `almost` or `wrong`, cached.
@@ -444,8 +445,9 @@ Invariants: I2 (test 7, 12), I4 (test 11), I5 (tests 4 and 12), I12 (test 10).
    `FailingNet`), the sheet shows "You're offline, so Parley can't check free answers.", "A
    correct answer: {answer}" with the first accepted answer (module 04's test 22) and **I was
    right**; nothing is stored.
-10. With `ai.provider = unset`, **Check with AI** opens the AI setup dialog; **Not now** leaves the
-    answer unchecked (invariant I12); no automatic judge call is made without a provider or consent.
+10. With `ai.provider = unset`, **Check with AI** opens the AI setup dialog (since module 16, after
+    the short "Uses AI" panel's **Set it up**); **Not now** leaves the answer unchecked (invariant
+    I12); no automatic judge call is made without a provider or consent.
 11. A judge call that takes more than 10 s (`timeout_s` 10 in the request; the client gives
     `AiError::Timeout`) → "publik API did not answer in time." and **Try again**; exactly one
     request until the learner taps it, and the Try again sends the same idempotency key.

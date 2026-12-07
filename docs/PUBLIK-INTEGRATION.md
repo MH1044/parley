@@ -137,7 +137,15 @@ AI" on the path card, "Check with AI" on a result sheet, "More detailed explanat
 (optional)" under an explanation from the course's notes, the Conversation, Photo or Your media
 tab, a speaking exercise with no transcriber, the Story node, or the natural-voice switch.
 **Explain** without AI set up opens nothing: it explains from the course's notes, with no call
-(module 16). It
+(module 16). While AI is not set up, **Check with AI**, the AI story, the natural-voice switch and
+a speaking check that answers `needs_consent` open first a short panel, the dialog named **Uses
+AI**: the feature's one line with its cost in dollars, **Set it up**, **Not now** and **Details**
+(module 16). The panel calls no command, chooses no provider and accepts nothing; **Set it up** and
+**Details** open this consent dialog in its place, so the data-path sentence and the disclosure
+still come before the first request, at the action the learner took. "Set up AI" on the path
+card, **Use publik API** in Settings > AI and "More detailed explanations: set up AI (optional)"
+open the consent dialog directly, since each already says it sets AI up. Those controls carry a
+small "AI" mark while AI is not set up. It
 never appears at launch or during onboarding (invariant I12), and a lesson never waits for it:
 with `ai.provider = unset`, lessons are built offline without asking.
 

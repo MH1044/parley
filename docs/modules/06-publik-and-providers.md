@@ -420,6 +420,12 @@ verbatim and `ai.setup.data_path` the data-path sentence of PUBLIK-INTEGRATION Â
 
 ## Design notes
 
+- **The short AI panel (module 16, 2026-12-07).** While AI is not set up, the natural-voice
+  switch, **Check with AI**, the AI story and a speaking check that answers `needs_consent`
+  open first a short panel named **Uses AI** (the feature's line in dollars, **Set it up**,
+  **Not now**, **Details**); **Set it up** and **Details** open this module's setup dialog,
+  unchanged. **Set up AI** on the path and **Use publik API** open the dialog directly.
+
 - Live checks at the start of implementation (record the results here): fetch the contract's sources with `curl`; confirm the header
   names with a `-D` dump in the proof call; probe whether `publik-fast` and `publik-balanced` honour
   `response_format`; call `GET /models` and record the ids it lists for `/audio/transcriptions` and

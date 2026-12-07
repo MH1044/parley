@@ -48,7 +48,8 @@ import App from '../../App'
 
 const CHECKING = 'Checking…'
 const NOT_CHECKED = 'Not checked'
-const CHECK_WITH_AI = 'Check with AI'
+// "Check with AI", or "Check with AI, uses AI" while AI is not set up (module 16's mark).
+const CHECK_WITH_AI = /^Check with AI/
 const I_WAS_RIGHT = 'I was right'
 const EXPLAIN = 'Explain'
 const EXPLAINING = 'Explaining…'
@@ -541,18 +542,18 @@ describe('Not checked (acceptance tests 8 to 11)', () => {
     await expectText(ALMOST_WHY)
   })
 
-  it('Check with AI without a provider opens the AI setup dialog; Not now leaves the answer unchecked (I12)', async () => {
+  // Module 16: without a provider, Check with AI opens the short panel first and calls nothing.
+  it('Check with AI without a provider opens the short AI panel; Not now leaves the answer unchecked (I12)', async () => {
     aiStatus = STATUS_UNSET
     reply('exercise_check', () => Promise.reject(appError('needs_consent', NOT_SET_UP)))
     const result = await answerCoffee()
     fireEvent.click(within(result).getByRole('button', { name: CHECK_WITH_AI }))
-    await waitFor(() => expect(callsOf('exercise_check')).toHaveLength(1))
-    const dialog = await screen.findByRole('dialog', { name: 'Set up AI features' })
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Not now' }))
+    const panel = await screen.findByRole('dialog', { name: 'Uses AI' })
+    fireEvent.click(within(panel).getByRole('button', { name: 'Not now' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     await expectText(NOT_CHECKED)
     expect(screen.getByRole('button', { name: I_WAS_RIGHT })).toBeInTheDocument()
-    expect(callsOf('exercise_check')).toHaveLength(1)
+    expect(callsOf('exercise_check')).toHaveLength(0)
     expect(callsOf('ai_consent_accept')).toHaveLength(0)
   })
 
@@ -561,27 +562,28 @@ describe('Not checked (acceptance tests 8 to 11)', () => {
     reply('exercise_check', () => Promise.reject(appError('needs_consent', NOT_SET_UP)))
     const result = await answerCoffee()
     fireEvent.click(within(result).getByRole('button', { name: CHECK_WITH_AI }))
+    const panel = await screen.findByRole('dialog', { name: 'Uses AI' })
+    fireEvent.click(within(panel).getByRole('button', { name: 'Set it up' }))
     const dialog = await screen.findByRole('dialog', { name: 'Set up AI features' })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Use my own key' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     await expectText(NOT_CHECKED)
     expect(screen.getByRole('button', { name: I_WAS_RIGHT })).toBeInTheDocument()
-    expect(callsOf('exercise_check')).toHaveLength(1)
+    expect(callsOf('exercise_check')).toHaveLength(0)
   })
 
-  it('after the AI setup dialog, Continue checks the answer again', async () => {
+  it('after the short panel and the AI setup dialog, Continue checks the answer', async () => {
     aiStatus = STATUS_UNSET
-    let checks = 0
-    reply('exercise_check', () => {
-      checks += 1
-      return checks === 1 ? Promise.reject(appError('needs_consent', NOT_SET_UP)) : ALMOST
-    })
+    reply('exercise_check', () => ALMOST)
     reply('ai_consent_accept', () => {
       aiStatus = STATUS_PUBLIK
       return aiStatus
     })
     const result = await answerCoffee()
     fireEvent.click(within(result).getByRole('button', { name: CHECK_WITH_AI }))
+    const panel = await screen.findByRole('dialog', { name: 'Uses AI' })
+    expect(callsOf('exercise_check')).toHaveLength(0)
+    fireEvent.click(within(panel).getByRole('button', { name: 'Set it up' }))
     const dialog = await screen.findByRole('dialog', { name: 'Set up AI features' })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Continue with publik API' }))
     await waitFor(() => expect(callsOf('ai_consent_accept')).toHaveLength(1))
@@ -589,13 +591,13 @@ describe('Not checked (acceptance tests 8 to 11)', () => {
     await waitFor(() => {
       const card = screen.queryByRole('dialog')
       const go = card ? within(card).queryByRole('button', { name: 'Continue' }) : null
-      expect(callsOf('exercise_check').length >= 2 || go !== null).toBe(true)
+      expect(callsOf('exercise_check').length >= 1 || go !== null).toBe(true)
     })
-    if (callsOf('exercise_check').length < 2) {
+    if (callsOf('exercise_check').length < 1) {
       fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Continue' }))
     }
-    await waitFor(() => expect(callsOf('exercise_check')).toHaveLength(2))
-    expect(callsOf('exercise_check')[1]).toEqual({ session_id: SESSION, exercise_id: 'e1' })
+    await waitFor(() => expect(callsOf('exercise_check')).toHaveLength(1))
+    expect(callsOf('exercise_check')[0]).toEqual({ session_id: SESSION, exercise_id: 'e1' })
     await expectText(`Correct answer: ${CORRECTED}`)
   })
 

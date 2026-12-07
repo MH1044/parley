@@ -425,14 +425,22 @@ describe('Stories (acceptance tests 22 and 23)', () => {
     await expectText(WRITING_STORY)
   })
 
-  it('opens the consent dialog when no provider is set up', async () => {
+  // Module 16: with no provider the story button carries the AI mark and opens the short panel,
+  // with no command called; Set it up opens the consent dialog.
+  it('opens the short AI panel, then the consent dialog, when no provider is set up', async () => {
     aiStatus = STATUS_UNSET
     reply('path_get', () => pathWith({ skill_id: 'es.a1.u01.s01', available: true }))
     reply('lesson_start', () =>
       Promise.reject({ code: 'needs_consent', message: 'AI features are not set up yet.', action: null }),
     )
     await openPath()
-    fireEvent.click(await screen.findByRole('button', { name: 'Read a story' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Read a story, uses AI' }))
+    const panel = await screen.findByRole('dialog', { name: 'Uses AI' })
+    expect(
+      within(panel).getByText('A fresh story uses AI: about $0.01 with publik API, free with a local model.'),
+    ).toBeInTheDocument()
+    expect(callsOf('lesson_start').filter((args) => args.mode === 'story')).toHaveLength(0)
+    fireEvent.click(within(panel).getByRole('button', { name: 'Set it up' }))
     expect(await screen.findByRole('dialog', { name: 'Set up AI features' })).toBeInTheDocument()
   })
 })

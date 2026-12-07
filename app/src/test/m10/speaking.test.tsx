@@ -21,6 +21,10 @@ type Args = Record<string, unknown>
 /** What a Tauri event handler receives. */
 type TauriEvent = { event: string; id: number; payload: unknown }
 
+/** The short panel's line for a speaking check (module 16). */
+const SPEAKING_LINE =
+  'Checking your speaking uses AI: about $0.0005 a try with publik API, or free with the local speech model.'
+
 const fake = vi.hoisted(() => ({
   answers: new Map<string, (args: Record<string, unknown>) => unknown>(),
   calls: [] as { command: string; args: Record<string, unknown> }[],
@@ -761,7 +765,8 @@ describe('Errors of a check (acceptance test 15)', () => {
     expect(await screen.findByRole('button', { name: 'Reconnect' })).toBeInTheDocument()
   })
 
-  it('needs_consent opens the AI setup dialog and checks again after its Continue', async () => {
+  // Module 16: the short panel comes first; its Set it up opens the setup dialog.
+  it('needs_consent opens the short AI panel, then the setup dialog, and checks again after its Continue', async () => {
     aiStatus = STATUS_UNSET
     reply('speak_check', () =>
       callsOf('speak_check').length === 1 ? Promise.reject(appError('needs_consent', NOT_SET_UP)) : RESULT,
@@ -771,6 +776,9 @@ describe('Errors of a check (acceptance test 15)', () => {
       return aiStatus
     })
     await checkedTake()
+    const panel = await screen.findByRole('dialog', { name: 'Uses AI' })
+    expect(within(panel).getByText(SPEAKING_LINE)).toBeInTheDocument()
+    fireEvent.click(within(panel).getByRole('button', { name: 'Set it up' }))
     const dialog = await screen.findByRole('dialog', { name: 'Set up AI features' })
     fireEvent.click(within(dialog).getByRole('button', { name: 'Continue with publik API' }))
     await waitFor(() => expect(callsOf('ai_consent_accept')).toHaveLength(1))

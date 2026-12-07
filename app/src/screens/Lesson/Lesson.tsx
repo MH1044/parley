@@ -32,6 +32,7 @@ import {
 } from '../../api/commands'
 import AiBanner from '../../components/AiBanner'
 import AiSetupDialog from '../../components/AiSetupDialog'
+import AiPanel, { type AiFeature } from '../../components/AiPanel'
 import PlayButton from '../../components/PlayButton'
 import { VoiceContext } from '../../components/voice'
 import ResultSheet, { type ExplainView } from '../../components/ResultSheet'
@@ -167,6 +168,8 @@ export default function Lesson({
   const [explain, setExplain] = useState<ExplainView | null>(null)
   // A provider is chosen and agreed to; until ai_status answers, Explain uses the notes.
   const [aiReady, setAiReady] = useState(false)
+  // The short panel an AI control opens while AI is not set up (module 16).
+  const [panel, setPanel] = useState<AiFeature | null>(null)
   const [setup, setSetup] = useState(false)
   // The AI action that opened the setup dialog, run again after its Continue.
   const afterSetup = useRef<(() => void) | null>(null)
@@ -363,7 +366,7 @@ export default function Lesson({
       if (onScreen.current !== exerciseId) return
       const failed = asAppError(reason) ?? { code: '', message: errorMessage(reason), action: null }
       if (failed.code === 'needs_consent') {
-        askForSetup(() => void checkSpeech(local))
+        askFirst('speaking', () => void checkSpeech(local))
       } else {
         setSpeakError(failed)
       }
@@ -484,9 +487,25 @@ export default function Lesson({
     setSetup(true)
   }
 
-  /** Check with AI, and Try again after the judge's call failed. */
-  async function checkWithAi() {
+  /**
+   * Opens the short panel for `feature` (module 16); Set it up or Details opens the setup dialog,
+   * whose Continue runs `action`; Not now cancels it and sends nothing.
+   */
+  function askFirst(feature: AiFeature, action: () => void) {
+    afterSetup.current = action
+    setPanel(feature)
+  }
+
+  /**
+   * Check with AI, and Try again after the judge's call failed. While AI is not set up it opens
+   * the short panel and calls nothing; `ready` is set when the setup dialog's Continue runs it.
+   */
+  async function checkWithAi(ready = false) {
     if (!exercise) return
+    if (!ready && !aiReady) {
+      askFirst('check', () => void checkWithAi(true))
+      return
+    }
     const exerciseId = exercise.id
     setBusy(true)
     setChecking(true)
@@ -496,7 +515,7 @@ export default function Lesson({
       if (result) setGrade(result)
     } catch (reason) {
       if (asAppError(reason)?.code === 'needs_consent') {
-        askForSetup(() => void checkWithAi())
+        askFirst('check', () => void checkWithAi(true))
       } else {
         setError(errorMessage(reason))
       }
@@ -842,6 +861,7 @@ export default function Lesson({
           asking={asking}
           onAccept={(remember) => void iWasRight(remember)}
           onCheckWithAi={() => void checkWithAi()}
+          aiMarked={!aiReady}
           onExplain={exercise?.type === 'speak' ? undefined : () => void explainThis()}
           onSetUpAi={() => askForSetup(() => void explainThis())}
           onStatus={(status) => setClaimState(status.claim_state)}
@@ -900,6 +920,19 @@ export default function Lesson({
           </button>
         )}
       </div>
+      {panel && (
+        <AiPanel
+          feature={panel}
+          onSetUp={() => {
+            setPanel(null)
+            setSetup(true)
+          }}
+          onNotNow={() => {
+            setPanel(null)
+            afterSetup.current = null
+          }}
+        />
+      )}
       {setup && (
         <AiSetupDialog
           onStatus={(status) => {

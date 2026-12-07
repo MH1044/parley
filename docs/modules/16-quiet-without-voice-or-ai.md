@@ -195,6 +195,16 @@ your speaking uses AI: about $0.0005 a try with publik API, or free with the loc
   English voice installed gets the note; a natural voice configured with credit problems still
   counts as a voice, and its failure is module 09's fallback and message, shown only after a press.
   The note is not shown during onboarding (the path does not exist yet).
+- **The panel and the marks as built (2026-12-07).** `AiPanel` takes the feature (`check`,
+  `story`, `voice`, `speaking`) and shows its line from `en.json`; the screen keeps the action
+  and runs it after the setup dialog's **Continue**, with the check told that setup is done so the
+  panel does not open again. **Check with AI** and the AI story open the panel before any command
+  while `ai_status` says AI is not set up (a provider unset or consent missing), and also when the
+  command answers `needs_consent`; a speaking check opens it only on `needs_consent`, as Scope 5
+  says. **Fresh story (AI)** already names AI in its label, so only an AI-only **Read a story** gets
+  the mark; **Check with AI** and **Natural voice** get it too. Module 04, 06, 07, 08, 09 and 10
+  interface tests that pressed these controls with no provider now meet the panel first and look
+  the controls up by their marked names.
 - Modules 11 and 12 are Planned with their tabs as consent triggers; their specs gain a line that
   those tabs open the short panel first, as Scope 5 says.
 
@@ -247,5 +257,6 @@ to 18 keep passing; module 06's test 18 (the dialog's exact text) keeps passing 
 
 ## Status
 
-In progress: Scope 6 (2026-12-03); Scope 1 to 3, no voice, the voice note and a silent autoplay
-(2026-12-07). To come: the short AI panel, what opens it, and the AI marks (Scope 4, 5 and 7).
+Done (2026-12-07): Scope 6 (2026-12-03); Scope 1 to 3, no voice, the voice note and a silent
+autoplay; Scope 4, 5 and 7, the short AI panel, what opens it, and the AI marks. Modules 11 and 12
+add their tabs to the panel when they are built.
