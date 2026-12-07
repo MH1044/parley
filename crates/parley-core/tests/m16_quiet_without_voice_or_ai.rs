@@ -11,7 +11,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, AtomicUsize, Ordering};
 
+use parley_core::ai::bundled_voices;
 use parley_core::app::{Config, CourseFiles, Env, Parley};
+use parley_core::audio::{Audio, AudioError, OsVoice, OsVoices, Player, RateRange, WavDecoder};
 use parley_core::content::Lang;
 use parley_core::env::{
     Clock, FailingNet, Fs, FsError, HttpRequest, HttpResponse, Net, NetError, SplitMix64,
@@ -19,6 +21,7 @@ use parley_core::env::{
 use parley_core::error::AppError;
 use parley_core::exercise::{Body, Exercise};
 use parley_core::grading::{Answer, Verdict};
+use serde_json::json;
 
 /// 2026-12-03T12:00:00Z.
 const NOW: i64 = 1_796_299_200_000;
@@ -271,4 +274,117 @@ fn t10_explain_notes_gives_the_answer_the_meaning_and_the_note() {
         "This exercise is no longer available.",
     );
     assert_eq!(net.calls(), 0, "nothing was sent (I3)");
+}
+
+/// OS voices with a fixed list that say nothing.
+struct Voices(Vec<OsVoice>);
+
+impl OsVoices for Voices {
+    fn list(&self) -> Vec<OsVoice> {
+        self.0.clone()
+    }
+
+    fn rates(&self) -> RateRange {
+        RateRange {
+            min: 0.5,
+            normal: 1.0,
+            max: 2.0,
+        }
+    }
+
+    fn speak(&self, _text: &str, _voice: &str, _rate: f32) -> Result<(), AudioError> {
+        Ok(())
+    }
+
+    fn stop(&self) {}
+}
+
+/// A player that plays nothing.
+struct Silent;
+
+impl Player for Silent {
+    fn play(&self, _audio: &[u8], _stretch: f32) -> Result<(), AudioError> {
+        Ok(())
+    }
+
+    fn stop(&self) {}
+}
+
+/// The app's audio with these OS voices (language tags) and the bundled natural voices.
+fn with_voices(app: &mut Parley, tags: &[&str]) {
+    let voices = tags
+        .iter()
+        .map(|tag| OsVoice {
+            id: format!("voice-{tag}"),
+            name: tag.to_string(),
+            lang_tag: tag.to_string(),
+        })
+        .collect();
+    app.set_audio(Audio {
+        os: Arc::new(Voices(voices)),
+        player: Arc::new(Silent),
+        decoder: Arc::new(WavDecoder),
+        natural: bundled_voices(),
+    });
+}
+
+/// Acceptance test 1: a course language has a voice when an OS voice for it is installed, or
+/// natural voices are on with a voice configured for it; Can't listen now does not change it;
+/// the path and a lesson start carry the same value; nothing reaches the network.
+#[test]
+fn t01_a_voice_is_an_os_voice_for_the_language_or_a_natural_voice() {
+    let dir = tempfile::tempdir().unwrap();
+    let net = CountingNet::default();
+    let mut app = started(dir.path(), &net);
+    with_voices(&mut app, &["es-ES"]);
+    assert!(app.voice_available(Lang::Es));
+    assert!(
+        !app.voice_available(Lang::Fr),
+        "a Spanish voice is no French voice"
+    );
+    with_voices(&mut app, &["fr-FR"]);
+    assert!(app.voice_available(Lang::Fr));
+    assert!(!app.voice_available(Lang::Es));
+    assert!(!ok(app.path_get("es")).voice);
+    let lesson = ok(app.lesson_start(GREETINGS, "learn"));
+    assert!(!lesson.voice);
+    ok(app.lesson_quit(&lesson.session_id));
+
+    with_voices(&mut app, &["es-MX"]);
+    ok(app.session_skip("listen"));
+    assert!(!app.listen_available(Lang::Es), "Can't listen now");
+    assert!(app.voice_available(Lang::Es), "still a voice");
+    assert!(ok(app.path_get("es")).voice);
+
+    with_voices(&mut app, &[]);
+    assert!(!app.voice_available(Lang::Es));
+    ok(app.settings_set(
+        &json!({"ai": {"provider": "publik"}, "audio": {"voice_source": "natural"}}),
+    ));
+    assert!(
+        app.voice_available(Lang::Es),
+        "a natural voice is configured for Spanish"
+    );
+    assert!(ok(app.path_get("es")).voice);
+    assert!(ok(app.lesson_start(GREETINGS, "learn")).voice);
+    assert_eq!(net.calls.load(Ordering::SeqCst), 0);
+}
+
+/// Acceptance test 5: the voice note shows by default in every language and takes only a
+/// boolean.
+#[test]
+fn t05_the_voice_note_setting_defaults_to_shown_and_takes_a_boolean() {
+    let dir = tempfile::tempdir().unwrap();
+    let net = CountingNet::default();
+    let mut app = started(dir.path(), &net);
+    let note = &app.settings_get().audio.voice_note;
+    assert!(note.es && note.fr && note.de);
+    refused(
+        app.settings_set(&json!({"audio": {"voice_note": {"fr": "no"}}})),
+        "invalid_input",
+        "Invalid value for audio.voice_note.fr.",
+    );
+    ok(app.settings_set(&json!({"audio": {"voice_note": {"fr": false}}})));
+    let note = &app.settings_get().audio.voice_note;
+    assert!(note.es && !note.fr && note.de);
 }

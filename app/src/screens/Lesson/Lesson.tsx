@@ -33,6 +33,7 @@ import {
 import AiBanner from '../../components/AiBanner'
 import AiSetupDialog from '../../components/AiSetupDialog'
 import PlayButton from '../../components/PlayButton'
+import { VoiceContext } from '../../components/voice'
 import ResultSheet, { type ExplainView } from '../../components/ResultSheet'
 import { languageName, t } from '../../strings'
 import ExerciseView from './ExerciseView'
@@ -258,13 +259,17 @@ export default function Lesson({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // Without a voice for the course language there is no Play, Slow, autoplay or prefetch
+  // (module 16).
+  const voice = started.voice !== false
+
   // Each exercise shown asks for the next one's sentence to be fetched ahead; a failure is
   // nobody's business but the cache's.
   useEffect(() => {
     const shown = exercises[index]
-    if (!shown || !started.session_id) return
+    if (!shown || !started.session_id || !voice) return
     ttsPrefetch(started.session_id, shown.id).catch(() => {})
-  }, [index, exercises, started.session_id])
+  }, [index, exercises, started.session_id, voice])
 
   async function check() {
     if (busy || grade || !exercise) return
@@ -760,6 +765,7 @@ export default function Lesson({
     : undefined
 
   return (
+    <VoiceContext.Provider value={voice}>
     <main className="lesson">
       {exercise && (
         <p className="counter">{t('exercise.counter', { i: index + 1, n: exercises.length })}</p>
@@ -932,5 +938,6 @@ export default function Lesson({
         </div>
       )}
     </main>
+    </VoiceContext.Provider>
   )
 }

@@ -90,6 +90,14 @@ Planning level, made exact when the module starts.
   that was almost right or wrong."), never a client, never a call. Appended to `COMMANDS`.
 - `explain_answer` is unchanged; the interface calls it only when a provider is chosen.
 - No core change for the panel: it is interface only and calls no command.
+- Made exact (2026-12-07): `PathView.voice` and `LessonStarted.voice` are booleans on every path and
+  every lesson, review, practice and story start (`#[serde(default)]` when read back); the core
+  works them out with `has_voice(audio, settings, lang)`, the same test as `voice_available`, so
+  code holding the store can ask. `audio.voice_note` is `{es, fr, de}`, each `true` until **Don't
+  show again**. The interface gives the lesson's value to every **Play** through a context
+  (`VoiceContext`, true when a screen does not say), so `PlayButton` and both **Play the voice**
+  buttons of a speaking exercise render nothing without a voice, the lesson asks for no
+  `tts_prefetch`, and an autoplay that fails shows no notice, AI banner or no-voice message.
 
 ## UI
 
@@ -239,4 +247,5 @@ to 18 keep passing; module 06's test 18 (the dialog's exact text) keeps passing 
 
 ## Status
 
-In progress: Scope 6 (2026-12-03)
+In progress: Scope 6 (2026-12-03); Scope 1 to 3, no voice, the voice note and a silent autoplay
+(2026-12-07). To come: the short AI panel, what opens it, and the AI marks (Scope 4, 5 and 7).

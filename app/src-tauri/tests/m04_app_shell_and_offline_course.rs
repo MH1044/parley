@@ -536,7 +536,7 @@ fn default_settings() -> Value {
         "new_items_per_lesson": 5, "lesson_length": 12,
         "audio": { "voice_source": "os", "os_voice": { "es": null, "fr": null, "de": null },
                    "natural_voice": { "es": null, "fr": null, "de": null }, "slow_speed": 0.75,
-                   "autoplay": true },
+                   "autoplay": true, "voice_note": { "es": true, "fr": true, "de": true } },
         "speaking": { "enabled": true, "transcriber": "provider", "pass_threshold": 0.8,
                       "keep_recordings": false, "whisper_model": "base" },
         "ai": { "provider": "unset", "fresh_lessons": true, "prepare_next_lesson": true,
@@ -1866,8 +1866,8 @@ fn t08_refused_backups_change_nothing() {
     // The learner's data is untouched: an export gives the fixture back, apart from the time of
     // export and the version that wrote it. The fixture predates stories (module 07), which an
     // export now always writes, here as an empty array, the local speech model setting
-    // (module 10) and the publik section (module 21), which a settings file without them reads
-    // as their defaults.
+    // (module 10), the publik section (module 21) and the voice note (module 16), which a
+    // settings file without them reads as their defaults.
     let after = out.path().join("after.json");
     ok(app.backup_export(&after));
     assert_backup_layout(&after);
@@ -1879,6 +1879,8 @@ fn t08_refused_backups_change_nothing() {
     expected["settings"]["speaking"]["whisper_model"] = serde_json::json!("base");
     expected["settings"]["publik"] =
         serde_json::json!({ "sign_in_offered": false, "count_use": true });
+    expected["settings"]["audio"]["voice_note"] =
+        serde_json::json!({ "es": true, "fr": true, "de": true });
     assert_json_close(
         &backup_without(&after, &["exported_at", "app_version"]),
         &expected,

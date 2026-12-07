@@ -61,6 +61,9 @@ pub struct AudioSettings {
     pub natural_voice: PerLanguage,
     pub slow_speed: f64,
     pub autoplay: bool,
+    /// Per course language, whether the path shows "No French voice yet, so listening exercises
+    /// are off." while it has no voice (module 16); **Don't show again** turns it off.
+    pub voice_note: VoiceNote,
 }
 
 impl Default for AudioSettings {
@@ -71,6 +74,26 @@ impl Default for AudioSettings {
             natural_voice: PerLanguage::default(),
             slow_speed: 0.75,
             autoplay: true,
+            voice_note: VoiceNote::default(),
+        }
+    }
+}
+
+/// Whether each course language's voice note shows; true until **Don't show again**.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct VoiceNote {
+    pub es: bool,
+    pub fr: bool,
+    pub de: bool,
+}
+
+impl Default for VoiceNote {
+    fn default() -> Self {
+        VoiceNote {
+            es: true,
+            fr: true,
+            de: true,
         }
     }
 }
@@ -302,6 +325,7 @@ fn rule(path: &str) -> Option<Rule> {
         }
         "audio.slow_speed" => Rule::NumberIn(0.5, 1.0),
         "audio.autoplay" => Rule::Bool,
+        "audio.voice_note.es" | "audio.voice_note.fr" | "audio.voice_note.de" => Rule::Bool,
         "speaking.enabled" | "speaking.keep_recordings" => Rule::Bool,
         "speaking.transcriber" => Rule::OneOf(&["provider", "local"]),
         "speaking.pass_threshold" => Rule::NumberIn(0.0, 1.0),
@@ -459,7 +483,8 @@ mod tests {
                 "accent_leniency": "lenient", "answer_input": "typing", "desired_retention": 0.9,
                 "new_items_per_lesson": 5, "lesson_length": 12,
                 "audio": { "voice_source": "os", "os_voice": { "es": null, "fr": null, "de": null },
-                           "natural_voice": { "es": null, "fr": null, "de": null }, "slow_speed": 0.75, "autoplay": true },
+                           "natural_voice": { "es": null, "fr": null, "de": null }, "slow_speed": 0.75, "autoplay": true,
+                           "voice_note": { "es": true, "fr": true, "de": true } },
                 "speaking": { "enabled": true, "transcriber": "provider", "pass_threshold": 0.8, "keep_recordings": false,
                               "whisper_model": "base" },
                 "ai": { "provider": "unset", "fresh_lessons": true, "prepare_next_lesson": true, "stories": true,

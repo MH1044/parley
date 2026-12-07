@@ -1,5 +1,6 @@
 //! Courses and the path: `course_list`, `course_start`, `path_get` and `skill_get`.
 
+use super::audio::has_voice;
 use super::{Course, Parley, no_such_skill, not_started, open_store};
 use crate::api::{
     CourseSummary, NextUp, PathSkill, PathStory, PathUnit, PathView, SkillDetail, StoryNext,
@@ -226,6 +227,7 @@ impl Parley {
             today_xp,
             goal_xp: self.settings.daily_goal_xp,
             week: week_of(&daily, today),
+            voice: has_voice(&self.audio, &self.settings, lang),
         })
     }
 

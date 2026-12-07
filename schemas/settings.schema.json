@@ -22,7 +22,16 @@
         "os_voice": { "$ref": "#/$defs/per_language" },
         "natural_voice": { "$ref": "#/$defs/per_language" },
         "slow_speed": { "type": "number", "minimum": 0.5, "maximum": 1.0 },
-        "autoplay": { "type": "boolean" }
+        "autoplay": { "type": "boolean" },
+        "voice_note": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "es": { "type": "boolean" },
+            "fr": { "type": "boolean" },
+            "de": { "type": "boolean" }
+          }
+        }
       }
     },
     "speaking": {

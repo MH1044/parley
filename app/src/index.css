@@ -937,3 +937,8 @@ button.match.pair-wrong {
 .path .level {
   margin: 0.25rem 0;
 }
+
+/* The path's note while the course language has no voice (module 16). */
+.path .voice-note {
+  margin: 0.5rem 0;
+}

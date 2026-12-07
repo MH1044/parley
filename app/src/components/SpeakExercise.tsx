@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   asAppError,
   errorMessage,
@@ -18,6 +18,7 @@ import { t } from '../strings'
 import AiBanner from './AiBanner'
 import LevelMeter from './LevelMeter'
 import PlayButton from './PlayButton'
+import { VoiceContext } from './voice'
 
 /** The longest take of an exercise, in seconds. */
 const MAX_S = 15
@@ -136,6 +137,8 @@ export default function SpeakExercise({
   const [recording, setRecording] = useState(false)
   const [level, setLevel] = useState(FLOOR)
   const [voiceError, setVoiceError] = useState<string | null>(null)
+  // No voice for the course language: no Play the voice (module 16).
+  const voice = useContext(VoiceContext)
   // A take is being held: set at the press, cleared at the release.
   const holding = useRef(false)
   // Whether the take started, once mic_start has answered.
@@ -295,9 +298,11 @@ export default function SpeakExercise({
         <div className="self-check" role="group" aria-label={t('speak.self_check_label')}>
           <p>{t('speak.self_check')}</p>
           <div className="actions">
-            <button type="button" onClick={() => void playVoice()}>
-              {t('speak.play_voice')}
-            </button>
+            {voice && (
+              <button type="button" onClick={() => void playVoice()}>
+                {t('speak.play_voice')}
+              </button>
+            )}
             <button type="button" disabled={busy} onClick={onSaidItRight}>
               {t('speak.said_it_right')}
             </button>
@@ -336,9 +341,11 @@ export default function SpeakExercise({
           </p>
           {result.notice && <p className="notice">{result.notice}</p>}
           <div className="actions">
-            <button type="button" onClick={() => void playVoice()}>
-              {t('speak.play_voice')}
-            </button>
+            {voice && (
+              <button type="button" onClick={() => void playVoice()}>
+                {t('speak.play_voice')}
+              </button>
+            )}
             <button type="button" disabled={busy} onClick={onTryAgain}>
               {t('speak.try_again')}
             </button>

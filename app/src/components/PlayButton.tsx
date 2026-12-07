@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import {
   asAppError,
   onAudioEnded,
@@ -8,6 +8,7 @@ import {
 } from '../api/commands'
 import { t } from '../strings'
 import AiBanner from './AiBanner'
+import { VoiceContext } from './voice'
 
 interface Props {
   /** The sentence to read, in the course language. */
@@ -24,7 +25,9 @@ interface Props {
  * Play and Slow for one sentence. While it plays, Stop takes their place until `audio://ended`.
  * Under the buttons: the notice of a fallback to the system voice, a natural voice's AI error as
  * the AI banner shows it (a 402), and the message of a `no_voice` error (no voice installed, or
- * no speaker). Other failures leave the buttons as they were.
+ * no speaker). Other failures leave the buttons as they were. Without a voice for the course
+ * language (module 16) it renders nothing and never plays; an autoplay that fails shows nothing,
+ * only a press of Play or Slow shows what went wrong.
  */
 export default function PlayButton({ text, lang, sessionId = null, autoPlay = false }: Props) {
   const [playing, setPlaying] = useState(false)
@@ -33,6 +36,7 @@ export default function PlayButton({ text, lang, sessionId = null, autoPlay = fa
   const [failure, setFailure] = useState<string | null>(null)
   const autoPlayed = useRef(false)
   const mounted = useRef(true)
+  const voice = useContext(VoiceContext)
 
   useEffect(() => {
     mounted.current = true
@@ -45,19 +49,20 @@ export default function PlayButton({ text, lang, sessionId = null, autoPlay = fa
     }
   }, [])
 
-  async function play(slow: boolean) {
+  async function play(slow: boolean, auto = false) {
     setNotice(null)
     setAiError(null)
     setFailure(null)
     setPlaying(true)
     try {
       const played = await ttsPlay(text, lang, slow, sessionId)
-      if (!mounted.current) return
+      if (!mounted.current || auto) return
       setNotice(played?.notice ?? null)
       setAiError(played?.ai_error ?? null)
     } catch (reason) {
       if (!mounted.current) return
       setPlaying(false)
+      if (auto) return
       const error = asAppError(reason)
       if (error?.code === 'no_voice') setFailure(error.message)
     }
@@ -74,13 +79,15 @@ export default function PlayButton({ text, lang, sessionId = null, autoPlay = fa
 
   // Autoplay: once per sentence shown, the first time the setting allows it.
   useEffect(() => {
-    if (autoPlay && !autoPlayed.current) {
+    if (autoPlay && voice && !autoPlayed.current) {
       autoPlayed.current = true
-      void play(false)
+      void play(false, true)
     }
     // play reads the props of this render; it runs once, so it need not be a dependency.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoPlay])
+  }, [autoPlay, voice])
+
+  if (!voice) return null
 
   return (
     <div className="play-button">

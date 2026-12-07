@@ -345,11 +345,15 @@ voice is available for the course language: the sentence is heard, not shown, an
 **Can't listen now** skips this and every later listening exercise of the lesson with no grade, and
 lessons have none for the next hour.
 
-The voice is your computer's own by default, free and offline. Without a voice for the language,
-**Play** says how to add one: "No Spanish voice is installed. On Windows, open Settings > Time &
-language > Speech and add a voice." (on macOS, System Settings > Accessibility > Spoken Content >
-System voice > Manage Voices; on Linux, install Speech Dispatcher and a voice, or turn on natural
-voices). *Settings > Audio*: **System voice** or **Natural voice** (choosing natural voices before
+The voice is your computer's own by default, free and offline. Without a voice for the language
+(no system voice for it, and no natural voice set up), lessons stay quiet: there is no **Play**,
+**Slow** or **Play the voice**, nothing plays by itself, and the path shows one note, "No French
+voice yet, so listening exercises are off.", with **How to add a voice** (Settings > Audio) and
+**Don't show again** (for that language); it goes by itself once a voice is there. With a voice, a
+prompt that fails to play by itself shows nothing; a press of **Play** that fails says how to add
+a voice: "No Spanish voice is installed. On Windows, open Settings > Time & language > Speech and
+add a voice." (on macOS, System Settings > Accessibility > Spoken Content > System voice > Manage
+Voices; on Linux, install Speech Dispatcher and a voice, or turn on natural voices). *Settings > Audio*: **System voice** or **Natural voice** (choosing natural voices before
 AI is set up opens the AI setup dialog; **Not now** keeps the system voice), the voice of each
 language ("No voice installed" and the help above when there is none), **Slow speed** (0.5 to 1.0
 in steps of 0.05; 0.75 by default), **Play prompts aloud**, and **Clear audio cache** ("Removed 12

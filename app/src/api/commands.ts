@@ -178,6 +178,8 @@ export interface Settings {
     natural_voice: PerLanguage
     slow_speed: number
     autoplay: boolean
+    /** Per language, whether the path's voice note shows while there is no voice (module 16). */
+    voice_note?: { es: boolean; fr: boolean; de: boolean }
   }
   speaking: {
     enabled: boolean
@@ -303,6 +305,8 @@ export interface PathView {
   goal_xp: number
   /** This week, Monday to Sunday, for the row of dots under the streak. */
   week?: WeekDay[]
+  /** The course language has a voice; without one the path shows the voice note (module 16). */
+  voice?: boolean
 }
 
 /** One day of the path's week row. */
@@ -465,6 +469,8 @@ export interface LessonStarted {
   reading?: Reading | null
   /** New verbs with their present forms, shown above each verb's first exercise. */
   form_cards?: FormCard[]
+  /** The course language has a voice; without one there is no Play, Slow or autoplay (module 16). */
+  voice?: boolean
 }
 
 /** A new verb's form card: "Pouvoir – to be able to: je peux, tu peux, nous pouvons." */

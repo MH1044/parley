@@ -8,6 +8,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
+use super::audio::has_voice;
 use super::lesson::{AiAccess, JobWork, LessonBegin, LessonJob};
 use super::{
     Course, Parley, cannot_read, cannot_write, not_available, not_started, open_store, session_id,
@@ -236,6 +237,7 @@ impl Parley {
             story: Some(story),
             reading: None,
             form_cards: Vec::new(),
+            voice: has_voice(&self.audio, &self.settings, lang),
         })
     }
 

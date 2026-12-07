@@ -13,6 +13,7 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use super::audio::has_voice;
 use super::pack::{attributions, pack_sentences};
 use super::story::StoryJob;
 use super::{
@@ -366,6 +367,7 @@ impl Parley {
             story: None,
             reading: None,
             form_cards,
+            voice: has_voice(&self.audio, &self.settings, lang),
         })
     }
 
@@ -732,6 +734,7 @@ impl Parley {
                 story: None,
                 reading: None,
                 form_cards: Vec::new(),
+                voice: has_voice(&self.audio, &self.settings, lang),
             });
         }
         let mut entries = Vec::new();
@@ -791,6 +794,7 @@ impl Parley {
             story: None,
             reading: None,
             form_cards: Vec::new(),
+            voice: has_voice(&self.audio, &self.settings, lang),
         })
     }
 
@@ -886,6 +890,7 @@ impl Parley {
             story: None,
             reading: None,
             form_cards: Vec::new(),
+            voice: has_voice(&self.audio, &self.settings, lang),
         })
     }
 

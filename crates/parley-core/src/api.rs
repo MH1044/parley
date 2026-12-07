@@ -333,6 +333,9 @@ pub struct PathView {
     /// each day practised, kept by a freeze, or not; days after today are to come.
     #[serde(default)]
     pub week: Vec<WeekDay>,
+    /// The course language has a voice (module 16): without one the path shows the voice note.
+    #[serde(default)]
+    pub voice: bool,
 }
 
 /// One day of the path's week row.
@@ -505,6 +508,10 @@ pub struct LessonStarted {
     /// je peux, tu peux, nous pouvons." Left out of the JSON when empty.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub form_cards: Vec<FormCard>,
+    /// The course language has a voice (module 16): without one the session shows no Play or
+    /// Slow and autoplay makes no attempt.
+    #[serde(default)]
+    pub voice: bool,
 }
 
 /// A new verb's form card: the item it teaches, the infinitive, its first meaning, and its

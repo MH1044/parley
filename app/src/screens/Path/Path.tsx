@@ -9,6 +9,7 @@ import {
   pathGet,
   reviewStart,
   settingsGet,
+  settingsSet,
   skillGet,
   type AiStatus,
   type AppError,
@@ -24,6 +25,7 @@ import GoalRing from '../../components/GoalRing'
 import StreakBadge from '../../components/StreakBadge'
 import type { SettingsTab } from '../Settings/Settings'
 import { languageName, t } from '../../strings'
+import VoiceNote from '../../components/VoiceNote'
 import MasteredBadge from '../../components/MasteredBadge'
 import { stateLabel } from './labels'
 import { levelOf } from './level'
@@ -93,18 +95,30 @@ export default function Path({
   // The story being written, or why it could not be.
   const [story, setStory] = useState<{ skillId: string; error: AppError | null } | null>(null)
 
+  // The voice note shows while the language has no voice, unless Don't show again was pressed
+  // for it (module 16); hidden until the settings answer.
+  const [voiceNote, setVoiceNote] = useState(false)
+
   useEffect(() => {
     let cancelled = false
     settingsGet().then(
       (settings) => {
-        if (!cancelled && settings?.ai) setFreshLessons(settings.ai.fresh_lessons)
+        if (cancelled) return
+        if (settings?.ai) setFreshLessons(settings.ai.fresh_lessons)
+        const notes = settings?.audio?.voice_note as Record<string, boolean> | undefined
+        setVoiceNote(notes?.[lang] !== false)
       },
       () => {},
     )
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [lang])
+
+  function dismissVoiceNote() {
+    setVoiceNote(false)
+    settingsSet({ audio: { voice_note: { [lang]: false } } }).catch(() => {})
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -330,6 +344,9 @@ export default function Path({
               {t('path.continue')}
             </button>
           </section>
+        )}
+        {path?.voice === false && voiceNote && (
+          <VoiceNote lang={lang} onHowTo={() => onSettings('audio')} onDismiss={dismissVoiceNote} />
         )}
         <nav className="actions">
           <button type="button" disabled={busy} onClick={() => void startReview()}>

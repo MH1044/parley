@@ -217,6 +217,14 @@ fn natural(cached: bool) -> TtsPlayed {
     }
 }
 
+/// Whether `lang` has a voice: [`Parley::voice_available`], from the audio and settings fields
+/// alone, so code holding the store can ask.
+pub(crate) fn has_voice(audio: &Audio, settings: &crate::settings::Settings, lang: Lang) -> bool {
+    !voices_for(&audio.os.list(), lang).is_empty()
+        || (settings.audio.voice_source == "natural"
+            && natural_voice(settings, &audio.natural, lang).is_some())
+}
+
 impl Parley {
     /// The speakers, OS voices and decoder the service uses (`Parley::new` starts with
     /// `Audio::default()`: no voices, a silent player and the WAV decoder).
@@ -676,15 +684,17 @@ impl Parley {
         }
     }
 
-    /// Not skipped, and an OS voice for `lang` exists or `audio.voice_source = natural` with a
-    /// natural voice configured for `lang` (`natural_voice` is Some).
+    /// Not skipped, and the course language has a voice ([`Parley::voice_available`]).
     pub fn listen_available(&self, lang: Lang) -> bool {
-        if self.listen_skipped() {
-            return false;
-        }
-        !voices_for(&self.audio.os.list(), lang).is_empty()
-            || (self.settings.audio.voice_source == "natural"
-                && natural_voice(&self.settings, &self.audio.natural, lang).is_some())
+        !self.listen_skipped() && self.voice_available(lang)
+    }
+
+    /// Whether `lang` has a voice (module 16): an OS voice for it is installed, or
+    /// `audio.voice_source = natural` with a natural voice configured for it. Unlike
+    /// [`Parley::listen_available`] it ignores **Can't listen now**. Without one, Play and Slow
+    /// are hidden and autoplay makes no attempt.
+    pub fn voice_available(&self, lang: Lang) -> bool {
+        has_voice(&self.audio, &self.settings, lang)
     }
 
     /// Removes every file in `cache/audio/` and the `audio_cache` rows; the number of files
