@@ -9,6 +9,7 @@ import type {
   Verdict,
 } from '../api/commands'
 import { t, type StringKey } from '../strings'
+import { reducedMotion } from '../motion'
 import AiMark from './AiMark'
 import { aiLabel } from './aiLabel'
 import AiBanner from './AiBanner'
@@ -162,7 +163,9 @@ export default function ResultSheet({
       aria-live="polite"
       className={`result-sheet verdict-${grade.verdict}`}
     >
-      <p className="verdict">{t(VERDICT_KEYS[grade.verdict] ?? 'result.wrong')}</p>
+      <p className={reducedMotion() ? 'verdict' : 'verdict pulse'}>
+        {t(VERDICT_KEYS[grade.verdict] ?? 'result.wrong')}
+      </p>
       {praise && <p className="praise">{praise}</p>}
       {judgeError && (
         <AiBanner

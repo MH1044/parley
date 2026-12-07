@@ -64,6 +64,9 @@ pub struct AudioSettings {
     /// Per course language, whether the path shows "No French voice yet, so listening exercises
     /// are off." while it has no voice (module 16); **Don't show again** turns it off.
     pub voice_note: VoiceNote,
+    /// A quiet tick, a low tone and chimes for answers and session ends (module 20); on by
+    /// default, and on for a settings file without the key.
+    pub answer_sounds: bool,
 }
 
 impl Default for AudioSettings {
@@ -75,6 +78,7 @@ impl Default for AudioSettings {
             slow_speed: 0.75,
             autoplay: true,
             voice_note: VoiceNote::default(),
+            answer_sounds: true,
         }
     }
 }
@@ -324,7 +328,7 @@ fn rule(path: &str) -> Option<Rule> {
             Rule::TextOrNull
         }
         "audio.slow_speed" => Rule::NumberIn(0.5, 1.0),
-        "audio.autoplay" => Rule::Bool,
+        "audio.autoplay" | "audio.answer_sounds" => Rule::Bool,
         "audio.voice_note.es" | "audio.voice_note.fr" | "audio.voice_note.de" => Rule::Bool,
         "speaking.enabled" | "speaking.keep_recordings" => Rule::Bool,
         "speaking.transcriber" => Rule::OneOf(&["provider", "local"]),
@@ -484,7 +488,7 @@ mod tests {
                 "new_items_per_lesson": 5, "lesson_length": 12,
                 "audio": { "voice_source": "os", "os_voice": { "es": null, "fr": null, "de": null },
                            "natural_voice": { "es": null, "fr": null, "de": null }, "slow_speed": 0.75, "autoplay": true,
-                           "voice_note": { "es": true, "fr": true, "de": true } },
+                           "voice_note": { "es": true, "fr": true, "de": true }, "answer_sounds": true },
                 "speaking": { "enabled": true, "transcriber": "provider", "pass_threshold": 0.8, "keep_recordings": false,
                               "whisper_model": "base" },
                 "ai": { "provider": "unset", "fresh_lessons": true, "prepare_next_lesson": true, "stories": true,
@@ -657,6 +661,28 @@ mod tests {
             message(apply_patch(&old, &json!({"publik": {"signed_in": true}}))),
             "Unknown setting publik.signed_in."
         );
+    }
+
+    /// Module 20, acceptance test 8: answer sounds are on for a new install and for a settings
+    /// file written before the key existed, take only a boolean, and a good patch is kept.
+    #[test]
+    fn answer_sounds_default_to_on_and_take_a_boolean() {
+        assert!(Settings::default().audio.answer_sounds);
+        let old =
+            parse_settings(br#"{"schema": "parley.settings/1", "audio": {"autoplay": false}}"#)
+                .expect("a file without answer_sounds reads");
+        assert!(old.audio.answer_sounds);
+        assert!(!old.audio.autoplay);
+        assert_eq!(
+            apply_patch(&old, &json!({"audio": {"answer_sounds": "loud"}}))
+                .unwrap_err()
+                .message,
+            "Invalid value for audio.answer_sounds."
+        );
+        let quiet = apply_patch(&old, &json!({"audio": {"answer_sounds": false}})).unwrap();
+        assert!(!quiet.audio.answer_sounds);
+        let text = quiet.to_file_text();
+        assert!(!parse_settings(text.as_bytes()).unwrap().audio.answer_sounds);
     }
 
     #[test]

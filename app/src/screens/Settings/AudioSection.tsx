@@ -248,6 +248,16 @@ export default function AudioSection() {
         {t('audio.settings.autoplay')}
       </label>
 
+      <label className="switch">
+        <input
+          type="checkbox"
+          role="switch"
+          checked={settings.audio.answer_sounds !== false}
+          onChange={(event) => void change({ audio: { answer_sounds: event.target.checked } })}
+        />
+        {t('audio.settings.answer_sounds')}
+      </label>
+
       <div className="actions">
         <button type="button" disabled={busy} onClick={() => void clearCache()}>
           {t('audio.settings.clear_cache')}

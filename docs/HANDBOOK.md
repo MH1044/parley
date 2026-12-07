@@ -367,7 +367,10 @@ Voices; on Linux, install Speech Dispatcher and a voice, or turn on natural voic
 AI is set up opens the short "Uses AI" panel, then the AI setup dialog; **Not now** keeps the
 system voice), the voice of each
 language ("No voice installed" and the help above when there is none), **Slow speed** (0.5 to 1.0
-in steps of 0.05; 0.75 by default), **Play prompts aloud**, and **Clear audio cache** ("Removed 12
+in steps of 0.05; 0.75 by default), **Play prompts aloud**, **Answer sounds** (on by default: a
+quiet tick for a right answer, a soft low tone for a wrong one, nothing for one left unchecked, a
+short chime at the end of a lesson, review, practice or story and a brighter one when it reached
+the daily goal or mastered a skill; made by Parley itself, so they need no voice), and **Clear audio cache** ("Removed 12
 files."). A natural voice comes from the chosen provider: publik API (`tts-1`, voice `alloy`, from
 `content/voices.toml`), or your own key when a speech model is set (Settings > AI). Each sentence
 is fetched once, checked (audio of a plausible length for its words) and kept as a file, so it is

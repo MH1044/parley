@@ -1,12 +1,15 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   errorMessage,
   exerciseSubmit,
   lessonFinish,
+  settingsGet,
   type Grade,
   type LessonStarted,
   type LessonSummary,
 } from '../../api/commands'
+import { playSamples } from '../../sound/play'
+import { chime, goalChime, tick, tone } from '../../sound/tones'
 import { t } from '../../strings'
 import Summary from '../Lesson/Summary'
 import { ReadingParagraph } from './Reading'
@@ -29,6 +32,22 @@ export default function Story({ started, onExit }: Props) {
   const [summary, setSummary] = useState<LessonSummary | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Answer sounds (module 20): a tick or a low tone for each answer and a chime at Finish, unless
+  // the settings turn them off.
+  const [answerSounds, setAnswerSounds] = useState(true)
+
+  useEffect(() => {
+    let cancelled = false
+    settingsGet().then(
+      (settings) => {
+        if (!cancelled && settings?.audio?.answer_sounds === false) setAnswerSounds(false)
+      },
+      () => {},
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   if (!story) return null
   if (summary) return <Summary summary={summary} onContinue={onExit} />
@@ -42,7 +61,10 @@ export default function Story({ started, onExit }: Props) {
     setError(null)
     try {
       const grade = await exerciseSubmit(started.session_id, `q${question + 1}`, { choice }, null, false)
-      if (grade) setGrades((all) => ({ ...all, [question]: grade }))
+      if (grade) {
+        setGrades((all) => ({ ...all, [question]: grade }))
+        if (answerSounds) void playSamples(grade.verdict === 'wrong' ? tone() : tick())
+      }
     } catch (reason) {
       setError(errorMessage(reason))
     } finally {
@@ -55,7 +77,12 @@ export default function Story({ started, onExit }: Props) {
     setError(null)
     try {
       const result = await lessonFinish(started.session_id)
-      if (result) setSummary(result)
+      if (result) {
+        setSummary(result)
+        if (answerSounds) {
+          void playSamples(result.goal_reached_now || result.skill?.mastered_now ? goalChime() : chime())
+        }
+      }
     } catch (reason) {
       setError(errorMessage(reason))
     } finally {

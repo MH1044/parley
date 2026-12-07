@@ -1,3 +1,4 @@
+import { reducedMotion } from '../motion'
 import { t } from '../strings'
 
 interface Props {
@@ -14,6 +15,8 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS
  * Today's goal (module 15): a ring that fills with today's XP and stops full at the goal, with
  * "12 of 20 XP today", then "20 of 20 · goal reached" however far past the goal the day goes. XP
  * beyond the goal still counts in the day, the stats and the weekly record; the ring only stops.
+ * It fills to its value when it appears and pulses once when full (module 20), unless the system
+ * asks for reduced motion.
  */
 export default function GoalRing({ xp, goal }: Props) {
   const reached = goal > 0 && xp >= goal
@@ -21,7 +24,7 @@ export default function GoalRing({ xp, goal }: Props) {
   const share = goal > 0 ? shown / goal : 0
   return (
     <div
-      className={`goal-ring${reached ? ' reached' : ''}`}
+      className={`goal-ring${reached ? ' reached' : ''}${reducedMotion() ? '' : ' animate'}`}
       role="progressbar"
       aria-label={t('goal.name')}
       aria-valuemin={0}

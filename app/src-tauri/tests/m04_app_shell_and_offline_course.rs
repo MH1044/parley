@@ -536,7 +536,8 @@ fn default_settings() -> Value {
         "new_items_per_lesson": 5, "lesson_length": 12,
         "audio": { "voice_source": "os", "os_voice": { "es": null, "fr": null, "de": null },
                    "natural_voice": { "es": null, "fr": null, "de": null }, "slow_speed": 0.75,
-                   "autoplay": true, "voice_note": { "es": true, "fr": true, "de": true } },
+                   "autoplay": true, "voice_note": { "es": true, "fr": true, "de": true },
+                   "answer_sounds": true },
         "speaking": { "enabled": true, "transcriber": "provider", "pass_threshold": 0.8,
                       "keep_recordings": false, "whisper_model": "base" },
         "ai": { "provider": "unset", "fresh_lessons": true, "prepare_next_lesson": true,
@@ -1881,6 +1882,7 @@ fn t08_refused_backups_change_nothing() {
         serde_json::json!({ "sign_in_offered": false, "count_use": true });
     expected["settings"]["audio"]["voice_note"] =
         serde_json::json!({ "es": true, "fr": true, "de": true });
+    expected["settings"]["audio"]["answer_sounds"] = serde_json::json!(true);
     assert_json_close(
         &backup_without(&after, &["exported_at", "app_version"]),
         &expected,

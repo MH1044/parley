@@ -35,6 +35,8 @@ import AiSetupDialog from '../../components/AiSetupDialog'
 import AiPanel, { type AiFeature } from '../../components/AiPanel'
 import PlayButton from '../../components/PlayButton'
 import { VoiceContext } from '../../components/voice'
+import { playSamples } from '../../sound/play'
+import { chime, goalChime, tick, tone } from '../../sound/tones'
 import ResultSheet, { type ExplainView } from '../../components/ResultSheet'
 import { languageName, t } from '../../strings'
 import ExerciseView from './ExerciseView'
@@ -145,6 +147,10 @@ export default function Lesson({
   // What had the focus when "Quit this lesson?" opened, given it back by Keep going.
   const beforeQuit = useRef<HTMLElement | null>(null)
   const [summary, setSummary] = useState<LessonSummary | null>(null)
+  // Answer sounds (module 20), on unless the settings say otherwise, and the grade whose sound has
+  // ended, so the answer's autoplay starts after it.
+  const [answerSounds, setAnswerSounds] = useState(true)
+  const [soundEnded, setSoundEnded] = useState<Grade | null>(null)
   const [wordBank, setWordBank] = useState(false)
   // Type or Tiles changed in this lesson; until then the saved setting decides.
   const chosenInput = useRef(false)
@@ -237,6 +243,7 @@ export default function Lesson({
         if (cancelled) return
         if (settings?.answer_input === 'word_bank' && !chosenInput.current) setWordBank(true)
         if (settings?.audio?.autoplay) setAutoplay(true)
+        if (settings?.audio?.answer_sounds === false) setAnswerSounds(false)
         if (typeof settings?.speaking?.pass_threshold === 'number') {
           setPassMark(settings.speaking.pass_threshold)
         }
@@ -261,6 +268,30 @@ export default function Lesson({
     // The lesson's exercises never change while it runs; speakingOff reads the latest state.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // A tick for a right answer (correct, almost or typo), a low tone for a wrong one, nothing for an
+  // unchecked one (module 20).
+  const gradeSound = grade && answerSounds && grade.verdict !== 'unchecked'
+  useEffect(() => {
+    if (!grade || !answerSounds || grade.verdict === 'unchecked') return
+    let live = true
+    void playSamples(grade.verdict === 'wrong' ? tone() : tick()).then(() => {
+      if (live) setSoundEnded(grade)
+    })
+    return () => {
+      live = false
+    }
+    // Each grade sounds once; a change of the setting does not replay it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [grade])
+
+  // The lesson end: a chime, or a brighter one when the session reached the goal or mastered a
+  // skill (module 20).
+  useEffect(() => {
+    if (!summary || !answerSounds) return
+    void playSamples(summary.goal_reached_now || summary.skill?.mastered_now ? goalChime() : chime())
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [summary])
 
   // Without a voice for the course language there is no Play, Slow, autoplay or prefetch
   // (module 16).
@@ -874,7 +905,7 @@ export default function Lesson({
                 text={answerInTarget(exercise) ?? ''}
                 lang={lang}
                 sessionId={started.session_id || null}
-                autoPlay={autoplay}
+                autoPlay={autoplay && (!gradeSound || soundEnded === grade)}
               />
             ) : undefined
           }

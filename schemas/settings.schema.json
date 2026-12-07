@@ -31,7 +31,8 @@
             "fr": { "type": "boolean" },
             "de": { "type": "boolean" }
           }
-        }
+        },
+        "answer_sounds": { "type": "boolean" }
       }
     },
     "speaking": {

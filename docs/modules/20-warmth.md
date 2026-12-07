@@ -230,5 +230,16 @@ with the sound player replaced by a recorder.
 In progress: Scope 1 and 2, praise that names what was done and kinder wrong answers (2026-12-05).
 Set by the runner on every graded answer of a lesson, review or practice; a speaking take and an
 AI judge's verdict get no line yet, and `listen_type` of a word gives "A correct answer: …" (the
-runner does not know the word's meaning) where the Design notes say `meaning`. Scope 3 to 7
-(sounds, motion, the reminder) are not started.
+runner does not know the word's meaning) where the Design notes say `meaning`. Scope 3 to 5,
+the answer sounds, the **Answer sounds** switch and the motion (2026-12-07). Made exact: each note
+rises from 0 (the tick over 2 ms, the wrong tone over 10 ms, each chime note over 5 ms) and falls
+linearly to 0 on its last sample, and its phase starts so the triangle is at its top as the
+envelope peaks, which is how every note reaches its level; the notes are made in
+`app/src/sound/tones.ts` and played by `play.ts` through Web Audio, which a test replaces with a
+recorder. The lesson plays the tick or tone when the grade arrives and holds the result's
+autoplay until it has ended; a story plays them for its questions and the chime at **Finish**.
+The verdict pulses once, and the path's goal ring fills to its value as it appears and pulses
+once when full; the lesson end has no ring, so its goal moment is the brighter chime and the
+"Goal reached" line. With reduced motion asked for, neither gets its animation class. To come:
+Scope 6 and 7, the daily reminder and its decision record (the notification dependency is the
+maintainer's to approve; the record will be ADR-0017, since 0016 is the sign-in's).

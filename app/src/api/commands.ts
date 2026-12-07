@@ -180,6 +180,8 @@ export interface Settings {
     autoplay: boolean
     /** Per language, whether the path's voice note shows while there is no voice (module 16). */
     voice_note?: { es: boolean; fr: boolean; de: boolean }
+    /** A tick, a low tone and chimes for answers and lesson ends (module 20); on by default. */
+    answer_sounds?: boolean
   }
   speaking: {
     enabled: boolean

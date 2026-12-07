@@ -382,6 +382,7 @@
   "audio.settings.slow_speed": "Slow speed",
   "audio.settings.slow_speed_value": "{speed}×",
   "audio.settings.autoplay": "Play prompts aloud",
+  "audio.settings.answer_sounds": "Answer sounds",
   "audio.settings.clear_cache": "Clear audio cache",
   "audio.settings.cleared": "Removed {n} files.",
   "audio.no_voice_windows": "No {language} voice is installed. On Windows, open Settings > Time & language > Speech and add a voice.",
