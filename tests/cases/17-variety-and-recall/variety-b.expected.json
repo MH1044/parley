@@ -1,0 +1,10 @@
+{
+  "entries": [
+    {"n": 1, "item_id": "es.a1.u01.s02#l:café", "facet": "productive", "kind": "fill_gap", "focus": "el café", "new": false},
+    {"n": 2, "item_id": "es.a1.u01.s01#l:hola", "facet": "productive", "kind": "translate_to_target", "focus": "hola", "new": false},
+    {"n": 3, "item_id": "es.a1.u01.s02#l:leche", "facet": "productive", "kind": "fill_gap", "focus": "la leche", "new": false},
+    {"n": 4, "item_id": "es.a1.u01.s01#l:bueno", "facet": "productive", "kind": "translate_to_target", "focus": "bueno", "new": false},
+    {"n": 5, "item_id": "es.a1.u01.s02#l:agua", "facet": "productive", "kind": "fill_gap", "focus": "el agua", "new": false},
+    {"n": 6, "item_id": "es.a1.u01.s01#l:hola", "facet": "receptive", "kind": "pick_meaning", "focus": "hola", "new": false}
+  ]
+}

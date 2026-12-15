@@ -513,6 +513,7 @@ mod tests {
                 answer: answer.into(),
                 full_sentence: "Buenos días.".into(),
                 hint_en: "day".into(),
+                sentence_en: None,
             })
         };
         assert_eq!(check(&gap("Buenos ___.", "días"), &[], &[]), Ok(()));

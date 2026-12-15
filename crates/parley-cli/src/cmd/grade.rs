@@ -77,6 +77,7 @@ fn exercise_for(kind: ExerciseType, expected: &[String]) -> (Exercise, Vec<Strin
                 answer: first.clone(),
                 full_sentence: first,
                 hint_en: String::new(),
+                sentence_en: None,
             },
             rest,
         ),

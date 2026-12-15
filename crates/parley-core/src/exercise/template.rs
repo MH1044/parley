@@ -155,31 +155,41 @@ fn fill_gap(item: &Item, ctx: &TemplateCtx, rng: &mut dyn Rng) -> Option<Body> {
     let taught = TaughtForms::of(ctx.lemma(lemma_text)?);
     let limit = max_words(ctx.level().unwrap_or(item.cefr));
     let lang = item.lang;
-    let examples: Vec<&str> = match ctx.skill_position(ctx.skill_id) {
+    let examples: Vec<(&str, Option<&str>)> = match ctx.skill_position(ctx.skill_id) {
         Some(last) => ctx
             .syllabus
             .skills()
             .take(last + 1)
             .flat_map(|(_, skill)| skill.examples.iter())
-            .map(|example| example.target.as_str())
+            .map(|example| {
+                (
+                    example.target.as_str(),
+                    example.en.first().map(String::as_str),
+                )
+            })
             .collect(),
         None => Vec::new(),
     };
-    let candidates: Vec<(&str, Vec<Token>)> = examples
+    let candidates: Vec<(&str, Option<&str>, Vec<Token>)> = examples
         .into_iter()
-        .chain(ctx.sentences.iter().map(|example| example.target.as_str()))
-        .filter_map(|text| {
+        .chain(ctx.sentences.iter().map(|example| {
+            (
+                example.target.as_str(),
+                example.en.first().map(String::as_str),
+            )
+        }))
+        .filter_map(|(text, en)| {
             let tokens = tokenise(lang, text, ctx.forms);
             let usable = tokens.iter().any(|token| taught.matches(token))
                 && tokens.iter().all(|token| ctx.allowed.allows(token))
                 && words(&normalise(lang, text)).len() <= limit;
-            usable.then_some((text, tokens))
+            usable.then_some((text, en, tokens))
         })
         .collect();
     if candidates.is_empty() {
         return None;
     }
-    let (text, tokens) = &candidates[below(rng, candidates.len())];
+    let (text, sentence_en, tokens) = &candidates[below(rng, candidates.len())];
     let index = tokens.iter().position(|token| taught.matches(token))?;
     let surface = &tokens[index].surface;
     let at = token_offset(text, tokens, index)?;
@@ -189,6 +199,7 @@ fn fill_gap(item: &Item, ctx: &TemplateCtx, rng: &mut dyn Rng) -> Option<Body> {
         answer: surface.clone(),
         full_sentence: text.to_string(),
         hint_en: item.en.first()?.clone(),
+        sentence_en: sentence_en.map(str::to_string),
     })
 }
 
@@ -629,6 +640,7 @@ mod tests {
                 answer: "días".into(),
                 full_sentence: "Buenos días.".into(),
                 hint_en: "day".into(),
+                sentence_en: Some("Good morning.".into()),
             }
         );
         assert_eq!(ex.facet, Facet::Productive);

@@ -315,12 +315,41 @@ module 03's composer fixture shape); UI tests in `app/src/test/m17/`.
 
 ## Status
 
-In progress: an item's two directions spaced apart; tiles for every typed exercise with Type /
-Tiles in the lesson, and accent letters; the first letter on an empty answer and I don't know
-(2026-12-03); a form card before a new verb (2026-12-05); Scope 1, the rotation per class and the
-run rule, over composed plans and template lessons (2026-12-06); Scope 2, a word at most twice,
-and Scope 3, earlier skills in the fill (2026-12-07). To come: Scope 4, Fill the gap showing the
-whole sentence's English (`sentence_en`) instead of the missing word's meaning, the golden cases of
-`tests/cases/17-variety-and-recall/` (the plans are tested as unit tests of the composer and a
-play-through of the seed course for now) and acceptance test 4's play-through of the real
-courses.
+Done (2026-12-15). Built before: an item's two directions spaced apart; tiles for every typed
+exercise with Type / Tiles in the lesson, and accent letters; the first letter on an empty answer
+and I don't know (2026-12-03); a form card before a new verb (2026-12-05); Scope 1, the rotation
+per class and the run rule, over composed plans and template lessons (2026-12-06); Scope 2, a word
+at most twice, and Scope 3, earlier skills in the fill (2026-12-07). Built 2026-12-15: Scope 4,
+Fill the gap showing the whole sentence's English (`sentence_en`) with **Show the first letter**
+(a fresh lesson's gap offers **Show a hint** first); the golden plans `variety-a`, `variety-b` and
+`variety-c` of `tests/cases/17-variety-and-recall/`, read by `m17_variety_and_recall.rs`; and
+acceptance test 4's play-through of the real courses as a sample (Design notes below).
+
+## Design notes added at the end of the module (2026-12-15)
+
+- **`sentence_en` as built.** `Body::FillGap` carries `sentence_en: Option<String>` (left out of
+  the JSON when none); `schemas/lesson.schema.json` lists it as an optional string. A template
+  gap takes the first English of the syllabus example it blanks or of the pack sentence; the
+  placement test's gaps carry the example's English too. A stored lesson without it loads and is
+  written back without it. `prompts/lesson.v1.md` is unchanged, so a fresh lesson's gap has none.
+- **The gap's help in the lesson.** With `sentence_en` the exercise shows "In English: {sentence}"
+  and **Show the first letter**; without it, no English line and **Show a hint** ("Hint:
+  {hint_en}"), after which the button becomes **Show the first letter**. Either marks the answer
+  `used_hint`, as does Check on an empty box (whose longer "Starts with {letter}. Answer what you
+  remember, or choose I don't know." stays). A gap that wants another form of its word still
+  names the word, "(pouvoir)", whatever help was asked for.
+- **Golden plans as built.** `variety-a` is the first skill of the shared test course with five
+  new words and nothing due; `variety-c` is five due receptive sentences with no new words, whose
+  old plan was five `translate_to_en` in a row. For `variety-b` the retrievabilities the spec
+  first named (0.4 and 0.7) cannot occur in a fill: a card at those figures is due, and the due
+  queue takes it before the fill. The fixture instead has every item of the skill introduced
+  with a reviewed receptive card and a productive card never reviewed (recall 0), and an earlier
+  skill with two words in the same state, none due; the fill takes this skill's card, then the
+  earlier skill's, in turn (café, hola, leche, bueno, agua, then hola's receptive card), and no
+  item is the focus of more than two entries. Acceptance test 2 is read that way.
+- **Acceptance test 4 as a sample.** A lesson in a simulated store costs about a second in a test
+  build, so all 193 skills at 50 seeds would take days. The play-through runs every sixteenth skill
+  of `content/{es,fr,de}` (the first included), five lessons each at one seed, checking the run
+  rule and the cap on repeated words; the generator's own checks (`check_exercise`) run over every
+  skill and 100 seeds in module 03's template test and in the G3 gate (`scripts/gates/run`).
+

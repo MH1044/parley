@@ -674,6 +674,7 @@ mod tests {
                         answer: "días".into(),
                         full_sentence: "Hola, buenos días.".into(),
                         hint_en: "day".into(),
+                        sentence_en: None,
                     },
                 ),
                 exercise(

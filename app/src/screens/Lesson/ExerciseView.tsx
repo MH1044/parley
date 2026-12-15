@@ -8,6 +8,18 @@ import WordBank from '../../components/WordBank'
 import { t } from '../../strings'
 import { accentsOf, choosePair, lemmaToForm, meaningOrder, usesWordBank, type Draft } from './draft'
 
+/** What Fill the gap offers on request (module 17); the lesson owns it, so a submit can tell. */
+export interface GapHelp {
+  /** Show a hint was pressed (a gap with no English sentence). */
+  hint: boolean
+  /** The first letter, once shown (on request, or after Check on an empty box). */
+  letter: string | null
+  /** The letter was asked for with its button, so this exercise says "Starts with v" itself. */
+  letterAsked: boolean
+  onHint: () => void
+  onLetter: () => void
+}
+
 interface Props {
   exercise: Exercise
   /** The course language's code, for `lang` attributes. */
@@ -28,6 +40,7 @@ interface Props {
   speak?: SpeakProps
   /** The exercise's tiles (`tilesFor`), when it is a typed one (module 17). */
   tiles?: string[] | null
+  help?: GapHelp
   /** Type or Tiles chosen: saved and used from then on (module 17). */
   onAnswerWith?: (tiles: boolean) => void
 }
@@ -149,6 +162,7 @@ export default function ExerciseView({
   onCantListen,
   speak,
   tiles = null,
+  help,
   onAnswerWith,
 }: Props) {
   const bankOn = usesWordBank(exercise, wordBank, tiles)
@@ -240,17 +254,36 @@ export default function ExerciseView({
           <p className="prompt" lang={lang}>
             {exercise.sentence}
           </p>
-          <p className="hint">
-            <span className="label">{t('exercise.hint')}</span>{' '}
-            <span lang="en">{exercise.hint_en}</span>
-            {/* The word to put in the right form, when the gap wants another form of it. */}
-            {lemmaToForm(exercise.item_id, exercise.answer) && (
-              <>
-                {' '}
-                <span lang={lang}>({lemmaToForm(exercise.item_id, exercise.answer)})</span>
-              </>
-            )}
-          </p>
+          {exercise.sentence_en && (
+            <p className="prompt" lang="en">
+              {t('exercise.in_english', { sentence: exercise.sentence_en })}
+            </p>
+          )}
+          {/* The word to put in the right form, when the gap wants another form of it. */}
+          {lemmaToForm(exercise.item_id, exercise.answer) && (
+            <p className="hint">
+              <span lang={lang}>({lemmaToForm(exercise.item_id, exercise.answer)})</span>
+            </p>
+          )}
+          {!exercise.sentence_en && help?.hint && (
+            <p className="hint">
+              <span className="label">{t('exercise.hint')}</span> <span lang="en">{exercise.hint_en}</span>
+            </p>
+          )}
+          {help?.letterAsked && help.letter && (
+            <p role="status" className="hint">
+              {t('exercise.first_letter', { letter: help.letter })}
+            </p>
+          )}
+          {help && !checked && (
+            <button
+              type="button"
+              disabled={help.letter !== null && (!!exercise.sentence_en || help.hint)}
+              onClick={!exercise.sentence_en && !help.hint ? help.onHint : help.onLetter}
+            >
+              {!exercise.sentence_en && !help.hint ? t('exercise.show_hint') : t('exercise.show_letter')}
+            </button>
+          )}
           {answerWith}
           {textBox(lang)}
         </div>

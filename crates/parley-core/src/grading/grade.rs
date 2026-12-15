@@ -891,6 +891,7 @@ mod tests {
             answer: answer.into(),
             full_sentence: format!("x {answer} x"),
             hint_en: "x".into(),
+            sentence_en: None,
         })
     }
 
@@ -1185,6 +1186,7 @@ mod tests {
             answer: "días".into(),
             full_sentence: "Buenos días.".into(),
             hint_en: "day".into(),
+            sentence_en: None,
         });
         let g = grade(&c, &gap, &text("noches"));
         assert_eq!((g.verdict, g.rating), (Verdict::Wrong, Some(Rating::Again)));

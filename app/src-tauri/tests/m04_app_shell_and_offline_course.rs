@@ -2404,6 +2404,7 @@ fn fill_gap(id: &str, item_id: &str, sentence: &str, answer: &str, full: &str) -
             answer: answer.to_string(),
             full_sentence: full.to_string(),
             hint_en: "hello".to_string(),
+            sentence_en: None,
         },
     }
 }

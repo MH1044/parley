@@ -247,6 +247,7 @@ fn fill_gap(id: &str, item_id: &str, sentence: &str, answer: &str, full: &str) -
             sentence: sentence.to_string(),
             answer: answer.to_string(),
             full_sentence: full.to_string(),
+            sentence_en: None,
             hint_en: "a hint".to_string(),
         },
     )
@@ -2425,10 +2426,13 @@ fn t12_fill_gap_for_leche() {
             answer,
             full_sentence,
             hint_en,
+            sentence_en,
         } = &ex.body
         else {
             panic!("a fill_gap body");
         };
+        // Module 17, Scope 4: the syllabus example's first English.
+        assert_eq!(sentence_en.as_deref(), Some("I want a coffee with milk."));
         assert_eq!(sentence, "Quiero un café con ___.");
         assert_eq!(answer, "leche");
         assert_eq!(full_sentence, "Quiero un café con leche.");
@@ -2461,16 +2465,22 @@ fn t12_fill_gap_for_leche() {
             sentence,
             answer,
             full_sentence,
+            sentence_en,
             ..
         } = &ex.body
         else {
             panic!("a fill_gap body");
         };
         match full_sentence.as_str() {
-            "Quiero un café con leche." => assert_eq!(sentence, "Quiero un café con ___."),
+            "Quiero un café con leche." => {
+                assert_eq!(sentence, "Quiero un café con ___.");
+                assert_eq!(sentence_en.as_deref(), Some("I want a coffee with milk."));
+            }
             "Leche con leche." => {
                 assert_eq!(sentence, "___ con leche.");
                 assert_eq!(answer, "Leche");
+                // A pack sentence: its first English translation.
+                assert_eq!(sentence_en.as_deref(), Some("Milk with milk."));
             }
             other => panic!("seed {seed}: {other} has a word no skill teaches or no leche"),
         }

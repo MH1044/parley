@@ -1,0 +1,9 @@
+{
+  "entries": [
+    {"n": 1, "item_id": "es.a1.u01.s02#e:1", "facet": "receptive", "kind": "translate_to_en", "focus": "Hola, quiero un café y un agua, por favor.", "new": false},
+    {"n": 2, "item_id": "es.a1.u01.s02#e:2", "facet": "receptive", "kind": "pick_meaning", "focus": "Quiero un café con leche.", "new": false},
+    {"n": 3, "item_id": "es.a1.u01.s02#e:3", "facet": "receptive", "kind": "translate_to_en", "focus": "Quiero un café.", "new": false},
+    {"n": 4, "item_id": "es.a1.u01.s02#e:4", "facet": "receptive", "kind": "pick_meaning", "focus": "El perro quiere agua.", "new": false},
+    {"n": 5, "item_id": "es.a1.u01.s02#e:5", "facet": "receptive", "kind": "translate_to_en", "focus": "Un agua, por favor.", "new": false}
+  ]
+}

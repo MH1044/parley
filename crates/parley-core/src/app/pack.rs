@@ -1350,6 +1350,7 @@ mod tests {
                 answer: "noches".into(),
                 full_sentence: full.into(),
                 hint_en: "night".into(),
+                sentence_en: None,
             },
         };
         let lesson = Lesson {

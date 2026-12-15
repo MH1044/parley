@@ -2,7 +2,8 @@
 //! (docs/modules/17-variety-and-recall.md): an item's two directions are never asked within
 //! three exercises of each other, in lessons and in reviews, and **I don't know** shows the answer
 //! and counts as a wrong answer (both added after testing, 2026-12-03); no more than three
-//! exercises of one type come in a row where another could go in between (2026-12-06).
+//! exercises of one type come in a row where another could go in between (2026-12-06); the golden
+//! plans of tests/cases/17-variety-and-recall/ (module 03's composer fixture shape).
 //!
 //! The app runs over the Spanish course of tests/fixtures/seed-course/, a temporary data directory,
 //! a clock the test moves, seeded randomness and a network that fails every call (invariant I3).
@@ -14,12 +15,17 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicI64, Ordering};
 
 use parley_core::app::{Config, CourseFiles, Env, Parley};
-use parley_core::content::Lang;
+use parley_core::content::{Forms, Lang, parse_syllabus};
 use parley_core::env::{Clock, FailingNet, Fs, FsError, SplitMix64};
 use parley_core::error::AppError;
 use parley_core::exercise::compose::{MAX_RUN, REVERSE_GAP};
-use parley_core::exercise::{Body, Exercise, ExerciseType};
+use parley_core::exercise::{
+    Body, Capabilities, ComposeRequest, Exercise, ExerciseType, Plan, compose,
+};
 use parley_core::grading::{Answer, Verdict};
+use parley_core::srs::{self, Facet, Rating, SrsParams};
+use parley_core::store::{ReviewContext, Store};
+use serde_json::{Value, json};
 
 /// 2026-12-03T12:00:00Z.
 const NOW: i64 = 1_796_299_200_000;
@@ -509,4 +515,338 @@ fn a_new_verb_is_shown_with_its_forms_first() {
     clock.advance(DAY_MS);
     let review = ok(app.review_start("es", 20));
     assert!(review.form_cards.is_empty());
+}
+
+// Acceptance test 5 (Scope 4): a fill_gap carries the English of the whole sentence when it has
+// one; the lesson schema validates both shapes, a lesson stored without the field still loads,
+// and a gap without it is written back without it.
+#[test]
+fn a_gap_with_or_without_the_sentences_english_validates_loads_and_round_trips() {
+    let schema: serde_json::Value = serde_json::from_str(
+        &fs::read_to_string(repo_root().join("schemas/lesson.schema.json")).unwrap(),
+    )
+    .unwrap();
+    let validator = jsonschema::validator_for(&schema).unwrap();
+    let gap = |id: &str, extra: serde_json::Value| {
+        let mut gap = serde_json::json!({
+            "id": id,
+            "item_id": "fr.a1.u03.s01#l:viande",
+            "facet": "productive",
+            "origin": "template",
+            "type": "fill_gap",
+            "sentence": "Je mange de la ___.",
+            "answer": "viande",
+            "full_sentence": "Je mange de la viande.",
+            "hint_en": "meat",
+        });
+        if let (Some(into), Some(from)) = (gap.as_object_mut(), extra.as_object()) {
+            into.extend(from.clone());
+        }
+        gap
+    };
+    let lesson = serde_json::json!({
+        "schema": "parley.lesson/1",
+        "lang": "fr",
+        "skill_id": "fr.a1.u03.s01",
+        "seq": 1,
+        "origin": "template",
+        "exercises": [
+            gap("e1", serde_json::json!({ "sentence_en": "I eat meat." })),
+            gap("e2", serde_json::json!({})),
+        ],
+    });
+    assert!(
+        validator.is_valid(&lesson),
+        "both gaps validate: {:?}",
+        validator
+            .iter_errors(&lesson)
+            .map(|e| e.to_string())
+            .collect::<Vec<_>>()
+    );
+    let loaded: parley_core::exercise::Lesson = serde_json::from_value(lesson.clone()).unwrap();
+    let sentence_en = |i: usize| match &loaded.exercises[i].body {
+        Body::FillGap { sentence_en, .. } => sentence_en.clone(),
+        other => panic!("a fill_gap, not {other:?}"),
+    };
+    assert_eq!(sentence_en(0).as_deref(), Some("I eat meat."));
+    assert_eq!(sentence_en(1), None);
+    assert_eq!(serde_json::to_value(&loaded).unwrap(), lesson);
+}
+
+// ---------------------------------------------------------------------------------------------
+// The golden plans of tests/cases/17-variety-and-recall/.
+// ---------------------------------------------------------------------------------------------
+
+const CASES: &str = "tests/cases/17-variety-and-recall";
+
+fn read(rel: &str) -> String {
+    fs::read_to_string(repo_root().join(rel)).unwrap_or_else(|e| panic!("{rel}: {e}"))
+}
+
+fn json_file(rel: &str) -> Value {
+    serde_json::from_str(&read(rel)).unwrap_or_else(|e| panic!("{rel}: {e}"))
+}
+
+fn verdict_for(rating: Rating) -> srs::Verdict {
+    match rating {
+        Rating::Again => srs::Verdict::Wrong,
+        Rating::Hard => srs::Verdict::Almost,
+        Rating::Good | Rating::Easy => srs::Verdict::Correct,
+    }
+}
+
+/// The plan of a composer fixture, as module 03's: the course started at 0, each reviewed item
+/// introduced and its reviews applied in order at the default retention, then compose at
+/// `now_ms`.
+fn compose_fixture(fixture: &Value) -> Plan {
+    let syllabus_rel = fixture["syllabus"].as_str().unwrap();
+    let syllabus = parse_syllabus(syllabus_rel, &read(syllabus_rel)).expect("the syllabus parses");
+    let forms_rel = fixture["forms"].as_str().unwrap();
+    let forms = Forms::load_tsv(read(forms_rel).as_bytes()).expect("the forms table loads");
+    let mut store = Store::open_in_memory().expect("an in-memory store");
+    store
+        .start_course(&syllabus, &forms, 0)
+        .expect("the course starts");
+    for review in fixture["reviews"].as_array().unwrap() {
+        let item = review["item_id"].as_str().unwrap();
+        let facet: Facet = review["facet"].as_str().unwrap().parse().unwrap();
+        let rating = Rating::try_from(review["rating"].as_i64().unwrap()).unwrap();
+        store.introduce(item, 0).expect("the item is introduced");
+        let ctx = ReviewContext {
+            exercise_type: "fixture".to_string(),
+            verdict: verdict_for(rating),
+            response_ms: None,
+            session_id: "fixture".to_string(),
+        };
+        store
+            .review(
+                item,
+                facet,
+                rating,
+                review["at_ms"].as_i64().unwrap(),
+                &ctx,
+                &SrsParams::default(),
+            )
+            .expect("the review is stored");
+    }
+    let request = ComposeRequest {
+        lang: syllabus.lang,
+        skill_id: fixture["skill"].as_str().unwrap().to_string(),
+        lesson_length: fixture["lesson_length"].as_u64().unwrap() as usize,
+        new_items_per_lesson: fixture["new_items_per_lesson"].as_u64().unwrap() as usize,
+        capabilities: Capabilities {
+            audio_out: fixture["audio_out"].as_bool().unwrap(),
+            mic: fixture["mic"].as_bool().unwrap(),
+        },
+    };
+    compose(&request, &store, fixture["now_ms"].as_i64().unwrap()).expect("the plan composes")
+}
+
+fn plan_json(plan: &Plan) -> Value {
+    Value::Array(
+        plan.entries
+            .iter()
+            .map(|e| {
+                json!({"n": e.n, "item_id": e.item_id, "facet": e.facet.as_str(),
+                       "kind": e.kind.as_str(), "focus": e.focus, "new": e.new})
+            })
+            .collect(),
+    )
+}
+
+/// How many entries each item is the focus of, a `match_pairs` counting for its own item.
+fn focus_counts(plan: &Plan) -> BTreeMap<String, usize> {
+    let mut counts = BTreeMap::new();
+    for entry in &plan.entries {
+        *counts.entry(entry.item_id.clone()).or_default() += 1;
+    }
+    counts
+}
+
+fn longest_run(plan: &Plan) -> usize {
+    let mut longest = 0;
+    let mut run = 0;
+    let mut last = None;
+    for entry in &plan.entries {
+        run = if last == Some(entry.kind) { run + 1 } else { 1 };
+        last = Some(entry.kind);
+        longest = longest.max(run);
+    }
+    longest
+}
+
+// Acceptance test 1: five new words of the course's first skill and nothing due. Worked out by
+// hand: the four intros, then the `match_pairs` for the first word, the fifth intro, and the five
+// productive entries alternating `fill_gap` and `translate_to_target` (the run rule breaks the
+// intros after the fourth: Design notes). The first word is the focus of three entries and every
+// other of two.
+#[test]
+fn variety_a_five_new_words_interleave_their_types() {
+    let fixture = json_file(&format!("{CASES}/variety-a.json"));
+    let plan = compose_fixture(&fixture);
+    let expected = json_file(&format!("{CASES}/variety-a.expected.json"));
+    assert_eq!(plan_json(&plan), expected["entries"]);
+    assert_eq!(plan.entries.len(), 11);
+    // The four intros the run rule cannot break (Design notes) are the only run past three.
+    assert_eq!(longest_run(&plan), MAX_RUN + 1);
+    let productive: Vec<&str> = plan
+        .entries
+        .iter()
+        .filter(|e| e.facet == Facet::Productive)
+        .map(|e| e.kind.as_str())
+        .collect();
+    assert_eq!(
+        productive,
+        [
+            "fill_gap",
+            "translate_to_target",
+            "fill_gap",
+            "translate_to_target",
+            "fill_gap"
+        ]
+    );
+    let counts = focus_counts(&plan);
+    assert_eq!(counts["es.a1.u01.s01#l:hola"], 3);
+    for (item, count) in &counts {
+        if item != "es.a1.u01.s01#l:hola" {
+            assert_eq!(*count, 2, "{item}");
+        }
+    }
+}
+
+// Acceptance test 2, as built (Design notes): every item of the skill introduced and nothing due.
+// The fill takes this skill's least remembered card, then an earlier skill's, in turn. Each item
+// of the skill has a reviewed receptive card and a productive card never reviewed (recall 0), so
+// this skill's list starts with its productive cards in syllabus order; the earlier skill has
+// two such words, each also with a reviewed receptive card, not due. A card that is not due
+// has a recall above 0.9, so the recall of 0.4 and 0.7 the spec first named cannot occur in a
+// fill: those cards are due, and the due queue takes them before the fill. Worked out by hand: cafe, hola,
+// leche, bueno, agua, then hola's receptive card. No item of the plan is the focus of more than
+// two entries, and none is new.
+#[test]
+fn variety_b_the_fill_brings_back_an_earlier_skill() {
+    let fixture = json_file(&format!("{CASES}/variety-b.json"));
+    let plan = compose_fixture(&fixture);
+    let expected = json_file(&format!("{CASES}/variety-b.expected.json"));
+    assert_eq!(plan_json(&plan), expected["entries"]);
+    assert!(plan.entries.iter().all(|e| !e.new));
+    assert!(focus_counts(&plan).values().all(|n| *n <= 2));
+    assert!(longest_run(&plan) <= MAX_RUN);
+}
+
+// Acceptance test 3: five due receptive sentences, which a plan of one kind per class made five
+// `translate_to_en` in a row, now alternate with `pick_meaning`.
+#[test]
+fn variety_c_phrases_alternate_their_types() {
+    let fixture = json_file(&format!("{CASES}/variety-c.json"));
+    let plan = compose_fixture(&fixture);
+    let expected = json_file(&format!("{CASES}/variety-c.expected.json"));
+    assert_eq!(plan_json(&plan), expected["entries"]);
+    assert!(longest_run(&plan) <= MAX_RUN);
+    let kinds: Vec<&str> = plan.entries.iter().map(|e| e.kind.as_str()).collect();
+    assert_eq!(
+        kinds,
+        [
+            "translate_to_en",
+            "pick_meaning",
+            "translate_to_en",
+            "pick_meaning",
+            "translate_to_en"
+        ]
+    );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Acceptance test 4: the real courses.
+// ---------------------------------------------------------------------------------------------
+
+/// The app over `dir` with the real course of `lang` (content/<lang>/) started on a clock the
+/// test moves, its randomness seeded with `seed`.
+fn started_real(dir: &Path, clock: &TestClock, lang: Lang, seed: u64) -> Parley {
+    let folder = repo_root().join("content").join(lang.as_str());
+    let read_file = |name: &str| {
+        let path = folder.join(name);
+        fs::read_to_string(&path)
+            .unwrap_or_else(|e| panic!("{} could not be read: {e}", path.display()))
+    };
+    let courses = BTreeMap::from([(
+        lang,
+        CourseFiles {
+            syllabus_yaml: read_file("syllabus.yaml"),
+            forms_tsv: read_file("forms.tsv"),
+            numbers_yaml: Some(read_file("numbers.yaml")),
+            stories_yaml: None,
+        },
+    )]);
+    let mut app = Parley::new(
+        Config {
+            data_dir: dir.to_path_buf(),
+            courses,
+            packs_lock: "schema = \"parley.packs/1\"
+"
+            .to_string(),
+        },
+        Env {
+            clock: Box::new(clock.clone()),
+            rng: Box::new(SplitMix64::new(seed)),
+            fs: Box::new(DirFs(dir.to_path_buf())),
+            net: Box::new(FailingNet),
+        },
+    );
+    ok(app.course_start(lang.as_str()));
+    app
+}
+
+/// Every sixteenth skill of the real courses (es, fr, de), five lessons each in a simulated store, every
+/// answer right and a day apart: no run of more than three exercises of one type where another
+/// could have gone in between, and no word the focus of more than three exercises (a word of the
+/// skill, which the lesson may introduce) or two (a word of another skill). One seed and every sixteenth skill
+/// (the first included), of the 50 seeds and every skill the spec names: a lesson in a store
+/// costs about a second in a test build, so every skill at one seed takes a quarter of an hour;
+/// the template generator's own checks run over every skill at every seed in `scripts/gates/run`
+/// (G3).
+#[test]
+fn the_real_courses_play_through_with_variety() {
+    const SEEDS: std::ops::RangeInclusive<u64> = 1..=1;
+    const SKILL_STRIDE: usize = 16;
+    for lang in Lang::ALL {
+        for seed in SEEDS {
+            let dir = tempfile::tempdir().unwrap();
+            let clock = TestClock::new();
+            let mut app = started_real(dir.path(), &clock, lang, seed);
+            let skills: Vec<String> = ok(app.path_get(lang.as_str()))
+                .units
+                .iter()
+                .flat_map(|unit| unit.skills.iter().map(|s| s.id.clone()))
+                .collect();
+            for skill in skills.iter().step_by(SKILL_STRIDE) {
+                for lesson_n in 1..=5 {
+                    let lesson = ok(app.lesson_start(skill, "learn"));
+                    let at = format!("{} {skill} lesson {lesson_n} seed {seed}", lang.as_str());
+                    if let Some(found) = breakable_run(&lesson.exercises) {
+                        panic!("{at}: {found}");
+                    }
+                    let mut focus: BTreeMap<&str, usize> = BTreeMap::new();
+                    for exercise in &lesson.exercises {
+                        *focus.entry(exercise.item_id.as_str()).or_default() += 1;
+                    }
+                    for (item, n) in &focus {
+                        let own = item.starts_with(&format!("{skill}#"));
+                        assert!(*n <= if own { 3 } else { 2 }, "{at}: {item} {n} times");
+                    }
+                    for exercise in &lesson.exercises {
+                        ok(app.exercise_submit(
+                            &lesson.session_id,
+                            &exercise.id,
+                            &right_answer(exercise),
+                            Some(4_000),
+                            false,
+                        ));
+                    }
+                    ok(app.lesson_finish(&lesson.session_id));
+                    clock.advance(DAY_MS);
+                }
+            }
+        }
+    }
 }

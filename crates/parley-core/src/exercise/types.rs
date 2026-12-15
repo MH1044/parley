@@ -149,6 +149,10 @@ pub enum Body {
         answer: String,
         full_sentence: String,
         hint_en: String,
+        /// What the whole sentence means in English, shown in place of the missing word's
+        /// meaning (none on a fresh lesson's exercise, and on lessons stored before it).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        sentence_en: Option<String>,
     },
     /// Match each target-language text with its English meaning: `[target, English]`, 4 or 5.
     /// `english_order` is the order the English sides are shown in, as pair indexes: drawn for
@@ -345,6 +349,7 @@ mod tests {
             answer: "leche".into(),
             full_sentence: "Quiero un café con leche.".into(),
             hint_en: "milk".into(),
+            sentence_en: None,
         });
         assert_eq!(gap.targets(), ["Quiero un café con leche."]);
         assert_eq!(gap.prompt(), Some("Quiero un café con ___."));

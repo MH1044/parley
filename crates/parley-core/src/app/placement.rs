@@ -246,6 +246,7 @@ fn fill_gap(
             answer: surface,
             full_sentence: example.target.clone(),
             hint_en: lemma.en.first().cloned().unwrap_or_default(),
+            sentence_en: Some(english.clone()),
         };
         options.push(Built {
             exercise: exercise(n, &word_id, ExerciseType::FillGap, body),

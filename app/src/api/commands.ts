@@ -386,7 +386,7 @@ export type Exercise = ExerciseBase &
     | { type: 'translate_to_en'; prompt_target: string; accepted: string[] }
     | { type: 'listen_type'; text: string; accepted: string[] }
     | { type: 'speak'; text: string; prompt_en: string }
-    | { type: 'fill_gap'; sentence: string; answer: string; full_sentence: string; hint_en: string }
+    | { type: 'fill_gap'; sentence: string; answer: string; full_sentence: string; hint_en: string; sentence_en?: string }
     | {
         type: 'match_pairs'
         pairs: [string, string][]

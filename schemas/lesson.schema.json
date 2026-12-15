@@ -126,7 +126,8 @@
             "sentence": { "type": "string" },
             "answer": { "type": "string" },
             "full_sentence": { "type": "string" },
-            "hint_en": { "type": "string" }
+            "hint_en": { "type": "string" },
+            "sentence_en": { "type": "string" }
           }
         },
         {

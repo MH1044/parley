@@ -17,6 +17,10 @@ import { EMPTY_DRAFT, lemmaToForm } from '../../screens/Lesson/draft'
 
 afterEach(cleanup)
 
+function help() {
+  return { hint: true, letter: null, letterAsked: false, onHint: () => {}, onLetter: () => {} }
+}
+
 function gap(itemId: string, answer: string) {
   return {
     id: 'e1',
@@ -42,6 +46,7 @@ describe('the hint of a gap', () => {
         draft={EMPTY_DRAFT}
         checked={false}
         onDraft={() => {}}
+        help={help()}
       />,
     )
     expect(screen.getByText('(pouvoir)')).toBeInTheDocument()

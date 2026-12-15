@@ -140,6 +140,10 @@ export default function Lesson({
   // The first letter shown after Check on an empty box: "Starts with v" (added after testing); the
   // answer then counts as helped by a hint.
   const [letter, setLetter] = useState<string | null>(null)
+  // Show the first letter was pressed on a fill-the-gap exercise (module 17), as opposed to Check
+  // on an empty box; and Show a hint, on a gap with no English sentence. Either marks a hint used.
+  const [letterAsked, setLetterAsked] = useState(false)
+  const [hintShown, setHintShown] = useState(false)
   // I was right was pressed: "Accept this answer from now on?" is asked (added after testing).
   const [asking, setAsking] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -340,7 +344,7 @@ export default function Lesson({
         exercise.id,
         answer,
         Math.max(0, Date.now() - shownAt.current),
-        letter !== null,
+        letter !== null || hintShown,
       )
       if (result) setGrade(result)
     } catch (reason) {
@@ -668,6 +672,8 @@ export default function Lesson({
       setGrade(null)
       setError(null)
       setLetter(null)
+      setLetterAsked(false)
+      setHintShown(false)
       setAsking(false)
       setExplain(null)
       setTake(null)
@@ -842,6 +848,19 @@ export default function Lesson({
           wordBank={wordBank}
           tiles={tiles}
           onAnswerWith={answerWith}
+          help={{
+            hint: hintShown,
+            letter,
+            letterAsked,
+            onHint: () => setHintShown(true),
+            onLetter: () => {
+              const first = firstLetter(exercise)
+              if (first) {
+                setLetter(first)
+                setLetterAsked(true)
+              }
+            },
+          }}
           draft={draft}
           checked={grade !== null}
           onDraft={setDraft}
@@ -868,7 +887,7 @@ export default function Lesson({
           }}
         />
       ) : null}
-      {letter && !grade && (
+      {letter && !grade && !letterAsked && (
         <p role="status" className="hint starts-with">
           {t('exercise.starts_with', { letter })}
         </p>

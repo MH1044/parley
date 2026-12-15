@@ -1,0 +1,25 @@
+{
+  "syllabus": "tests/cases/03-exercise-engine-and-grading/course-es.yaml",
+  "forms": "tests/cases/03-exercise-engine-and-grading/course-es.forms.tsv",
+  "skill": "es.a1.u01.s02",
+  "now_ms": 172800000,
+  "lesson_length": 6,
+  "new_items_per_lesson": 3,
+  "audio_out": false,
+  "mic": false,
+  "reviews": [
+    {"item_id": "es.a1.u01.s01#l:hola", "facet": "receptive", "rating": 3, "at_ms": 86400000},
+    {"item_id": "es.a1.u01.s01#l:bueno", "facet": "receptive", "rating": 3, "at_ms": 86400000},
+    {"item_id": "es.a1.u01.s02#l:café", "facet": "receptive", "rating": 3, "at_ms": 86400000},
+    {"item_id": "es.a1.u01.s02#l:leche", "facet": "receptive", "rating": 3, "at_ms": 86400000},
+    {"item_id": "es.a1.u01.s02#l:agua", "facet": "receptive", "rating": 3, "at_ms": 86400000},
+    {"item_id": "es.a1.u01.s02#l:perro", "facet": "receptive", "rating": 3, "at_ms": 86400000},
+    {"item_id": "es.a1.u01.s02#l:querer", "facet": "receptive", "rating": 3, "at_ms": 86400000},
+    {"item_id": "es.a1.u01.s02#l:por favor", "facet": "receptive", "rating": 3, "at_ms": 86400000},
+    {"item_id": "es.a1.u01.s02#e:1", "facet": "receptive", "rating": 3, "at_ms": 86400000},
+    {"item_id": "es.a1.u01.s02#e:2", "facet": "receptive", "rating": 3, "at_ms": 86400000},
+    {"item_id": "es.a1.u01.s02#e:3", "facet": "receptive", "rating": 3, "at_ms": 86400000},
+    {"item_id": "es.a1.u01.s02#e:4", "facet": "receptive", "rating": 3, "at_ms": 86400000},
+    {"item_id": "es.a1.u01.s02#e:5", "facet": "receptive", "rating": 3, "at_ms": 86400000}
+  ]
+}

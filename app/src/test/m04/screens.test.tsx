@@ -230,6 +230,7 @@ const FILL = {
   answer: 'Hola',
   full_sentence: 'Hola, soy Ana.',
   hint_en: 'hello',
+  sentence_en: 'Hello, I am Ana.',
 }
 
 const TRANSLATE_EN = {
@@ -1085,7 +1086,7 @@ describe('Result sheet (acceptance test 13)', () => {
   async function answerTheGap() {
     await startLesson()
     await expectText('Fill the gap')
-    await expectText('hello')
+    await expectText('In English: Hello, I am Ana.')
     fireEvent.change(screen.getByRole('textbox', { name: 'Your answer' }), { target: { value: 'Hola' } })
     fireEvent.click(screen.getByRole('button', { name: 'Check' }))
     await waitFor(() =>

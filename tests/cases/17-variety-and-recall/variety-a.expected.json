@@ -1,0 +1,15 @@
+{
+  "entries": [
+    {"n": 1, "item_id": "es.a1.u01.s01#l:hola", "facet": "receptive", "kind": "pick_meaning", "focus": "hola", "new": true},
+    {"n": 2, "item_id": "es.a1.u01.s01#l:bueno", "facet": "receptive", "kind": "pick_meaning", "focus": "bueno", "new": true},
+    {"n": 3, "item_id": "es.a1.u01.s01#l:día", "facet": "receptive", "kind": "pick_meaning", "focus": "el día", "new": true},
+    {"n": 4, "item_id": "es.a1.u01.s01#l:noche", "facet": "receptive", "kind": "pick_meaning", "focus": "la noche", "new": true},
+    {"n": 5, "item_id": "es.a1.u01.s01#l:hola", "facet": "receptive", "kind": "match_pairs", "focus": "hola", "new": true},
+    {"n": 6, "item_id": "es.a1.u01.s01#l:gracias", "facet": "receptive", "kind": "pick_meaning", "focus": "gracias", "new": true},
+    {"n": 7, "item_id": "es.a1.u01.s01#l:hola", "facet": "productive", "kind": "fill_gap", "focus": "hola", "new": true},
+    {"n": 8, "item_id": "es.a1.u01.s01#l:bueno", "facet": "productive", "kind": "translate_to_target", "focus": "bueno", "new": true},
+    {"n": 9, "item_id": "es.a1.u01.s01#l:día", "facet": "productive", "kind": "fill_gap", "focus": "el día", "new": true},
+    {"n": 10, "item_id": "es.a1.u01.s01#l:noche", "facet": "productive", "kind": "translate_to_target", "focus": "la noche", "new": true},
+    {"n": 11, "item_id": "es.a1.u01.s01#l:gracias", "facet": "productive", "kind": "fill_gap", "focus": "gracias", "new": true}
+  ]
+}
