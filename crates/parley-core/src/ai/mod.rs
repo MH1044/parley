@@ -16,7 +16,9 @@ mod explain;
 mod judge;
 mod langid;
 mod lesson;
+mod media;
 mod money;
+mod photo;
 mod prompts;
 mod roleplay;
 mod schema;
@@ -25,6 +27,7 @@ mod story;
 #[cfg(test)]
 pub(crate) mod test_client;
 mod transcribe;
+mod translate;
 mod validate;
 
 pub use cache::{
@@ -86,6 +89,25 @@ pub(crate) use cache::sha256_hex;
 pub(crate) use explain::explain_charged;
 pub(crate) use judge::request_judgement_charged;
 pub(crate) use lesson::request_lesson_charged;
+pub(crate) use roleplay::lemma_keys;
 pub(crate) use speech::per_language;
 pub(crate) use story::{has_story, story_schema_valid};
 pub(crate) use validate::{AiCheck, check_ai_exercise, stems_of};
+
+pub use media::{
+    BATCH_CALLS, CONFIRM_FIRST, ChunkReply, ChunkSentences, MAX_MEDIA_MS, MEDIA_OFFLINE,
+    MEDIA_TIMEOUT_S, MEDIA_TRANSCRIBE_FEATURE, TRANSCRIBE_MICROS_PER_MINUTE, TRANSLATE_MICROS,
+    chunk_for_store, chunk_sentences, local_chunk_sentences, measured_call_line,
+    media_chunk_request, media_key_json, media_minutes, media_response_format, split_sentences,
+    transcribe_chunk, transcribe_confirmation, transcribe_estimate_micros, transcribe_media,
+    translate_all_confirmation,
+};
+pub use photo::{
+    LOCAL_NO_IMAGES, PHOTO_OFFLINE, PHOTO_PROMPT_ID, PhotoCtx, PhotoFound, PhotoResponse,
+    PhotoWord, RawObject, TICK_CONFIDENCE, check_objects, local_rejects_images, photo_key_input,
+    photo_prompt_file, photo_words, photo_words_charged,
+};
+pub use translate::{
+    TRANSLATE_OFFLINE, TRANSLATE_PROMPT_ID, Translated, translate_charged, translate_key_input,
+    translate_prompt_file, translate_sentence,
+};

@@ -21,7 +21,7 @@
 | 19 | offline-stories-and-characters | A written story per unit for Spanish, French and German with tap-to-translate and questions, validated; a recurring cast and city per course with unit banners; a Beta tag on unreviewed stories; AI stories as Fresh story (AI) | load-bearing (what learners are taught) | 05, 07, 15, 16 | Done (2026-12-07) |
 | 20 | warmth | Praise that names what was done, kinder wrong answers, quiet answer sounds and small motion, an optional daily reminder | interface (notification dependency) | 03, 09, 15, 16 | Done (2026-12-07) |
 | 11 | conversation-roleplay | Scenarios, streamed turns, corrections, goals, turn cap, cost line, summary to reviews | load-bearing (money path) | 06, 09, 10, 16 | Done (2026-12-15) |
-| 12 | photo-vocabulary-and-your-media | Photo to vocabulary; media import, chunked transcription, transcript, translate, save | load-bearing (privacy, batch cost) | 06, 10, 16 | Planned |
+| 12 | photo-vocabulary-and-your-media | Photo to vocabulary; media import, chunked transcription, transcript, translate, save | load-bearing (privacy, batch cost) | 06, 10, 16 | Done (2026-12-15) |
 | 13 | android | Tauri mobile build, reqwest transport, Android voices and microphone, word bank default | load-bearing (credential storage) | 12 | Planned |
 | 14 | packaging-and-release | Installers, tagged releases, update check, macOS job, listing prepared, packs published | process | 13 | Planned |
 

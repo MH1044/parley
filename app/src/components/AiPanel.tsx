@@ -3,7 +3,14 @@ import { useEscape } from '../navigation'
 import { t, type StringKey } from '../strings'
 
 /** The AI features whose controls open the short panel first (module 16, Scope 5). */
-export type AiFeature = 'check' | 'story' | 'voice' | 'speaking' | 'conversation'
+export type AiFeature =
+  | 'check'
+  | 'story'
+  | 'voice'
+  | 'speaking'
+  | 'conversation'
+  | 'photo'
+  | 'media'
 
 /** Each feature's line, with its cost from the feature map (PUBLIK-INTEGRATION §5). */
 const LINES: Record<AiFeature, StringKey> = {
@@ -12,6 +19,8 @@ const LINES: Record<AiFeature, StringKey> = {
   voice: 'ai.panel.voice',
   speaking: 'ai.panel.speaking',
   conversation: 'ai.panel.conversation',
+  photo: 'ai.panel.photo',
+  media: 'ai.panel.media',
 }
 
 interface Props {

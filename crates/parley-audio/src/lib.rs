@@ -13,7 +13,9 @@
 #![forbid(unsafe_code)]
 
 mod capture;
+mod chunk;
 mod decode;
+mod media_decode;
 mod os_tts;
 mod playback;
 mod resample;
@@ -26,7 +28,12 @@ mod wsola;
 pub use capture::{
     CpalInput, InputDevice, InputFormat, InputSink, Microphone, downmix, level_dbfs,
 };
+pub use chunk::{
+    MAX_CHUNK_SAMPLES, MEDIA_RATE_HZ, MIN_CHUNK_SAMPLES, MediaPlan, QUIET_WINDOW_SAMPLES,
+    plan_media,
+};
 pub use decode::{MediaDecoder, decode_mono_i16};
+pub use media_decode::{DecodedFile, FileMedia};
 pub use os_tts::SystemVoices;
 pub use playback::RodioPlayer;
 pub use resample::{TAKE_RATE_HZ, resample_to_16k};

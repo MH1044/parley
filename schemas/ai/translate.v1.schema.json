@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "P11 sentence translation answer (translate.v1)",
+  "description": "The answer of prompts/translate.v1.md (docs/PUBLIK-INTEGRATION.md §6.13, rule T1): the English sentence and nothing else. T2 and T3 check its length and language afterwards.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["en"],
+  "properties": {
+    "en": { "type": "string", "minLength": 1, "maxLength": 1500 }
+  }
+}

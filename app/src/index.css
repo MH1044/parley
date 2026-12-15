@@ -986,3 +986,46 @@ button.match.pair-wrong {
     transform: scale(1.12);
   }
 }
+
+/* Photo vocabulary (module 12): the gender of a word in colour, never colour alone (the gender is
+   also written out beside it). */
+.gender-m {
+  color: #1d5fa8;
+}
+
+.gender-f {
+  color: #b02a64;
+}
+
+.gender-n {
+  color: #6b6b00;
+}
+
+@media (prefers-color-scheme: dark) {
+  .gender-m {
+    color: #7db4ee;
+  }
+
+  .gender-f {
+    color: #f08ab6;
+  }
+
+  .gender-n {
+    color: #d6d65a;
+  }
+}
+
+.photo-words,
+.media-files,
+.transcript {
+  padding-left: 1.2rem;
+}
+
+.photo-words li,
+.transcript li {
+  margin-bottom: 0.75rem;
+}
+
+.transcript .translation {
+  font-style: italic;
+}

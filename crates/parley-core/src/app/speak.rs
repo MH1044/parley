@@ -354,7 +354,7 @@ impl ModelDownload {
 }
 
 /// How a check will be transcribed.
-enum Chosen {
+pub(super) enum Chosen {
     Provider {
         client: Arc<dyn AiClient>,
         model: String,
@@ -425,13 +425,13 @@ impl Parley {
     }
 
     /// Whether `speaking.whisper_model` is downloaded in a build with local Whisper.
-    fn local_ready(&self) -> bool {
+    pub(super) fn local_ready(&self) -> bool {
         self.speaking.whisper.is_some() && self.model_listed(&self.settings.speaking.whisper_model)
     }
 
     /// Whether the model's file is in `models/whisper/` (only a verified file ever takes its
     /// name there).
-    fn model_listed(&self, name: &str) -> bool {
+    pub(super) fn model_listed(&self, name: &str) -> bool {
         self.env
             .fs
             .list(Path::new(WHISPER_DIR))
@@ -439,7 +439,7 @@ impl Parley {
     }
 
     /// "The local speech model is not downloaded. …" with the size of the chosen model.
-    fn model_missing(&self, name: &str) -> AppError {
+    pub(super) fn model_missing(&self, name: &str) -> AppError {
         let bytes = self
             .speaking
             .models
@@ -469,7 +469,11 @@ impl Parley {
     /// The transcriber of a check: the local model when the learner asked for it (`local`, or
     /// `speaking.transcriber = local`), else the chosen provider, falling back to the local model
     /// only where using the provider is impossible without a choice the learner has not made.
-    fn transcriber(&self, local: bool, ai: Option<AiAccess>) -> Result<Chosen, AppError> {
+    pub(super) fn transcriber(
+        &self,
+        local: bool,
+        ai: Option<AiAccess>,
+    ) -> Result<Chosen, AppError> {
         let name = &self.settings.speaking.whisper_model;
         if local || self.settings.speaking.transcriber == "local" {
             if self.speaking.whisper.is_none() {

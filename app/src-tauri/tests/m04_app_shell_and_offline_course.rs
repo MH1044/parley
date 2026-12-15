@@ -1867,7 +1867,7 @@ fn t08_refused_backups_change_nothing() {
 
     // The learner's data is untouched: an export gives the fixture back, apart from the time of
     // export and the version that wrote it. The fixture predates stories (module 07) and the
-    // conversations of module 11 (a pair of arrays), which an
+    // conversations of module 11 and the media of module 12 (each a pair of arrays), which an
     // export now always writes, here as an empty array, the local speech model setting
     // (module 10), the publik section (module 21) and the voice note (module 16), which a
     // settings file without them reads as their defaults.
@@ -1881,6 +1881,8 @@ fn t08_refused_backups_change_nothing() {
     expected["stories"] = serde_json::json!([]);
     expected["conversations"] = serde_json::json!([]);
     expected["conversation_turns"] = serde_json::json!([]);
+    expected["media"] = serde_json::json!([]);
+    expected["media_sentences"] = serde_json::json!([]);
     expected["settings"]["speaking"]["whisper_model"] = serde_json::json!("base");
     expected["settings"]["publik"] =
         serde_json::json!({ "sign_in_offered": false, "count_use": true });

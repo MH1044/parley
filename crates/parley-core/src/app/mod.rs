@@ -15,7 +15,7 @@ use std::sync::Arc;
 use serde_json::json;
 
 use crate::api::{self, AppInfo, CacheCleared, ExportSummary, ImportReport, Launch};
-use crate::audio::{Audio, Speaking};
+use crate::audio::{Audio, MediaOpener, NoMedia, Speaking};
 use crate::backup::{Backup, BackupError, parse_backup};
 use crate::content::{
     Forms, Item, Lang, Numbers, Stories, Syllabus, derive_items, load_number_words, load_numbers,
@@ -35,7 +35,9 @@ mod conversation;
 mod course;
 mod judge;
 mod lesson;
+mod media;
 mod pack;
+mod photo;
 mod placement;
 mod reminder;
 mod speak;
@@ -50,7 +52,12 @@ pub use judge::{
     ExplainJob, ExplainNotes, ExplainOutcome, Explained, JudgeBegin, JudgeJob, JudgeOutcome,
 };
 pub use lesson::{AiAccess, JobOutcome, LessonBegin, LessonJob};
+pub use media::{
+    APPROXIMATE_TIMING, ChunkOutcome, MediaJob, SaveBegin, TranslateBegin, TranslateJob,
+    TranslateOutcome,
+};
 pub use pack::{InstalledPack, LockedPack, PackInstallError, PackSentence, attributions};
+pub use photo::PhotoJob;
 pub use reminder::{REMINDER_LAST_DATE, ReminderNote};
 pub use speak::{
     DownloadBegin, DownloadOutcome, ModelDownload, SpeakBegin, TranscribeJob, TranscribeOutcome,
@@ -198,6 +205,10 @@ pub struct Parley {
     pub(crate) failed_attempts: HashMap<String, u32>,
     /// The local models being downloaded.
     pub(crate) downloads: speak::Downloads,
+    /// Opens the learner's own audio and video files (module 12).
+    pub(crate) media_opener: Arc<dyn MediaOpener>,
+    /// The charges of each media file's transcription calls so far, for the measured cost line.
+    pub(crate) media_charges: HashMap<String, Vec<i64>>,
 }
 
 // Messages (docs/modules/04-app-shell-and-offline-course.md, Interfaces).
@@ -333,6 +344,8 @@ impl Parley {
             transcripts: HashMap::new(),
             failed_attempts: HashMap::new(),
             downloads: speak::Downloads::default(),
+            media_opener: Arc::new(NoMedia),
+            media_charges: HashMap::new(),
         }
     }
 

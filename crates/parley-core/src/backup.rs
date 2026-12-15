@@ -19,7 +19,8 @@ use crate::settings::{SETTINGS_SCHEMA, Settings, settings_from_value};
 use crate::srs::DAY_MS;
 use crate::store::{
     AnswerDump, CardDump, ConversationDump, CourseDump, DailyDump, FreezeDump, ItemDump,
-    JudgementDump, LessonDump, ReviewDump, SessionDump, StoryDump, Tables, TurnDump,
+    JudgementDump, LessonDump, MediaDump, MediaSentenceDump, ReviewDump, SessionDump, StoryDump,
+    Tables, TurnDump,
 };
 
 /// The schema tag of a backup.
@@ -83,6 +84,12 @@ pub struct Backup {
     pub conversations: Vec<ConversationDump>,
     #[serde(default)]
     pub conversation_turns: Vec<TurnDump>,
+    /// Media files and their transcripts (module 12), optional like the rest; a file's path is
+    /// never in a backup.
+    #[serde(default)]
+    pub media: Vec<MediaDump>,
+    #[serde(default)]
+    pub media_sentences: Vec<MediaSentenceDump>,
 }
 
 impl Backup {
@@ -106,6 +113,8 @@ impl Backup {
             stories: tables.stories,
             conversations: tables.conversations,
             conversation_turns: tables.conversation_turns,
+            media: tables.media,
+            media_sentences: tables.media_sentences,
         }
     }
 
@@ -125,6 +134,8 @@ impl Backup {
             stories: self.stories.clone(),
             conversations: self.conversations.clone(),
             conversation_turns: self.conversation_turns.clone(),
+            media: self.media.clone(),
+            media_sentences: self.media_sentences.clone(),
         }
     }
 
@@ -297,7 +308,9 @@ mod tests {
                 "freeze_events",
                 "stories",
                 "conversations",
-                "conversation_turns"
+                "conversation_turns",
+                "media",
+                "media_sentences"
             ]
         );
         assert_eq!(parse_backup(text.as_bytes()).unwrap(), backup);

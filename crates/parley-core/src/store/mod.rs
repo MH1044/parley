@@ -20,6 +20,7 @@ mod conversations;
 mod course;
 mod db;
 mod dump;
+mod media;
 
 pub use conversations::{ConversationRow, NewItem, TurnPair, TurnRow, personal_conversation_skill};
 pub use course::{CourseRow, ReviewCounts, SkillInfo};
@@ -27,8 +28,10 @@ pub use db::Store;
 pub(crate) use db::{SessionEnd, SessionStart};
 pub use dump::{
     AnswerDump, CardDump, ConversationDump, CourseDump, DailyDump, FreezeDump, ItemDump,
-    JudgementDump, LessonDump, RestoreReport, ReviewDump, SessionDump, StoryDump, Tables, TurnDump,
+    JudgementDump, LessonDump, MediaDump, MediaSentenceDump, RestoreReport, ReviewDump,
+    SessionDump, StoryDump, Tables, TurnDump,
 };
+pub use media::{MediaRow, NewSentence, SentenceRow};
 
 /// How far along a skill's lessons are (module 15): its items not retired, how many of them are
 /// introduced, and how many of its lesson sessions were finished.

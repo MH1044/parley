@@ -138,11 +138,17 @@ pub(super) fn ensure_personal_skill(
     skill_id: &str,
     lang: &str,
 ) -> Result<(), StoreError> {
+    // The title follows the id's last part: `photo` is Photos, `media` is Your media.
+    let title = match skill_id.rsplit('.').next() {
+        Some("photo") => "Photos",
+        Some("media") => "Your media",
+        _ => "Conversations",
+    };
     conn.execute(
         "INSERT INTO skills (id, lang, unit_id, ord, kind, cefr, title)
-         VALUES (?1, ?2, 'personal', -1, 'personal', 'A1', 'Conversations')
+         VALUES (?1, ?2, 'personal', -1, 'personal', 'A1', ?3)
          ON CONFLICT (id) DO NOTHING",
-        params![skill_id, lang],
+        params![skill_id, lang, title],
     )?;
     Ok(())
 }
@@ -371,7 +377,19 @@ impl Store {
         items: &[NewItem],
         now_ms: i64,
     ) -> Result<Vec<String>, StoreError> {
-        let skill = personal_conversation_skill(lang);
+        self.add_personal_items(lang, "conversation", items, now_ms)
+    }
+
+    /// [`Store::add_conversation_items`] for any source of the learner's own items: `source_kind`
+    /// is `conversation`, `photo` or `media`, and the skill is `<lang>.personal.<source_kind>`.
+    pub fn add_personal_items(
+        &mut self,
+        lang: Lang,
+        source_kind: &str,
+        items: &[NewItem],
+        now_ms: i64,
+    ) -> Result<Vec<String>, StoreError> {
+        let skill = format!("{}.personal.{source_kind}", lang.as_str());
         let tx = self.conn.transaction()?;
         ensure_personal_skill(&tx, &skill, lang.as_str())?;
         let mut ids = Vec::new();
@@ -379,7 +397,7 @@ impl Store {
             tx.execute(
                 "INSERT INTO items (id, lang, skill_id, kind, target, en, lemmas, cefr, source_kind,
                    source_ref, created_at)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 'conversation', ?9, ?10)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?11, ?9, ?10)
                  ON CONFLICT (id) DO NOTHING",
                 params![
                     item.id,
@@ -391,7 +409,8 @@ impl Store {
                     to_json(&item.lemmas),
                     item.cefr,
                     item.source_ref,
-                    now_ms
+                    now_ms,
+                    source_kind
                 ],
             )?;
             ensure_item_answers(&tx, &item.id, &item.target, &item.en, now_ms)?;

@@ -105,6 +105,17 @@ pub const COMMANDS: &[&str] = &[
     "conversation_turn",
     "conversation_end",
     "conversation_add_word",
+    // Module 12: photo vocabulary and your media.
+    "photo_vocab",
+    "photo_save",
+    "media_import",
+    "media_transcribe",
+    "media_list",
+    "media_get",
+    "media_translate",
+    "media_translate_all",
+    "media_save_sentence",
+    "media_play",
 ];
 
 /// The event every AI command that changes the status emits it on, with the [`crate::ai::AiStatus`].
@@ -770,7 +781,7 @@ mod tests {
             serde_json::to_string(&status).unwrap(),
             r#"{"lang":"es","state":"not_published","version":null,"bytes":null,"size":null}"#
         );
-        assert_eq!(COMMANDS.len(), 70);
+        assert_eq!(COMMANDS.len(), 80);
         assert_eq!(COMMANDS[0], "app_start");
         assert_eq!(COMMANDS[22], "backup_import");
         assert_eq!(COMMANDS[23], "ai_status");
@@ -825,7 +836,17 @@ mod tests {
                 "conversation_transcribe",
                 "conversation_turn",
                 "conversation_end",
-                "conversation_add_word"
+                "conversation_add_word",
+                "photo_vocab",
+                "photo_save",
+                "media_import",
+                "media_transcribe",
+                "media_list",
+                "media_get",
+                "media_translate",
+                "media_translate_all",
+                "media_save_sentence",
+                "media_play"
             ]
         );
         assert_eq!(
@@ -955,4 +976,123 @@ pub struct AddedWord {
     pub item_id: String,
     /// False when the sentence was already one of the learner's items.
     pub added: bool,
+}
+
+// Module 12: photo vocabulary and your media.
+
+/// The event a media job emits after each chunk or translation, with a [`MediaProgress`].
+pub const MEDIA_PROGRESS_EVENT: &str = "media://progress";
+
+/// What `media://progress` carries, and what the end of a transcription returns.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MediaProgress {
+    pub media_id: String,
+    /// `transcribe` or `translate`.
+    pub kind: String,
+    pub done: u32,
+    pub total: u32,
+    /// After the first paid call: "about $0.0033 a call (measured)".
+    pub cost_line: Option<String>,
+}
+
+/// Result of `photo_vocab`: the words found, ticked when the model was at least half sure.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PhotoResult {
+    pub words: Vec<crate::ai::PhotoWord>,
+    pub cached: bool,
+    pub charge_micros: Option<i64>,
+    /// The size of the picture sent, after turning it upright and shrinking it.
+    pub width: u32,
+    pub height: u32,
+}
+
+/// A word the learner chose to keep, as `photo_save` takes it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PhotoWordIn {
+    pub en: String,
+    pub target: String,
+    #[serde(default)]
+    pub article: String,
+    #[serde(default)]
+    pub gender: String,
+    #[serde(default)]
+    pub plural: String,
+}
+
+/// Result of `photo_save`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PhotoSaved {
+    /// Words added as new items, each with its two new cards.
+    pub added: u32,
+    /// Words that were already items of the learner's.
+    pub already: u32,
+}
+
+/// Result of `media_import`: the file, the chunk plan and, for a metered provider with more than
+/// ten calls, the confirmation to show before transcribing.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MediaPlan {
+    pub media_id: String,
+    pub title: String,
+    pub duration_ms: u64,
+    pub minutes: u64,
+    pub chunks_total: u32,
+    pub chunks_done: u32,
+    /// The calls transcribing the rest takes.
+    pub calls: u32,
+    /// With a metered provider and more than ten calls: confirm first.
+    pub needs_confirmation: bool,
+    /// The confirmation's text ("This file is 23 minutes long. ...").
+    pub message: Option<String>,
+    /// Offer **Use the local model**.
+    pub can_use_local: bool,
+    /// The file was imported before: its transcript is kept.
+    pub existing: bool,
+}
+
+/// A file in `media_list`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MediaSummary {
+    pub media_id: String,
+    pub title: String,
+    pub duration_ms: u64,
+    pub chunks_total: u32,
+    pub chunks_done: u32,
+    pub sentences: u32,
+}
+
+/// A sentence of a transcript.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TranscriptSentence {
+    pub n: u32,
+    pub start_ms: u64,
+    pub end_ms: u64,
+    pub text: String,
+    pub translation: Option<String>,
+    /// Saved as an item of the learner's own.
+    pub saved: bool,
+}
+
+/// Result of `media_get`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Transcript {
+    pub media_id: String,
+    pub lang: String,
+    pub title: String,
+    pub duration_ms: u64,
+    pub chunks_total: u32,
+    pub chunks_done: u32,
+    /// "approximate timing" when the sentence times were interpolated.
+    pub timing_label: Option<String>,
+    pub sentences: Vec<TranscriptSentence>,
+    pub untranslated: u32,
+    /// **Translate all**'s confirmation ("This makes 42 calls to publik-fast, about $0.0037."),
+    /// when more than ten sentences are untranslated and the provider is metered.
+    pub translate_all_message: Option<String>,
+}
+
+/// Result of `media_translate_all`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TranslateAllResult {
+    pub translated: u32,
 }

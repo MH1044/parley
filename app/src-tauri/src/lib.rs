@@ -51,6 +51,7 @@ pub fn run() {
             state.with(|p| {
                 p.set_audio(state::desktop_audio(ended));
                 p.set_speaking(state::desktop_speaking());
+                p.set_media_opener(Arc::new(parley_audio::FileMedia));
             });
             app.manage(state);
             // The daily reminder: checked once a minute while Parley runs (module 20).
@@ -128,6 +129,16 @@ pub fn run() {
             commands::conversation::conversation_turn,
             commands::conversation::conversation_end,
             commands::conversation::conversation_add_word,
+            commands::photo::photo_vocab,
+            commands::photo::photo_save,
+            commands::media::media_import,
+            commands::media::media_transcribe,
+            commands::media::media_list,
+            commands::media::media_get,
+            commands::media::media_translate,
+            commands::media::media_translate_all,
+            commands::media::media_save_sentence,
+            commands::media::media_play,
         ])
         .build(tauri::generate_context!())
         .expect("Parley could not open its window");

@@ -27,11 +27,12 @@ use crate::srs::{
 };
 
 /// Every migration in order; migration `n` is `MIGRATIONS[n - 1]` and sets `user_version` to n.
-const MIGRATIONS: [&str; 4] = [
+const MIGRATIONS: [&str; 5] = [
     include_str!("migrations/0001_init.sql"),
     include_str!("migrations/0002_sessions.sql"),
     include_str!("migrations/0003_stories.sql"),
     include_str!("migrations/0004_conversations.sql"),
+    include_str!("migrations/0005_media.sql"),
 ];
 
 /// The columns of a card, in the order [`card_from_row`] reads them.
@@ -1507,11 +1508,11 @@ mod tests {
     }
 
     #[test]
-    fn a_new_file_gets_the_fifteen_tables_and_version_4() {
+    fn a_new_file_gets_the_seventeen_tables_and_version_5() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("parley.sqlite3");
         let store = Store::open(&path).unwrap();
-        assert_eq!(store.user_version().unwrap(), 4);
+        assert_eq!(store.user_version().unwrap(), 5);
         let tables = count(
             &store,
             "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN
@@ -1535,16 +1536,22 @@ mod tests {
              ('conversations','conversation_turns')",
         );
         assert_eq!(tables, 2, "the tables of 0004_conversations");
+        let tables = count(
+            &store,
+            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN
+             ('media','media_sentences')",
+        );
+        assert_eq!(tables, 2, "the tables of 0005_media");
         let all = count(
             &store,
             "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
         );
-        assert_eq!(all, 15);
+        assert_eq!(all, 17);
         let foreign_keys = count(&store, "PRAGMA foreign_keys");
         assert_eq!(foreign_keys, 1);
         drop(store);
         let again = Store::open(&path).unwrap();
-        assert_eq!(again.user_version().unwrap(), 4, "reopening runs nothing");
+        assert_eq!(again.user_version().unwrap(), 5, "reopening runs nothing");
     }
 
     #[test]
@@ -1558,7 +1565,7 @@ mod tests {
             .unwrap();
         drop(conn);
         let store = Store::open(&path).unwrap();
-        assert_eq!(store.user_version().unwrap(), 4);
+        assert_eq!(store.user_version().unwrap(), 5);
         assert_eq!(count(&store, "SELECT COUNT(*) FROM meta"), 1);
         assert_eq!(count(&store, "SELECT COUNT(*) FROM daily"), 0);
         assert_eq!(count(&store, "SELECT COUNT(*) FROM stories"), 0);

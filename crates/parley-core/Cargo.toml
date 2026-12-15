@@ -10,6 +10,7 @@ publish = false
 
 [dependencies]
 fsrs = { workspace = true }
+image = { workspace = true }
 jsonschema = { workspace = true }
 rusqlite = { workspace = true }
 rust-stemmers = { workspace = true }

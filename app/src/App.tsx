@@ -17,7 +17,9 @@ import Chat from './screens/Conversation/Chat'
 import ConversationList from './screens/Conversation/List'
 import DataError from './screens/DataError/DataError'
 import Lesson from './screens/Lesson/Lesson'
+import Media from './screens/Media/Media'
 import Onboarding from './screens/Onboarding/Onboarding'
+import Photo from './screens/Photo/Photo'
 import Path from './screens/Path/Path'
 import Review from './screens/Review/Review'
 import Settings from './screens/Settings/Settings'
@@ -188,6 +190,8 @@ export default function App() {
           }
           onStats={() => setNavigation((current) => open(current, { name: 'stats', lang }))}
           onConversations={() => setNavigation((current) => open(current, { name: 'conversations', lang }))}
+          onPhoto={() => setNavigation((current) => open(current, { name: 'photo', lang }))}
+          onMedia={() => setNavigation((current) => open(current, { name: 'media', lang }))}
           onSettings={(tab) => setNavigation((current) => open(current, { name: 'settings', lang, tab }))}
         />
       )
@@ -247,6 +251,12 @@ export default function App() {
       )
       break
     }
+    case 'photo':
+      body = <Photo key={step} lang={screen.lang} onBack={toPath(screen.lang)} />
+      break
+    case 'media':
+      body = <Media key={step} lang={screen.lang} onBack={toPath(screen.lang)} />
+      break
     case 'review_empty':
       body = <Review key={step} notice={screen.notice} onBack={toPath(screen.lang)} />
       break

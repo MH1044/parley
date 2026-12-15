@@ -49,6 +49,10 @@ interface Props {
   onStats: () => void
   /** Opens the Conversation tab (module 11). */
   onConversations?: () => void
+  /** Opens the Photo tab (module 12). */
+  onPhoto?: () => void
+  /** Opens the Your media tab (module 12). */
+  onMedia?: () => void
   /** Opens Settings, on its AI part when the learner chose their own key or a local model. */
   onSettings: (tab?: SettingsTab) => void
   /** Next lesson was pressed at a lesson end: take the Continue step once the path has loaded. */
@@ -64,6 +68,8 @@ export default function Path({
   onNothingToReview,
   onStats,
   onConversations,
+  onPhoto,
+  onMedia,
   onSettings,
   continueAtOnce = false,
   onContinued,
@@ -92,7 +98,8 @@ export default function Path({
   const [ai, setAi] = useState<AiStatus | null>(null)
   // The short panel the AI story opens while AI is not set up (module 16).
   const [storyPanel, setStoryPanel] = useState(false)
-  const [conversationPanel, setConversationPanel] = useState(false)
+  // The short panel an AI tab opens while AI is not set up (module 16): which tab it is for.
+  const [tabPanel, setTabPanel] = useState<'conversation' | 'photo' | 'media' | null>(null)
   // AI is set up: a provider chosen and agreed to (module 16's marks and panel).
   const aiReady = ai !== null && ai.provider !== 'unset' && !ai.needs_consent
   const [setup, setSetup] = useState(false)
@@ -230,13 +237,13 @@ export default function Path({
    * The Conversation tab (module 16, Scope 5): while AI is not set up it opens the short panel
    * first, before the consent dialog, and calls nothing.
    */
-  function openConversations() {
+  function openTab(tab: 'conversation' | 'photo' | 'media', open?: () => void) {
     if (!aiReady) {
-      afterSetup.current = () => onConversations?.()
-      setConversationPanel(true)
+      afterSetup.current = () => open?.()
+      setTabPanel(tab)
       return
     }
-    onConversations?.()
+    open?.()
   }
 
   /**
@@ -388,10 +395,30 @@ export default function Path({
           {onConversations && (
             <button
               type="button"
-              onClick={openConversations}
+              onClick={() => openTab('conversation', onConversations)}
               aria-label={aiReady ? undefined : aiLabel(t('path.conversations'))}
             >
               {t('path.conversations')}
+              {!aiReady && <AiMark />}
+            </button>
+          )}
+          {onPhoto && (
+            <button
+              type="button"
+              onClick={() => openTab('photo', onPhoto)}
+              aria-label={aiReady ? undefined : aiLabel(t('path.photo'))}
+            >
+              {t('path.photo')}
+              {!aiReady && <AiMark />}
+            </button>
+          )}
+          {onMedia && (
+            <button
+              type="button"
+              onClick={() => openTab('media', onMedia)}
+              aria-label={aiReady ? undefined : aiLabel(t('path.media'))}
+            >
+              {t('path.media')}
               {!aiReady && <AiMark />}
             </button>
           )}
@@ -532,15 +559,15 @@ export default function Path({
           }}
         />
       )}
-      {conversationPanel && (
+      {tabPanel && (
         <AiPanel
-          feature="conversation"
+          feature={tabPanel}
           onSetUp={() => {
-            setConversationPanel(false)
+            setTabPanel(null)
             setSetup(true)
           }}
           onNotNow={() => {
-            setConversationPanel(false)
+            setTabPanel(null)
             afterSetup.current = null
           }}
         />

@@ -1067,7 +1067,7 @@ fn item_id(lang: Lang, target: &str) -> String {
     format!("{}#p:{}", personal_conversation_skill(lang), &hash[..12])
 }
 
-fn lemma_keys(ctx_lang: Lang, forms: &Forms, text: &str) -> Vec<String> {
+pub(crate) fn lemma_keys(ctx_lang: Lang, forms: &Forms, text: &str) -> Vec<String> {
     let mut lemmas: Vec<String> = Vec::new();
     for token in tokenise(ctx_lang, text, forms) {
         let keys = if token.lemma_keys.is_empty() {

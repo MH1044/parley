@@ -67,10 +67,31 @@ pub(crate) fn call_charged<T: DeserializeOwned>(
     key_input: &Value,
     rules: &dyn Fn(&T) -> Result<(), RuleFailure>,
 ) -> (Result<Called<T>, AiError>, Option<i64>) {
+    call_charged_with(client, cache, feature, vars, key_input, &[], rules)
+}
+
+/// [`call_charged`] for a prompt whose user message also carries content parts after its text (an
+/// image, module 12): the user message becomes an array of the text part and `parts`.
+pub(crate) fn call_charged_with<T: DeserializeOwned>(
+    client: &dyn AiClient,
+    cache: &Cache,
+    feature: &Prompt,
+    vars: &BTreeMap<String, String>,
+    key_input: &Value,
+    parts: &[Value],
+    rules: &dyn Fn(&T) -> Result<(), RuleFailure>,
+) -> (Result<Called<T>, AiError>, Option<i64>) {
     // A prompt that does not render is a fault in the caller, caught by its tests; nothing is sent.
-    let Ok(messages) = feature.render(vars) else {
+    let Ok(mut messages) = feature.render(vars) else {
         return (Err(AiError::Invalid), None);
     };
+    if !parts.is_empty()
+        && let Some(user) = messages.last_mut()
+    {
+        let mut content = vec![serde_json::json!({"type": "text", "text": user.content.clone()})];
+        content.extend(parts.iter().cloned());
+        user.content = Value::Array(content);
+    }
     let kind = client.kind();
     let model = client.chat_model(&feature.tier);
     let key_json = cache_key_json(&feature.id, feature.version, kind, &model, key_input);

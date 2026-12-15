@@ -195,6 +195,42 @@ pub struct TurnDump {
     pub goals_done: Option<Vec<String>>,
 }
 
+/// A media file (module 12). `path` is where the file was found on this computer and is never
+/// backed up: it is always null here, and a restored file asks to be imported again to play.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct MediaDump {
+    pub id: String,
+    pub lang: String,
+    pub title: String,
+    pub file_sha256: String,
+    #[serde(default)]
+    pub path: Option<String>,
+    pub duration_ms: i64,
+    #[serde(default)]
+    pub chunks_total: i64,
+    #[serde(default)]
+    pub chunks_done: i64,
+    #[serde(default)]
+    pub provider: Option<String>,
+    #[serde(default)]
+    pub approximate: bool,
+    pub imported_at: i64,
+}
+
+/// One sentence of a media file's transcript.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct MediaSentenceDump {
+    pub media_id: String,
+    pub n: i64,
+    pub start_ms: i64,
+    pub end_ms: i64,
+    pub text: String,
+    #[serde(default)]
+    pub translation: Option<String>,
+    #[serde(default)]
+    pub item_id: Option<String>,
+}
+
 /// Every backed-up table, in the order a backup lists them. A table a backup leaves out is empty.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(default)]
@@ -214,6 +250,9 @@ pub struct Tables {
     /// Module 11; a backup made before it has none.
     pub conversations: Vec<ConversationDump>,
     pub conversation_turns: Vec<TurnDump>,
+    /// Module 12; a backup made before it has none.
+    pub media: Vec<MediaDump>,
+    pub media_sentences: Vec<MediaSentenceDump>,
 }
 
 /// What writing the rows into a new store kept and skipped.
@@ -247,6 +286,11 @@ fn rows<T>(
     let mut statement = conn.prepare(sql)?;
     let rows = statement.query_map([], map)?.collect::<Result<_, _>>()?;
     Ok(rows)
+}
+
+/// Items the learner made themselves: from a conversation, a photo or a media file.
+fn personal_source(source_kind: &str) -> bool {
+    matches!(source_kind, "conversation" | "photo" | "media")
 }
 
 fn exists(conn: &Connection, sql: &str, key: &str) -> Result<bool, StoreError> {
@@ -498,6 +542,39 @@ impl Store {
                     })
                 },
             )?,
+            media: self
+                .media_for_dump()?
+                .into_iter()
+                .map(|row| MediaDump {
+                    id: row.id,
+                    lang: row.lang.as_str().to_string(),
+                    title: row.title,
+                    file_sha256: row.file_sha256,
+                    path: None,
+                    duration_ms: row.duration_ms,
+                    chunks_total: i64::from(row.chunks_total),
+                    chunks_done: i64::from(row.chunks_done),
+                    provider: row.provider,
+                    approximate: row.approximate,
+                    imported_at: row.imported_at,
+                })
+                .collect(),
+            media_sentences: rows(
+                conn,
+                "SELECT media_id, n, start_ms, end_ms, text, translation, item_id
+                 FROM media_sentences ORDER BY media_id, n",
+                |row| {
+                    Ok(MediaSentenceDump {
+                        media_id: row.get(0)?,
+                        n: row.get(1)?,
+                        start_ms: row.get(2)?,
+                        end_ms: row.get(3)?,
+                        text: row.get(4)?,
+                        translation: row.get(5)?,
+                        item_id: row.get(6)?,
+                    })
+                },
+            )?,
         })
     }
 
@@ -543,7 +620,7 @@ impl Store {
         let skill_exists = "SELECT 1 FROM skills WHERE id = ?1";
         let item_exists = "SELECT 1 FROM items WHERE id = ?1";
         for item in &tables.items {
-            if item.source_kind == "conversation" && item.skill_id.contains(".personal.") {
+            if personal_source(&item.source_kind) && item.skill_id.contains(".personal.") {
                 super::conversations::ensure_personal_skill(&tx, &item.skill_id, &item.lang)?;
             }
             if !exists(&tx, skill_exists, &item.skill_id)? {
@@ -571,7 +648,7 @@ impl Store {
                     item.retired
                 ],
             )?;
-            if item.source_kind == "conversation" {
+            if personal_source(&item.source_kind) {
                 super::conversations::ensure_item_answers(
                     &tx,
                     &item.id,
@@ -788,6 +865,46 @@ impl Store {
                     turn.goals_done
                         .as_ref()
                         .map(|g| serde_json::to_string(g).expect("strings serialise"))
+                ],
+            )?;
+        }
+        for file in &tables.media {
+            tx.execute(
+                "INSERT INTO media (id, lang, title, file_sha256, path, duration_ms, chunks_total,
+                   chunks_done, provider, approximate, imported_at)
+                 VALUES (?1, ?2, ?3, ?4, NULL, ?5, ?6, ?7, ?8, ?9, ?10)
+                 ON CONFLICT (id) DO NOTHING",
+                params![
+                    file.id,
+                    file.lang,
+                    file.title,
+                    file.file_sha256,
+                    file.duration_ms,
+                    file.chunks_total,
+                    file.chunks_done,
+                    file.provider,
+                    i64::from(file.approximate),
+                    file.imported_at
+                ],
+            )?;
+        }
+        let media_exists = "SELECT 1 FROM media WHERE id = ?1";
+        for sentence in &tables.media_sentences {
+            if !exists(&tx, media_exists, &sentence.media_id)? {
+                continue;
+            }
+            tx.execute(
+                "INSERT INTO media_sentences (media_id, n, start_ms, end_ms, text, translation, item_id)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+                 ON CONFLICT (media_id, n) DO NOTHING",
+                params![
+                    sentence.media_id,
+                    sentence.n,
+                    sentence.start_ms,
+                    sentence.end_ms,
+                    sentence.text,
+                    sentence.translation,
+                    sentence.item_id
                 ],
             )?;
         }

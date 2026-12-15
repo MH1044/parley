@@ -82,6 +82,21 @@ pub async fn file_pick(app: tauri::AppHandle, kind: String) -> Result<Option<Str
                 .blocking_save_file()
         }
         "course_pack_import" => pack().blocking_pick_file(),
+        "photo" => app
+            .dialog()
+            .file()
+            .add_filter("Photo", &["jpg", "jpeg", "png", "webp"])
+            .blocking_pick_file(),
+        "media" => app
+            .dialog()
+            .file()
+            .add_filter(
+                "Audio or video",
+                &[
+                    "mp3", "m4a", "aac", "mp4", "m4v", "flac", "ogg", "oga", "wav", "mkv",
+                ],
+            )
+            .blocking_pick_file(),
         other => {
             return Err(AppError::new(
                 ErrorCode::InvalidInput,

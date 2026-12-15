@@ -19,10 +19,14 @@ export type Screen =
   | { name: 'conversations'; lang: string }
   /** A role-play in progress: left only through its own controls, like a lesson. */
   | { name: 'conversation'; lang: string; conversationId: string }
+  /** The Photo tab (module 12): words from a photo. */
+  | { name: 'photo'; lang: string }
+  /** The Your media tab (module 12): transcripts of files you own. */
+  | { name: 'media'; lang: string }
   | { name: 'settings'; lang: string; tab?: SettingsTab }
 
 /** A screen the history keeps: the path and the screens it opens. */
-export type Visit = Extract<Screen, { name: 'path' | 'review_empty' | 'stats' | 'conversations' | 'settings' }>
+export type Visit = Extract<Screen, { name: 'path' | 'review_empty' | 'stats' | 'conversations' | 'photo' | 'media' | 'settings' }>
 
 /** A screen the path opens and Back to my path or Esc leaves. */
 export type Secondary = Exclude<Visit, { name: 'path' }>
@@ -46,6 +50,8 @@ export function isVisit(screen: Screen): screen is Visit {
     screen.name === 'review_empty' ||
     screen.name === 'stats' ||
     screen.name === 'conversations' ||
+    screen.name === 'photo' ||
+    screen.name === 'media' ||
     screen.name === 'settings'
   )
 }

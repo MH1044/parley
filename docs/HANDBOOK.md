@@ -300,6 +300,47 @@ makes one more request. A conversation you leave is kept, and **Continue: {scena
 resumes it with every turn. A payment problem leaves your text in the box with the message and its
 one link, and the conversation can be resumed. Conversations are in the backup.
 
+**Photo.** The **Photo** button on the path turns a photo of things around you into a word list. While
+AI is not set up the button carries the "AI" mark and opens the short panel "A photo uses AI: about
+$0.009 with publik API, free with a local vision model." first, before the consent dialog. **Choose a
+photo** (JPEG, PNG or WebP) and press **Find words**: only then is anything sent. Parley first turns the
+photo upright, shrinks it so its long side is at most 1,568 pixels and writes it again as a plain JPEG,
+which leaves behind where it was taken and what took it; the photo itself is read once and never
+copied or kept. Each word comes back as the noun with its article (`die Tasse`), its English, its
+plural and its gender, the article coloured by gender and the gender also written out. Words the
+model was at least half sure of are ticked, the others are marked "not sure" and unticked, and a word
+whose article does not agree with its gender, or whose gender disagrees with the course's own word
+list, is dropped before you see it. **Save to my words** makes each ticked word a vocabulary item of
+your own with its two new cards; a word you already saved is not added twice. The same photo and course
+language again costs nothing. A local model that cannot read images says so: "This local model can't
+read images. Choose a vision model in Settings > AI."; with no connection and no local vision model:
+"Photo words need a connection or a local vision model."
+
+**Your media.** The **Your media** button on the path opens the audio and video files you imported
+(it carries the same "AI" mark and short panel while AI is not set up: "Transcribing a file uses AI:
+about $0.006 a minute with publik API, free with the local model."). **Choose a file** (MP3, AAC or
+M4A, MP4, FLAC, OGG Vorbis, WAV or MKV with those codecs; the file is read where it is and never copied)
+and Parley decodes its sound, which it plans into parts of at most 110 seconds, cut where the sound is
+quietest. A file of more than three hours is refused ("This file is longer than 3 hours. Split it
+first."), and one Parley cannot read says so. With publik API or your own key, a file of more than ten
+parts first shows its length, its number of calls and an estimate ("This file is 23 minutes long.
+Transcribing it with publik API makes 13 calls to ai.transcribe, about $0.14 (estimate).") with
+**Transcribe**, **Use the local model** and **Cancel**; nothing is sent before you press one of the
+first two. The parts go one at a time; after the first paid call the line becomes "about $0.0033 a call
+(measured)". If a part fails (a payment problem, no connection) the finished parts are kept and
+**Continue** resumes at the next one; a part is never paid for twice. The transcript is a list of
+sentences. Only a transcription model that returns the time of each segment (the `whisper-1` model of
+your own key) gives exact times; with the others (publik API's model, the local model) the times are
+spread over the part by the length of each sentence and the transcript says "approximate timing".
+Tap **Translate** on a sentence for its English (one request, kept for good, with the sentence before
+as context), **Translate all** for every sentence (above ten, with a metered provider, it first says
+"This makes 42 calls to publik-fast, about $0.0037."), **Play from here** to hear the original file from
+that sentence ("The original file has moved. Import it again to play it." if it was moved or the data
+came from a backup; importing the same file again keeps the transcript), and **Save to reviews** to
+make the sentence an item of your own with its two new cards (translated first if it has no
+translation). The transcripts and their translations are in the backup; the place of the file on your
+computer is not.
+
 **Your data.** Everything is in the app data folder (`org.parley.app` under `AppData\Roaming` on
 Windows, under `~/.local/share` on Linux): `parley.sqlite3` (your progress), `settings.json`,
 once downloaded, `packs/`, and, once AI is used, `cache/ai.sqlite3` (AI answers, so the same
@@ -881,4 +922,4 @@ so it is for you and the CI job that tests local Whisper, never for tests.
 
 ## Coming next
 
-In the order of `docs/ROADMAP.md`: photos and media.
+In the order of `docs/ROADMAP.md`: the Android build, then packaging and release.

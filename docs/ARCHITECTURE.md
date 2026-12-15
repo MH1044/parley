@@ -28,8 +28,8 @@ Every licence is checked again at the module that adds the dependency ("verify a
 | Resampling, WAV | `rubato` 5.1, `hound` 3.5 | MIT OR Apache-2.0; Apache-2.0 (checked 10; one maintainer each, ADR-0015) | 16 kHz mono for transcription |
 | OS voices | `tts` 0.26 on Windows, macOS and Android; Speech Dispatcher's `spd-say` command on Linux | MIT (Cargo.toml, checked 09) | WinRT (OneCore voices), AVFoundation, Android; default features off, so no Speech Dispatcher library and no Tolk backend (ADR-0014) |
 | Local transcription | `whisper-rs` 0.16 over whisper.cpp (optional, feature `local-whisper`), ggml Whisper models | Unlicense (moved to Codeberg); MIT; MIT (checked 10; ADR-0015) | Offline speaking checks |
-| Media decoding | `symphonia` | MPL-2.0 (verify 12) | Pure Rust; MP3, AAC, FLAC, Vorbis, WAV in MP4, MKV, OGG, WAV containers |
-| Images | `image` | MIT OR Apache-2.0 (verify 12) | Resize to 1568 px; re-encoding drops all metadata |
+| Media decoding | `symphonia` | MPL-2.0 (checked 12) | Pure Rust; MP3, AAC, FLAC, Vorbis, WAV in MP4, MKV, OGG, WAV containers |
+| Images | `image` | MIT OR Apache-2.0 (checked 12) | Resize to 1568 px; re-encoding drops all metadata |
 | Test references | `proptest`; `py-fsrs` run once with `uv` | MIT OR Apache-2.0; MIT (verify 02) | Property tests; recorded FSRS reference values |
 | Sentences | Tatoeba exports | CC BY 2.0 FR (tatoeba wiki, 2026-09-29) | Real sentences with translations and authors |
 | Word forms | Wiktionary through wiktextract (kaikki.org) | CC BY-SA 4.0 and GFDL (verify 01) | Inflected form to lemma |
@@ -196,7 +196,8 @@ CREATE TABLE conversation_turns (conversation_id TEXT NOT NULL REFERENCES conver
 CREATE TABLE media (id TEXT PRIMARY KEY, lang TEXT NOT NULL, title TEXT NOT NULL, file_sha256 TEXT NOT NULL,
   path TEXT,                             -- local only: never logged, never in a backup
   duration_ms INTEGER NOT NULL, chunks_total INTEGER NOT NULL, chunks_done INTEGER NOT NULL DEFAULT 0,
-  provider TEXT, imported_at INTEGER NOT NULL);
+  provider TEXT, approximate INTEGER NOT NULL DEFAULT 0,   -- sentence times interpolated (approximate timing)
+  imported_at INTEGER NOT NULL);
 CREATE TABLE media_sentences (media_id TEXT NOT NULL REFERENCES media(id), n INTEGER NOT NULL,
   start_ms INTEGER NOT NULL, end_ms INTEGER NOT NULL, text TEXT NOT NULL, translation TEXT, item_id TEXT,
   PRIMARY KEY (media_id, n));
@@ -272,7 +273,7 @@ Every command returns `Result<T, AppError>`; `AppError` serialises as
 |---|---|---|---|
 | `app_start` | | `Launch {onboarded, active_course?, notice?, sign_in}` (`sign_in`: the first screen is **Sign in with publik**) | 04, 21 |
 | `app_info` | | `{version, data_dir}` | 04 |
-| `file_pick` | `kind: backup_export/backup_import` | the chosen path or null (a native dialog opened from Rust) | 04 |
+| `file_pick` | `kind: backup_export/backup_import/course_pack_export/course_pack_import/photo/media` | the chosen path or null (a native dialog opened from Rust) | 04 |
 | `data_delete_all` | `confirm_text` (must be `delete`) | `()` | 04 |
 | `cache_clear` | `kind: ai/audio/all` | `{files_removed}` | 04, 09 |
 | `update_check` | | `{available?}` | 14 |
@@ -320,9 +321,11 @@ Every command returns `Result<T, AppError>`; `AppError` serialises as
 | `conversation_transcribe` | `conversation_id, recording_id` | `{text}` (editable before sending) | 11 |
 | `conversation_turn` | `conversation_id, text, spoken` | `TurnResult` (+ `conversation://delta`, `conversation://withdrawn`) | 11 |
 | `conversation_end` | `conversation_id` | `ConversationSummary` | 11 |
-| `photo_vocab` / `photo_save` | `lang, image_path` / `lang, words` | `PhotoResult` / `{added}` | 12 |
-| `media_import` / `media_transcribe` | `lang, path` / `media_id, confirmed` | `MediaPlan` / `()` (+ `media://progress`) | 12 |
-| `media_get` / `media_translate` / `media_save_sentence` | `media_id` / `media_id, n` / `media_id, n` | `Transcript` / `String` / `Item` | 12 |
+| `photo_vocab` / `photo_save` | `lang, image_path` / `lang, words` | `PhotoResult {words, cached, charge_micros, width, height}` / `{added, already}` | 12 |
+| `media_import` / `media_transcribe` | `lang, path` / `media_id, confirmed, local` | `MediaPlan` / `MediaProgress` (+ `media://progress`; called again it is **Continue**) | 12 |
+| `media_list` | `lang` | `[MediaSummary]` | 12 |
+| `media_get` / `media_translate` / `media_save_sentence` | `media_id` / `media_id, n` / `media_id, n` | `Transcript` / `String` / `AddedWord {item_id, added}` | 12 |
+| `media_play` | `media_id, n` | `()` (Play from here, from the original file) | 12 |
 | `media_translate_all` | `media_id, confirmed` | `{translated}` (+ `media://progress`) | 12 |
 | `publik_sign_in_start` / `publik_sign_in_check` | | `SignInStep {state: waiting/signed_in/unreachable/failed, message?}` (start shows publik's sign-in page inside the app, in a child window of the main one, never the browser, and reads the wallet again when it closes; on `signed_in` both record the sign-in, start usage counting and emit `ai://status`) | 21 |
 | `publik_get_plan` | `inside_url?` | `AiStatus` (**Get a plan** on a `402`: shows the plan page inside the app, the 402's own page when it is publik's, else the page of a wallet read now; the browser opens the top-up link only when publik gives no inside page; reads the wallet again when it closes) | 21 |

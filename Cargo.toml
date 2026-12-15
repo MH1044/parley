@@ -88,6 +88,12 @@ hound = "3.5"
 # Local transcription through whisper.cpp, only with the local-whisper feature (it needs cmake and
 # libclang); one maintainer, so ADR-0015 names the exit.
 whisper-rs = "0.16"
+# Photo preparation (module 12): decode, apply the EXIF orientation, resize and re-encode as baseline
+# JPEG, so no metadata survives; JPEG, PNG and WebP only, no default features.
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+# Media import (module 12): decoding the audio of a learner's own files (MP3, AAC and M4A, MP4, FLAC,
+# OGG Vorbis, WAV, MKV); pure Rust, MPL-2.0, already in the tree through rodio.
+symphonia = { version = "0.5", default-features = false, features = ["aac", "flac", "isomp4", "mkv", "mp3", "ogg", "pcm", "vorbis", "wav"] }
 unicode-normalization = "0.1"
 unicode-segmentation = "1"
 # test-only
@@ -100,3 +106,18 @@ tempfile = "3"
 codegen-units = 1
 lto = true
 strip = true
+
+# Photo preparation decodes, shrinks and re-encodes pictures of several megapixels, so the tests
+# of module 12 take minutes in an unoptimised build; these crates are built with optimisation.
+[profile.dev.package.image]
+opt-level = 3
+[profile.dev.package.zune-jpeg]
+opt-level = 3
+[profile.dev.package.zune-core]
+opt-level = 3
+[profile.dev.package.png]
+opt-level = 3
+[profile.dev.package.fdeflate]
+opt-level = 3
+[profile.dev.package.miniz_oxide]
+opt-level = 3

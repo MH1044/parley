@@ -94,6 +94,16 @@ export const COMMANDS = [
   'conversation_turn',
   'conversation_end',
   'conversation_add_word',
+  'photo_vocab',
+  'photo_save',
+  'media_import',
+  'media_transcribe',
+  'media_list',
+  'media_get',
+  'media_translate',
+  'media_translate_all',
+  'media_save_sentence',
+  'media_play',
 ] as const
 
 export type Command = (typeof COMMANDS)[number]
@@ -845,7 +855,13 @@ export function appInfo(): Promise<AppInfo> {
 
 /** The native file dialog for a backup; the chosen path, or null when cancelled. */
 export function filePick(
-  kind: 'backup_export' | 'backup_import' | 'course_pack_export' | 'course_pack_import',
+  kind:
+    | 'backup_export'
+    | 'backup_import'
+    | 'course_pack_export'
+    | 'course_pack_import'
+    | 'photo'
+    | 'media',
 ): Promise<string | null> {
   return call<string | null>('file_pick', { kind })
 }
@@ -1510,6 +1526,175 @@ export async function onConversationWithdrawn(
     const unlisten = await listen<{ conversation_id: string }>(
       CONVERSATION_WITHDRAWN_EVENT,
       (event) => handler(event.payload.conversation_id),
+    )
+    return typeof unlisten === 'function' ? unlisten : () => {}
+  } catch {
+    return () => {}
+  }
+}
+
+// Photo vocabulary and your media (module 12) -----------------------------------------------------
+
+/** A word found in a photo, after V2 to V6. */
+export interface PhotoWord {
+  en: string
+  /** The noun with its definite article: `die Tasse`. */
+  target: string
+  article: string
+  /** `m`, `f` or `n`. */
+  gender: string
+  /** The plural with its article: `die Tassen`. */
+  plural: string
+  confidence: number
+  /** At least half sure: shown ticked. */
+  ticked: boolean
+}
+
+export interface PhotoResult {
+  words: PhotoWord[]
+  cached: boolean
+  charge_micros: number | null
+  width: number
+  height: number
+}
+
+export interface PhotoWordIn {
+  en: string
+  target: string
+  article: string
+  gender: string
+  plural: string
+}
+
+export interface PhotoSaved {
+  added: number
+  already: number
+}
+
+export interface MediaPlan {
+  media_id: string
+  title: string
+  duration_ms: number
+  minutes: number
+  chunks_total: number
+  chunks_done: number
+  calls: number
+  needs_confirmation: boolean
+  /** "This file is 23 minutes long. Transcribing it with publik API makes 13 calls ..." */
+  message: string | null
+  can_use_local: boolean
+  existing: boolean
+}
+
+export interface MediaSummary {
+  media_id: string
+  title: string
+  duration_ms: number
+  chunks_total: number
+  chunks_done: number
+  sentences: number
+}
+
+export interface TranscriptSentence {
+  n: number
+  start_ms: number
+  end_ms: number
+  text: string
+  translation: string | null
+  saved: boolean
+}
+
+export interface Transcript {
+  media_id: string
+  lang: string
+  title: string
+  duration_ms: number
+  chunks_total: number
+  chunks_done: number
+  /** "approximate timing" when the sentence times were interpolated. */
+  timing_label: string | null
+  sentences: TranscriptSentence[]
+  untranslated: number
+  /** "This makes 42 calls to publik-fast, about $0.0037." above ten untranslated sentences. */
+  translate_all_message: string | null
+}
+
+export interface MediaProgress {
+  media_id: string
+  kind: 'transcribe' | 'translate'
+  done: number
+  total: number
+  /** "about $0.0033 a call (measured)" after the first paid call. */
+  cost_line: string | null
+}
+
+export const MEDIA_PROGRESS_EVENT = 'media://progress'
+
+/** The words in the photo at `imagePath` (a path from `filePick('photo')`). */
+export function photoVocab(lang: string, imagePath: string): Promise<PhotoResult> {
+  return call<PhotoResult>('photo_vocab', { lang, image_path: imagePath })
+}
+
+/** Save to my words: each becomes a vocabulary item with two new cards. */
+export function photoSave(lang: string, words: PhotoWordIn[]): Promise<PhotoSaved> {
+  return call<PhotoSaved>('photo_save', { lang, words })
+}
+
+/** Imports the file at `path`; a long file with a metered provider returns the confirmation. */
+export function mediaImport(lang: string, path: string): Promise<MediaPlan> {
+  return call<MediaPlan>('media_import', { lang, path })
+}
+
+/** Transcribes (or, called again, continues); `confirmed` answers the batch confirmation. */
+export function mediaTranscribe(
+  mediaId: string,
+  confirmed: boolean,
+  local: boolean,
+): Promise<MediaProgress> {
+  return call<MediaProgress>('media_transcribe', { media_id: mediaId, confirmed, local })
+}
+
+export function mediaList(lang: string): Promise<MediaSummary[]> {
+  return call<MediaSummary[]>('media_list', { lang })
+}
+
+export function mediaGet(mediaId: string): Promise<Transcript> {
+  return call<Transcript>('media_get', { media_id: mediaId })
+}
+
+/** A sentence in English; a stored translation makes no request. */
+export function mediaTranslate(mediaId: string, n: number): Promise<string> {
+  return call<string>('media_translate', { media_id: mediaId, n })
+}
+
+/** Translate all; above ten calls with a metered provider it needs `confirmed`. */
+export function mediaTranslateAll(
+  mediaId: string,
+  confirmed: boolean,
+): Promise<{ translated: number }> {
+  return call<{ translated: number }>('media_translate_all', {
+    media_id: mediaId,
+    confirmed,
+  })
+}
+
+/** Saves a sentence as an item of your own (translating it first when it has no translation). */
+export function mediaSaveSentence(mediaId: string, n: number): Promise<AddedWord> {
+  return call<AddedWord>('media_save_sentence', { media_id: mediaId, n })
+}
+
+/** Play from here: the original file from the sentence. */
+export function mediaPlay(mediaId: string, n: number): Promise<void> {
+  return call<void>('media_play', { media_id: mediaId, n })
+}
+
+/** Listens to a transcription's or translation's progress until the returned function is called. */
+export async function onMediaProgress(
+  handler: (progress: MediaProgress) => void,
+): Promise<() => void> {
+  try {
+    const unlisten = await listen<MediaProgress>(MEDIA_PROGRESS_EVENT, (event) =>
+      handler(event.payload),
     )
     return typeof unlisten === 'function' ? unlisten : () => {}
   } catch {

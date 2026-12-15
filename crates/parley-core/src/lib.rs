@@ -34,6 +34,7 @@ pub mod error;
 pub mod exercise;
 pub mod game;
 pub mod grading;
+pub mod image_prep;
 pub mod settings;
 pub mod speech;
 pub mod srs;

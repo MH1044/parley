@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "P9 photo to vocabulary answer (photo_vocab.v1)",
+  "description": "The answer of prompts/photo_vocab.v1.md (docs/PUBLIK-INTEGRATION.md §6.11, rule V1): one to twelve objects, each with its English noun, the target noun with its definite article, the article, the gender, the plural and a confidence; nothing else. V2 to V6 drop single objects afterwards.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["objects"],
+  "properties": {
+    "objects": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["en", "target", "article", "gender", "plural", "confidence"],
+        "properties": {
+          "en": { "type": "string", "minLength": 1, "maxLength": 60 },
+          "target": { "type": "string", "minLength": 1, "maxLength": 60 },
+          "article": { "type": "string", "minLength": 1, "maxLength": 8 },
+          "gender": { "enum": ["m", "f", "n"] },
+          "plural": { "type": "string", "maxLength": 60 },
+          "confidence": { "type": "number", "minimum": 0, "maximum": 1 }
+        }
+      }
+    }
+  }
+}

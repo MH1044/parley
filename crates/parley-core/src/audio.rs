@@ -56,6 +56,79 @@ impl fmt::Display for AudioError {
 
 impl std::error::Error for AudioError {}
 
+/// Why a media file could not be opened or played (module 12).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MediaError {
+    /// The file is not audio or video Parley can read, or has no audio track it can decode.
+    Unreadable,
+    /// The file is longer than three hours.
+    TooLong,
+    /// The file is not where it was.
+    Missing,
+}
+
+impl MediaError {
+    /// The message the learner sees.
+    pub fn message(self) -> &'static str {
+        match self {
+            MediaError::Unreadable => {
+                "Parley can't read this file's audio. It reads MP3, AAC or M4A, MP4, FLAC, OGG Vorbis, WAV, and MKV with those codecs."
+            }
+            MediaError::TooLong => "This file is longer than 3 hours. Split it first.",
+            MediaError::Missing => "The original file has moved. Import it again to play it.",
+        }
+    }
+}
+
+impl fmt::Display for MediaError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.message())
+    }
+}
+
+impl std::error::Error for MediaError {}
+
+/// A media file's audio, decoded to 16 kHz mono and planned into chunks of at most 110 s
+/// (docs/PUBLIK-INTEGRATION.md §6.12). It owns the decoded audio, so it is opened where it is
+/// used and dropped after.
+pub trait MediaFile: Send {
+    /// The audio's length.
+    fn duration_ms(&self) -> u64;
+    /// The SHA-256 (lowercase hex) of the file's bytes.
+    fn sha256(&self) -> &str;
+    /// How many chunks the plan has.
+    fn chunk_count(&self) -> u32;
+    /// Where chunk `i` starts and ends in the file.
+    fn chunk_span_ms(&self, i: u32) -> (u64, u64);
+    /// Chunk `i` as a 16 kHz mono 16-bit PCM WAV (at most 3,520,044 bytes).
+    fn chunk_wav(&self, i: u32) -> Vec<u8>;
+}
+
+/// Opens the learner's own audio and video files (module 12); the desktop app's implementation
+/// is `parley_audio::FileMedia`.
+pub trait MediaOpener: Send + Sync {
+    /// Decodes the file's audio track and plans its chunks. `TooLong` is returned as soon as the
+    /// length is known to be over three hours.
+    fn open(&self, path: &Path) -> Result<Box<dyn MediaFile>, MediaError>;
+    /// The audio from `start_ms`, at most `max_ms` long, as a 16 kHz mono WAV, to play from a
+    /// sentence. `Missing` when the file is not where it was.
+    fn clip(&self, path: &Path, start_ms: u64, max_ms: u64) -> Result<Vec<u8>, MediaError>;
+}
+
+/// Opens nothing (the default until the app sets its own): every file is unreadable.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct NoMedia;
+
+impl MediaOpener for NoMedia {
+    fn open(&self, _path: &Path) -> Result<Box<dyn MediaFile>, MediaError> {
+        Err(MediaError::Unreadable)
+    }
+
+    fn clip(&self, _path: &Path, _start_ms: u64, _max_ms: u64) -> Result<Vec<u8>, MediaError> {
+        Err(MediaError::Missing)
+    }
+}
+
 /// The operating system's voices.
 pub trait OsVoices: Send + Sync {
     fn list(&self) -> Vec<OsVoice>;

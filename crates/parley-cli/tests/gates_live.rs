@@ -586,3 +586,82 @@ fn live_g8() {
     );
     assert!(total <= max, "{total} micros > {max}");
 }
+
+/// `live_g7` (docs/modules/12-photo-vocabulary-and-your-media.md and docs/TESTING.md §6): the
+/// maintainer's object photos in `eval-data/photos/` (git-ignored) with `labels.json`, a list of
+/// `{"file", "lang", "words": ["die Tasse", ...]}`, each photo prepared as the app prepares it and
+/// sent through P9 on publik API. A label is correct when the answer has that exact noun with its
+/// article, which also checks its gender, because an article that disagrees with the gender is
+/// dropped; at least `[g7] correct_share` of the labels must be. The first answer's charge is
+/// printed, which is how the image call is found to be billed as chat or not. About $0.20.
+#[test]
+#[ignore = "live gate: spends money; run with scripts/gates/run --live G7"]
+fn live_g7() {
+    if !live() {
+        println!("live_g7: PARLEY_LIVE is not 1, so no request is made.");
+        return;
+    }
+    let dir = repo_root().join("eval-data/photos");
+    let Ok(labels) = fs::read_to_string(dir.join("labels.json")) else {
+        println!("live_g7: eval-data/photos/labels.json is missing, so there is nothing to ask.");
+        return;
+    };
+    let labels: Vec<Value> = serde_json::from_str(&labels).expect("labels.json is a JSON list");
+    let text = fs::read_to_string(repo_root().join("scripts/gates/thresholds.toml"))
+        .expect("scripts/gates/thresholds.toml");
+    let table: toml::Table = text.parse().expect("thresholds.toml parses");
+    let min = number(
+        table["g7"].as_table().expect("a [g7] table"),
+        "correct_share",
+    );
+    let scratch = tempfile::tempdir().expect("a scratch folder");
+    let client = publik_client(scratch.path().to_path_buf()).expect("publik API is set up");
+    let (mut right, mut asked) = (0usize, 0usize);
+    for (index, label) in labels.iter().enumerate() {
+        let lang: Lang = label["lang"]
+            .as_str()
+            .and_then(|l| l.parse().ok())
+            .expect("a language");
+        let root = repo_root().join(format!("content/{}", lang.as_str()));
+        let forms = Forms::load_tsv(
+            fs::read(root.join("forms.tsv"))
+                .expect("forms.tsv")
+                .as_slice(),
+        )
+        .expect("forms.tsv parses");
+        let syllabus = parse_syllabus(
+            "syllabus.yaml",
+            &fs::read_to_string(root.join("syllabus.yaml")).expect("syllabus.yaml"),
+        )
+        .expect("syllabus.yaml parses");
+        let bytes = fs::read(dir.join(label["file"].as_str().expect("a file"))).expect("a photo");
+        let image = parley_core::image_prep::prepare_photo(
+            &bytes,
+            parley_core::image_prep::PHOTO_LIMIT_BYTES,
+        )
+        .expect("the photo is prepared");
+        let ctx = parley_core::ai::PhotoCtx {
+            lang,
+            cefr: parley_core::content::Cefr::A1,
+            variety: syllabus.variety.clone(),
+        };
+        let cache = Cache::in_memory(Box::new(ZeroClock));
+        let (found, charge) =
+            parley_core::ai::photo_words_charged(&*client, &cache, &ctx, &image, &forms);
+        if index == 0 {
+            println!("live_g7: the first photo was charged {charge:?} micros");
+        }
+        let words: Vec<String> = found
+            .map(|f| f.value.into_iter().map(|w| w.target).collect())
+            .unwrap_or_default();
+        for wanted in label["words"].as_array().expect("a list of words") {
+            asked += 1;
+            if words.iter().any(|w| Some(w.as_str()) == wanted.as_str()) {
+                right += 1;
+            }
+        }
+    }
+    let share = right as f64 / asked.max(1) as f64;
+    println!("live_g7: {right} of {asked} words found with the right article ({share:.3})");
+    assert!(share >= min, "correct share {share:.3} < {min}");
+}

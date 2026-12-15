@@ -18,7 +18,9 @@ listen-and-type exercises, and say-this exercises that check, word by word, a se
 into the microphone, through your AI provider or a local Whisper model; a Conversations tab opens a
 role-play (a café, a shop, directions, a hotel, a doctor, a job interview) with a partner who answers
 at your level, streams and speaks each reply, corrects your mistakes, ticks your goals and ends with
-a summary that turns your mistakes into review items. The course covers A1 and A2 in
+a summary that turns your mistakes into review items; a Photo tab turns a photo of things around you into a
+word list with article, gender and plural, and a Your media tab transcribes an audio or video file you own
+into sentences you can tap to translate, play from and save to your reviews. The course covers A1 and A2 in
 Spanish, French and German
 (16 units and about 64 skills, 540 words and 520 example sentences per language, most of them real
 Tatoeba sentences), a labelled beta until native speakers have reviewed it. The sentence packs are
