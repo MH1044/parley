@@ -305,7 +305,7 @@ fn t08_check_release_notes() {
 fn t09_app_info_returns_the_version() {
     let info = parley_core::api::app_info(Path::new("data"));
     assert_eq!(info.version, workspace_version());
-    assert_eq!(info.version, "0.1.0");
+    assert_eq!(info.version, "0.2.0");
     assert_eq!(info.data_dir, "data");
 }
 
@@ -362,9 +362,10 @@ fn t12_adrs_and_documents_exist() {
         } else {
             "Accepted"
         };
+        // A later record may supersede an accepted one, in whole or in part (docs/adr/template.md).
         assert!(
-            status_line.contains(expected),
-            "{name}: expected {expected}, found {status_line:?}"
+            status_line.contains(expected) || status_line.contains("Superseded"),
+            "{name}: expected {expected} or Superseded, found {status_line:?}"
         );
     }
     assert!(root.join("docs").join("adr").join("template.md").is_file());
