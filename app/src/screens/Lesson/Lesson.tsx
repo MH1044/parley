@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { BackGuard } from '../../layout/BackGuard'
 import {
   aiStatus,
   asAppError,
@@ -1086,6 +1087,7 @@ export default function Lesson({
           </div>
         </div>
       )}
+      <BackGuard active={!summary} onLeave={() => void quit()} />
     </main>
     </VoiceContext.Provider>
   )

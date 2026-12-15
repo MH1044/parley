@@ -303,19 +303,23 @@ pub fn os_rate(range: RateRange, slow: bool, slow_speed: f64) -> f32 {
     rate.max(range.min).min(range.max)
 }
 
-/// The desktop platforms a voice can be missing on; each has its own way to add one.
+/// The platforms a voice can be missing on; each has its own way to add one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Platform {
     Windows,
     MacOs,
     Linux,
+    /// Phones and tablets running Android (module 13).
+    Android,
 }
 
 impl Platform {
     /// The platform this build is for (a compile-time fact, not a reading of the environment).
-    /// Every platform other than Windows and macOS gets the Linux help.
+    /// Every platform other than Windows, macOS and Android gets the Linux help.
     pub fn current() -> Platform {
-        if cfg!(target_os = "windows") {
+        if cfg!(target_os = "android") {
+            Platform::Android
+        } else if cfg!(target_os = "windows") {
             Platform::Windows
         } else if cfg!(target_os = "macos") {
             Platform::MacOs
@@ -338,6 +342,9 @@ pub fn no_voice_message(lang: Lang, platform: Platform) -> String {
         ),
         Platform::Linux => format!(
             "No {language} voice is installed. On Linux, install Speech Dispatcher and a {language} voice, or turn on natural voices."
+        ),
+        Platform::Android => format!(
+            "No {language} voice is installed. On Android, open Settings > System > Languages > Text-to-speech output and install a {language} voice, or turn on natural voices."
         ),
     }
 }
@@ -467,6 +474,7 @@ pub fn mic_permission_message(platform: Platform) -> String {
         Platform::Windows => "Parley can't use the microphone. Open Settings > Privacy & security > Microphone and allow desktop apps to use it.",
         Platform::MacOs => "Parley can't use the microphone. Open System Settings > Privacy & Security > Microphone and turn on Parley.",
         Platform::Linux => "Parley can't use the microphone. Check that it is connected, not muted, and not in use by another app.",
+        Platform::Android => "Parley needs the microphone for speaking exercises. Allow it in Android settings, or choose Can't speak now.",
     }
     .to_string()
 }

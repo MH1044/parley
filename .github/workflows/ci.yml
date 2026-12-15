@@ -1,6 +1,6 @@
 # CI (docs/TESTING.md §8): the full check on Windows and Linux for every push to main and every
-# pull request, the launch smoke (e2e), and local Whisper (whisper, module 10). Later modules add
-# the android and macos jobs.
+# pull request, the launch smoke (e2e), local Whisper (whisper, module 10) and the Android debug
+# build (android, module 13). A later module adds the macos job.
 
 name: CI
 
@@ -232,3 +232,55 @@ jobs:
       - name: tests with local Whisper
         # --show-output prints the speaking gate's mean (or its skip line) in the log.
         run: cargo test -p parley-audio --features local-whisper -- --show-output
+
+  # The Android debug build (module 13): the web front end, the Rust library for 64-bit ARM phones
+  # and the APK, on the runner's own Android SDK and NDK. The Gradle project is generated here
+  # (`tauri android init`) and given its permissions by scripts/android/patch-manifest.py.
+  android:
+    name: android (ubuntu-latest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Rust toolchain from rust-toolchain.toml, with the Android target
+        run: |
+          rustup toolchain install
+          rustup target add aarch64-linux-android
+          rustup show active-toolchain
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: android
+
+      - name: front end
+        run: |
+          npm ci --prefix app
+          npm --prefix app run build
+
+      - name: Tauri command line
+        run: cargo install tauri-cli --version "^2" --locked
+
+      - name: Android project
+        working-directory: app
+        run: |
+          export NDK_HOME="${ANDROID_NDK_HOME:-$ANDROID_NDK_LATEST_HOME}"
+          cargo tauri android init --ci
+          python3 ../scripts/android/patch-manifest.py src-tauri/gen/android/app/src/main/AndroidManifest.xml
+
+      - name: debug APK
+        working-directory: app
+        run: |
+          export NDK_HOME="${ANDROID_NDK_HOME:-$ANDROID_NDK_LATEST_HOME}"
+          cargo tauri android build --debug --apk --target aarch64
+          find src-tauri/gen/android -name '*.apk' -print

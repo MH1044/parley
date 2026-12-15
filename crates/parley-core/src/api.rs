@@ -708,6 +708,8 @@ pub struct SpeakingStatus {
     pub cost_line: String,
     pub speak_off_until: Option<i64>,
     pub local_available: bool,
+    /// Why local speech recognition is not offered, when the platform never offers it (Android).
+    pub local_notice: Option<String>,
     pub microphone: bool,
 }
 

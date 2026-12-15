@@ -101,6 +101,13 @@ disclosure version and the API dialect.
 - The learner's own key goes from the Settings field straight to the operating system's keychain
   (service `org.parley.app`, user `own_key`) and is never sent back to the interface; the field is
   never filled in again.
+- On Android there is no keychain this app can reach, so the own key is one JSON file in the app's
+  private storage (`secrets/own-key.json` under the app data folder, mode 0600), and the publik
+  credential is `publik/apps/parley.json` under the same folder, also mode 0600. Other apps cannot
+  read that folder, the manifest turns off cloud backup of it, and neither file is in a Parley
+  backup, `settings.json`, a log or anything the interface receives. The microphone is Android's
+  runtime permission; a `content://` file the picker returns is copied to `cache/`, decoded and
+  deleted at once.
 - The app token in `crates/parley-publik/publik-app-token.txt` is public by design: it can only
   mint keys capped to this app.
 - Keys never appear in error messages, the status object, events, or anything the interface

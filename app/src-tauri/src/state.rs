@@ -14,11 +14,10 @@ use std::time::Duration;
 use parley_audio::{MediaDecoder, Microphone, RodioPlayer, SystemVoices};
 use parley_core::ai::bundled_voices;
 use parley_core::app::{Config, Env, Parley};
-use parley_core::audio::{Audio, LocalTranscriber, Speaking};
+use parley_core::audio::{Audio, LocalTranscriber, Platform, Speaking};
 use parley_core::speech::bundled_models;
-use parley_publik::PublikEnv;
 use parley_publik::http::HttpNet;
-use parley_publik::keychain::OsKeychain;
+use parley_publik::platform::{keychain_for, publik_env_for};
 use parley_publik::service::{AiService, AiServiceConfig};
 
 use crate::bundled;
@@ -74,10 +73,11 @@ impl AppState {
             fs: Box::new(DirFs::new(data_dir.clone())),
             net: Box::new(HttpNet::new()),
         };
+        let platform = Platform::current();
         let ai = AiService::new(AiServiceConfig {
+            publik: publik_env_for(platform, &data_dir),
+            keychain: keychain_for(platform, &data_dir),
             data_dir,
-            publik: PublikEnv::from_process(),
-            keychain: Box::new(OsKeychain),
             rng: Box::new(time_seeded_rng()),
             backoff: AI_BACKOFF,
             app_version: parley_core::api::VERSION.to_string(),

@@ -9,13 +9,16 @@ rust-version.workspace = true
 publish = false
 
 [dependencies]
-keyring = { workspace = true }
 parley-core = { workspace = true }
 reqwest = { workspace = true }
 rustls = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 uuid = { workspace = true }
+
+# The operating system's keychain; Android keeps the own key in a private file instead.
+[target.'cfg(not(target_os = "android"))'.dependencies]
+keyring = { workspace = true }
 
 [dev-dependencies]
 sha2 = { workspace = true }

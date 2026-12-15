@@ -10,6 +10,7 @@ import {
 } from '../../api/commands'
 import { playSamples } from '../../sound/play'
 import { chime, goalChime, tick, tone } from '../../sound/tones'
+import { BackGuard } from '../../layout/BackGuard'
 import { t } from '../../strings'
 import Summary from '../Lesson/Summary'
 import { ReadingParagraph } from './Reading'
@@ -153,6 +154,7 @@ export default function Story({ started, onExit }: Props) {
           </button>
         )}
       </div>
+      <BackGuard active onLeave={onExit} />
     </main>
   )
 }

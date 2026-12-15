@@ -10,6 +10,8 @@
 //!   model server, implementing `parley_core::ai::AiClient`.
 //! - [`status`] and [`errors`]: the status object and the error mapping.
 //! - [`keychain`]: the own key in the operating system's keychain.
+//! - [`platform`]: where the credential and the own key live on each platform (Android keeps both in
+//!   the app's private storage).
 //! - [`service`]: everything the desktop app's `ai_*` commands do.
 //! - [`proof`]: `parley publik proof`, the maintainer's one real call.
 //!
@@ -19,6 +21,7 @@
 pub mod errors;
 pub mod http;
 pub mod keychain;
+pub mod platform;
 pub mod proof;
 pub mod providers;
 // Kept in the reference's own layout, so publik's later versions merge line by line.

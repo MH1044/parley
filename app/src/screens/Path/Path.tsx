@@ -30,6 +30,8 @@ import type { SettingsTab } from '../Settings/Settings'
 import { languageName, t } from '../../strings'
 import VoiceNote from '../../components/VoiceNote'
 import MasteredBadge from '../../components/MasteredBadge'
+import { BottomNav, SideNav } from '../../layout/BottomNav'
+import { useNarrow } from '../../layout/useNarrow'
 import { stateLabel } from './labels'
 import { levelOf } from './level'
 import SkillDetail from './SkillDetail'
@@ -101,6 +103,7 @@ export default function Path({
   // The short panel an AI tab opens while AI is not set up (module 16): which tab it is for.
   const [tabPanel, setTabPanel] = useState<'conversation' | 'photo' | 'media' | null>(null)
   // AI is set up: a provider chosen and agreed to (module 16's marks and panel).
+  const narrow = useNarrow()
   const aiReady = ai !== null && ai.provider !== 'unset' && !ai.needs_consent
   const [setup, setSetup] = useState(false)
   // The AI action that opened the consent dialog, run again after its Continue.
@@ -354,6 +357,50 @@ export default function Path({
     )
   }
 
+  const actions = (
+    <>
+      <button type="button" disabled={busy} onClick={() => void startReview()}>
+        {t('path.review', { due: path?.due ?? 0 })}
+      </button>
+      {onConversations && (
+        <button
+          type="button"
+          onClick={() => openTab('conversation', onConversations)}
+          aria-label={aiReady ? undefined : aiLabel(t('path.conversations'))}
+        >
+          {t('path.conversations')}
+          {!aiReady && <AiMark />}
+        </button>
+      )}
+      {onPhoto && (
+        <button
+          type="button"
+          onClick={() => openTab('photo', onPhoto)}
+          aria-label={aiReady ? undefined : aiLabel(t('path.photo'))}
+        >
+          {t('path.photo')}
+          {!aiReady && <AiMark />}
+        </button>
+      )}
+      {onMedia && (
+        <button
+          type="button"
+          onClick={() => openTab('media', onMedia)}
+          aria-label={aiReady ? undefined : aiLabel(t('path.media'))}
+        >
+          {t('path.media')}
+          {!aiReady && <AiMark />}
+        </button>
+      )}
+      <button type="button" onClick={onStats}>
+        {t('path.stats')}
+      </button>
+      <button type="button" onClick={() => onSettings()}>
+        {t('path.settings')}
+      </button>
+    </>
+  )
+
   return (
     <main className="path">
       <header className="path-header">
@@ -388,47 +435,7 @@ export default function Path({
         {path?.voice === false && voiceNote && (
           <VoiceNote lang={lang} onHowTo={() => onSettings('audio')} onDismiss={dismissVoiceNote} />
         )}
-        <nav className="actions">
-          <button type="button" disabled={busy} onClick={() => void startReview()}>
-            {t('path.review', { due: path?.due ?? 0 })}
-          </button>
-          {onConversations && (
-            <button
-              type="button"
-              onClick={() => openTab('conversation', onConversations)}
-              aria-label={aiReady ? undefined : aiLabel(t('path.conversations'))}
-            >
-              {t('path.conversations')}
-              {!aiReady && <AiMark />}
-            </button>
-          )}
-          {onPhoto && (
-            <button
-              type="button"
-              onClick={() => openTab('photo', onPhoto)}
-              aria-label={aiReady ? undefined : aiLabel(t('path.photo'))}
-            >
-              {t('path.photo')}
-              {!aiReady && <AiMark />}
-            </button>
-          )}
-          {onMedia && (
-            <button
-              type="button"
-              onClick={() => openTab('media', onMedia)}
-              aria-label={aiReady ? undefined : aiLabel(t('path.media'))}
-            >
-              {t('path.media')}
-              {!aiReady && <AiMark />}
-            </button>
-          )}
-          <button type="button" onClick={onStats}>
-            {t('path.stats')}
-          </button>
-          <button type="button" onClick={() => onSettings()}>
-            {t('path.settings')}
-          </button>
-        </nav>
+        {narrow ? <BottomNav>{actions}</BottomNav> : <SideNav>{actions}</SideNav>}
         {ai && ai.provider !== 'unset' && <AiChip status={ai} />}
       </header>
       {ai?.provider === 'unset' && (

@@ -1,0 +1,7 @@
+{
+  "identifier": "mobile",
+  "description": "The phone build gets the same core permissions as the desktop and nothing more: no filesystem, shell, dialog or HTTP permission. The microphone is the operating system's runtime permission, asked for by the app at the first speaking exercise, not a webview permission.",
+  "platforms": ["android", "iOS"],
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

@@ -146,7 +146,9 @@ export default function SpeakingSection() {
             {t('speaking.local')}
           </label>
         ) : (
-          status && <p className="hint">{t('speaking.local_unavailable')}</p>
+          status && (
+            <p className="hint">{status.local_notice ?? t('speaking.local_unavailable')}</p>
+          )
         )}
       </fieldset>
 

@@ -548,5 +548,10 @@
   "ai.settings.not_signed_in": "Not signed in.",
   "ai.settings.signed_in": "Signed in with publik.",
   "ai.settings.count_use": "Count my use for publik",
-  "ai.settings.count_use_help": "Tells publik when you open Parley and every 30 minutes while you use it. No computer name is sent."
+  "ai.settings.count_use_help": "Tells publik when you open Parley and every 30 minutes while you use it. No computer name is sent.",
+  "nav.bottom": "Bottom navigation",
+  "nav.side": "Side navigation",
+  "leave.title": "Leave this lesson? Your answers so far are saved.",
+  "leave.leave": "Leave",
+  "leave.stay": "Stay"
 }

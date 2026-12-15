@@ -14,6 +14,7 @@
 
 mod capture;
 mod chunk;
+mod content_media;
 mod decode;
 mod media_decode;
 mod os_tts;
@@ -32,6 +33,7 @@ pub use chunk::{
     MAX_CHUNK_SAMPLES, MEDIA_RATE_HZ, MIN_CHUNK_SAMPLES, MediaPlan, QUIET_WINDOW_SAMPLES,
     plan_media,
 };
+pub use content_media::{ContentCopier, ContentMedia};
 pub use decode::{MediaDecoder, decode_mono_i16};
 pub use media_decode::{DecodedFile, FileMedia};
 pub use os_tts::SystemVoices;

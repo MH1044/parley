@@ -24,6 +24,7 @@ use tauri::{Emitter, Manager, RunEvent};
 /// reminder (module 20), and every command of `parley_core::api::COMMANDS`. Only one copy
 /// runs: a second launch brings this window to the front and exits. Quitting stops a take in
 /// progress and removes the takes unless the learner keeps them.
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = tauri::Builder::default();
     // One copy at a time. Two copies would share the data folder and `parley.sqlite3`, and on

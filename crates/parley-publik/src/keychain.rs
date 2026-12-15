@@ -18,14 +18,18 @@ pub const SERVICE: &str = "org.parley.app";
 /// The keychain entry's user name.
 pub const USER: &str = "own_key";
 
-/// The operating system's keychain: service `org.parley.app`, user `own_key`.
+/// The operating system's keychain: service `org.parley.app`, user `own_key`. Not built for
+/// Android, which keeps the key in a private file instead ([`FileKeychain`]).
+#[cfg(not(target_os = "android"))]
 #[derive(Debug, Default, Clone, Copy)]
 pub struct OsKeychain;
 
+#[cfg(not(target_os = "android"))]
 fn entry() -> Result<keyring::Entry, String> {
     keyring::Entry::new(SERVICE, USER).map_err(|e| e.to_string())
 }
 
+#[cfg(not(target_os = "android"))]
 impl Keychain for OsKeychain {
     fn get(&self) -> Result<Option<String>, String> {
         match entry()?.get_password() {
@@ -43,6 +47,85 @@ impl Keychain for OsKeychain {
         match entry()?.delete_credential() {
             Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
             Err(e) => Err(e.to_string()),
+        }
+    }
+}
+
+/// Where the own key lives on Android, which has no keychain this app can reach: one JSON file in
+/// the app's private storage (`<app data>/secrets/own-key.json`, mode 0600 where the system has
+/// modes). Other apps cannot read that folder, and `settings.json`, backups and logs never hold it.
+#[derive(Debug, Clone)]
+pub struct FileKeychain {
+    path: std::path::PathBuf,
+}
+
+impl FileKeychain {
+    /// The file under `data_dir`.
+    pub fn new(data_dir: &std::path::Path) -> FileKeychain {
+        FileKeychain {
+            path: data_dir.join("secrets").join("own-key.json"),
+        }
+    }
+
+    /// The file's path.
+    pub fn path(&self) -> &std::path::Path {
+        &self.path
+    }
+}
+
+fn io_text(e: &std::io::Error) -> String {
+    e.kind().to_string()
+}
+
+impl Keychain for FileKeychain {
+    fn get(&self) -> Result<Option<String>, String> {
+        let text = match std::fs::read_to_string(&self.path) {
+            Ok(text) => text,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+            Err(e) => return Err(io_text(&e)),
+        };
+        let value: serde_json::Value =
+            serde_json::from_str(&text).map_err(|_| "the key file is damaged".to_string())?;
+        Ok(value
+            .get("own_key")
+            .and_then(serde_json::Value::as_str)
+            .map(str::to_string)
+            .filter(|s| !s.is_empty()))
+    }
+
+    fn set(&self, secret: &str) -> Result<(), String> {
+        use std::io::Write;
+        let dir = self.path.parent().ok_or("no folder")?;
+        std::fs::create_dir_all(dir).map_err(|e| io_text(&e))?;
+        let tmp = self.path.with_extension("json.part");
+        let _ = std::fs::remove_file(&tmp);
+        let mut options = std::fs::OpenOptions::new();
+        options.write(true).create_new(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.mode(0o600);
+        }
+        let body = serde_json::json!({ "own_key": secret }).to_string();
+        let written = options.open(&tmp).and_then(|mut file| {
+            file.write_all(body.as_bytes())
+                .and_then(|()| file.sync_all())
+        });
+        if let Err(e) = written {
+            let _ = std::fs::remove_file(&tmp);
+            return Err(io_text(&e));
+        }
+        std::fs::rename(&tmp, &self.path).map_err(|e| {
+            let _ = std::fs::remove_file(&tmp);
+            io_text(&e)
+        })
+    }
+
+    fn delete(&self) -> Result<(), String> {
+        match std::fs::remove_file(&self.path) {
+            Ok(()) => Ok(()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+            Err(e) => Err(io_text(&e)),
         }
     }
 }

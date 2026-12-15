@@ -822,6 +822,8 @@ export interface SpeakingStatus {
   speak_off_until: number | null
   /** This build has local Whisper. */
   local_available: boolean
+  /** Why local speech recognition is not offered, when the platform never offers it (Android). */
+  local_notice: string | null
   /** A microphone exists. */
   microphone: boolean
 }

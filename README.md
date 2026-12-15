@@ -2,7 +2,8 @@
 
 Learn Spanish, French or German from English by reading, listening, speaking and holding short
 conversations, with spaced repetition underneath. Free and open source, for Windows, Linux and
-macOS, with Android to follow.
+macOS, with Android in progress (the code and the CI build are in; it has not yet been run on a
+phone).
 
 **Status: pre-alpha.** The offline app works end to end: onboarding with a placement test, the
 learning path, lessons and reviews with honest grading, the streak and stats, settings, backup and

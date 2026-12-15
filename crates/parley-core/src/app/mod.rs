@@ -15,7 +15,7 @@ use std::sync::Arc;
 use serde_json::json;
 
 use crate::api::{self, AppInfo, CacheCleared, ExportSummary, ImportReport, Launch};
-use crate::audio::{Audio, MediaOpener, NoMedia, Speaking};
+use crate::audio::{Audio, MediaOpener, NoMedia, Platform, Speaking};
 use crate::backup::{Backup, BackupError, parse_backup};
 use crate::content::{
     Forms, Item, Lang, Numbers, Stories, Syllabus, derive_items, load_number_words, load_numbers,
@@ -25,7 +25,8 @@ use crate::env::{Clock, Fs, FsError, Net, Rng};
 use crate::error::{AppError, ErrorCode};
 use crate::exercise::LessonRun;
 use crate::settings::{
-    AiSettings, SETTINGS_FILE, SETTINGS_NOTICE, Settings, apply_patch, parse_settings,
+    AiSettings, SETTINGS_FILE, SETTINGS_NOTICE, Settings, apply_patch, default_settings,
+    parse_settings,
 };
 use crate::srs::{Placement, SkillState};
 use crate::store::{Store, StoreError};
@@ -173,6 +174,8 @@ pub(crate) struct ActivePlacement {
 
 /// The app's state and every command's logic.
 pub struct Parley {
+    /// The platform this app runs on (a compile-time fact outside tests).
+    pub(crate) platform: Platform,
     pub(crate) config: Config,
     pub(crate) env: Env,
     pub(crate) content: BTreeMap<Lang, Arc<Course>>,
@@ -300,14 +303,14 @@ fn remove_file(fs: &dyn Fs, path: &str) -> Result<bool, AppError> {
 
 /// The settings in `settings.json`, and whether the notice shows: a missing file gives the
 /// defaults quietly; a file that cannot be read or parsed gives the defaults and the notice.
-fn load_settings(fs: &dyn Fs) -> (Settings, bool) {
+fn load_settings(fs: &dyn Fs, platform: Platform) -> (Settings, bool) {
     match fs.read(Path::new(SETTINGS_FILE)) {
         Ok(bytes) => match parse_settings(&bytes) {
             Ok(settings) => (settings, false),
-            Err(_) => (Settings::default(), true),
+            Err(_) => (default_settings(platform), true),
         },
-        Err(FsError::NotFound(_)) => (Settings::default(), false),
-        Err(FsError::Io(_)) => (Settings::default(), true),
+        Err(FsError::NotFound(_)) => (default_settings(platform), false),
+        Err(FsError::Io(_)) => (default_settings(platform), true),
     }
 }
 
@@ -316,6 +319,12 @@ impl Parley {
     /// store that cannot be opened is reported by `app_start` and every later command; a
     /// settings file that cannot be read gives the defaults and a notice.
     pub fn new(config: Config, env: Env) -> Parley {
+        Parley::new_on(config, env, Platform::current())
+    }
+
+    /// `new` for a platform other than the one this build runs on: its first-run settings and its
+    /// local speech notice (module 13's tests choose Android on a desktop runner).
+    pub fn new_on(config: Config, env: Env, platform: Platform) -> Parley {
         let content = config
             .courses
             .iter()
@@ -323,8 +332,9 @@ impl Parley {
             .filter(|(lang, course)| course.syllabus.lang == *lang)
             .collect();
         let store = Store::open(&config.data_dir.join(STORE_FILE)).map_err(|e| e.to_string());
-        let (settings, settings_notice) = load_settings(&*env.fs);
+        let (settings, settings_notice) = load_settings(&*env.fs, platform);
         Parley {
+            platform,
             config,
             env,
             content,
@@ -493,7 +503,7 @@ impl Parley {
                 first_failure.get_or_insert(e);
             }
         }
-        (self.settings, self.settings_notice) = load_settings(fs);
+        (self.settings, self.settings_notice) = load_settings(fs, self.platform);
         self.store = Store::open(&self.config.data_dir.join(STORE_FILE)).map_err(|e| e.to_string());
         if let Some(failure) = first_failure {
             return Err(failure);

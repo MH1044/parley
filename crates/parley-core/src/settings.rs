@@ -17,6 +17,7 @@ use jsonschema::Validator;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::audio::Platform;
 use crate::error::{AppError, ErrorCode};
 use crate::grading::AccentLeniency;
 use crate::srs::SrsParams;
@@ -252,6 +253,16 @@ impl Default for Settings {
             reminder: ReminderSettings::default(),
         }
     }
+}
+
+/// The settings of a first run on `platform` (module 13): the defaults, with word bank answers on
+/// Android, where typing on a phone keyboard is the slower way in.
+pub fn default_settings(platform: Platform) -> Settings {
+    let mut settings = Settings::default();
+    if platform == Platform::Android {
+        settings.answer_input = "word_bank".into();
+    }
+    settings
 }
 
 /// **Remind me each day at {time}** (module 20): off by default, at 19:00 local time.

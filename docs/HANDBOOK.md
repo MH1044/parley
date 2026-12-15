@@ -366,6 +366,29 @@ keychain. A settings file that cannot be read gives the default settings and
 says so once. A data file that cannot be opened shows "Parley could not open its data file." with
 **Restore a backup** and **Show details**.
 
+### Parley on Android
+
+The phone build is the same app with a touch layout. It is in progress: the code, the narrow layout
+and the CI build are in the repository, and it has not yet been run on a phone or an emulator.
+
+- Below 600 px wide (a phone held upright) Review, Conversations, Photo, Your media, Stats and
+  Settings sit in a bar along the bottom, each at least 48 px tall; wider windows keep them in the
+  path's header. The layout follows the window's width, so a narrow desktop window gets it too.
+- A first run on Android answers with the **word bank** (change it in Settings, Lessons). Your saved
+  choice is never overwritten.
+- The system **Back** button during a lesson or a story asks "Leave this lesson? Your answers so
+  far are saved." with **Leave** and **Stay**.
+- Voices are the phone's text-to-speech voices; if one is missing the message points at Settings,
+  System, Languages, Text-to-speech output.
+- **Speaking** asks Android for the microphone the first time a speaking exercise needs it. If it is
+  refused the message says "Parley needs the microphone for speaking exercises. Allow it in Android
+  settings, or choose Can't speak now." Local speech recognition is not offered on Android: the
+  Speaking settings say "Local speech recognition is not available on Android, so speaking checks
+  use your AI provider."
+- Your own key and the publik credential are kept in the app's private storage (see `SECURITY.md`).
+- Photos and media come from Android's own picker, which also offers the camera. A file from the
+  picker is copied to the cache only while it is decoded.
+
 ### The command line
 
 Every command prints one JSON object on standard output and exits 0 on success, 1 on a content

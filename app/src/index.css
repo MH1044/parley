@@ -1059,3 +1059,55 @@ button.match.pair-wrong {
   max-height: 80vh;
   overflow-y: auto;
 }
+
+/* Module 13: the narrow layout (below 600 px wide, chosen in useNarrow by width, not platform).
+   The bottom navigation is fixed to the lower edge; every control in it, and every exercise
+   control, is at least 48 dp (CSS px) tall and wide. */
+.bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: space-around;
+  gap: 0.25rem;
+  padding: 0.25rem 0.5rem calc(0.25rem + env(safe-area-inset-bottom, 0px));
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  z-index: 20;
+}
+
+.bottom-nav button {
+  flex: 1 1 0;
+  min-width: 48px;
+  min-height: 48px;
+  font-size: 0.8125rem;
+  padding: 0.25rem 0.125rem;
+}
+
+@media (max-width: 599px) {
+  .path,
+  .lesson,
+  .story {
+    padding-bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  button,
+  [role='button'],
+  input[type='checkbox'],
+  input[type='radio'],
+  select {
+    min-height: 48px;
+  }
+
+  .lesson .actions,
+  .story .actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .lesson .actions button,
+  .story .actions button {
+    width: 100%;
+  }
+}

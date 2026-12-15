@@ -59,7 +59,41 @@ and **Stay**.
 
 - The Android WebView renders the same React app; narrow layout is chosen by width, not platform,
   so it is testable in Vitest.
-- Decisions are filled in here during implementation.
+- Decisions (2026-12-15):
+  - `Platform` (already the core's way to tell the OS-specific help messages apart) gains `Android`;
+    `Platform::current()` is a compile-time fact. `Parley::new_on(config, env, platform)` is `new`
+    for a chosen platform, which is how tests run Android on a desktop runner.
+  - `default_settings(platform)` is in `settings.rs`; a first run (no `settings.json`, or one that
+    cannot be read) takes it, a saved file is never changed by it.
+  - `whisper_models()` returns an empty list on Android, and `speaking_status` carries
+    `local_notice` (the message of the spec), which the Speaking settings show in place of the
+    generic line. No command was added, so the three command lists are unchanged.
+  - `credential_location`, `keychain_for`, `publik_env_for` and `device_label_for` are in
+    `parley-publik/src/platform.rs`, not in `publik.rs`, which stays the reference module's own
+    layout. On Android `publik_dir` is `<app data>/publik`, so the credential, the telemetry id and
+    the consent file are all app-private. The own key is `FileKeychain` (`secrets/own-key.json`,
+    written to a part file with mode 0600 and renamed). `OsKeychain` and the `keyring` dependency
+    are not built for Android.
+  - The microphone refusal on Android is the spec's message, which names **Can't speak now**; the
+    refusal is `CaptureError::Permission`, which `parley-audio` already derives from the backend.
+    cpal 0.18 has an AAudio backend for Android (verified in its sources); the OS voices are `tts`'s
+    Android backend (verified: it depends on `jni` and `ndk-context`).
+  - The "side navigation" of the acceptance test is the path header's action bar (`SideNav`); on a
+    narrow window the same buttons are drawn in `BottomNav` instead, so no behaviour is duplicated.
+    `useNarrow` reads `window.innerWidth` (below 600) and follows `resize`.
+  - The system Back button reaches the web view as a history step. `BackGuard` keeps one sentinel
+    history entry on top while a lesson or a story is open, asks "Leave this lesson? Your answers so
+    far are saved." on the step, and puts the sentinel back; **Leave** saves exactly as Quit does.
+    It is in the lesson and the story, not in role-play, whose own **Leave for now** saves a
+    summary.
+  - `content://` files: `ContentMedia` (parley-audio) wraps `FileMedia`, copies through a
+    `ContentCopier` into `cache/import-N.<ext>`, decodes, and deletes the copy on every path out
+    (a drop guard), for `open` and for `clip`. Tests use a fake copier.
+  - The Gradle project is not committed: CI generates it (`tauri android init --ci`) and
+    `scripts/android/patch-manifest.py` adds INTERNET, RECORD_AUDIO, a non-required microphone
+    feature and `allowBackup="false"`. Minimum SDK 24 is set in `tauri.conf.json`
+    (`bundle.android.minSdkVersion`).
+  - `parley_app` is a `staticlib`, `cdylib` and `rlib`, and `run` is the mobile entry point.
 
 ## Acceptance tests
 
@@ -87,4 +121,28 @@ job; a manual checklist on an emulator or device.
 
 ## Status
 
-Planned
+In progress (2026-12-15). Done and tested on this machine: `Platform::Android` and its messages,
+the word bank default, no local Whisper and its notice, the app-private credential and own-key
+files, the device label, the `content://` copy-and-delete, the narrow layout with the bottom
+navigation, the back-button question, the mobile capability, the manifest patch script and the CI
+`android` job (acceptance tests 2 to 10).
+
+Left, and why:
+
+- Acceptance 1 and 11 (the debug APK builds in CI; the manual emulator run). This machine has the
+  Android SDK platform 35 and build tools, and JDK 17, but no NDK, no emulator and no Tauri CLI, and
+  `tauri android init` needs the NDK, so no Android build or run was possible here. The CI job is
+  written but has not been seen to pass; its first run may need small fixes (NDK path variable,
+  Gradle).
+- The runtime `RECORD_AUDIO` request on the first speaking exercise. The permission is declared and
+  a refusal reaches the learner as the message above, but the Kotlin side that shows Android's
+  prompt before the first take (a small Tauri plugin, or a `MainActivity` hook) needs the generated
+  project to write and test.
+- The `ContentCopier` that reads a `content://` address through the activity's content resolver
+  (the Rust side and its tests are done; the Android implementation needs JNI and a device).
+- TLS on Android: reqwest verifies certificates with `rustls-platform-verifier`, which on Android
+  needs its Kotlin component added to Gradle and one `init` call at start-up (its README), or a
+  switch of root store. To be decided and tested with the first emulator run.
+- Opening publik's sign-in page in a second window (`gate.rs`) is a desktop feature; Android
+  allows one web view, so the sign-in gate's page needs an in-window version on Android. The gate
+  is skippable, so Android still starts.

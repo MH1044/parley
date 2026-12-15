@@ -56,6 +56,9 @@ pub(crate) type Downloads = Arc<Mutex<HashSet<String>>>;
 
 // Messages (docs/modules/10-speaking-and-pronunciation.md, Messages).
 
+/// Why the Speaking settings offer no local speech recognition on Android (module 13).
+pub const LOCAL_WHISPER_UNAVAILABLE_ANDROID: &str = "Local speech recognition is not available on Android, so speaking checks use your AI provider.";
+
 fn no_microphone() -> AppError {
     AppError::new(
         ErrorCode::NoMicrophone,
@@ -149,13 +152,12 @@ fn already_downloading() -> AppError {
 }
 
 /// A capture error as the learner sees it.
-fn capture_error(e: CaptureError) -> AppError {
+fn capture_error(e: CaptureError, platform: Platform) -> AppError {
     match e {
         CaptureError::NoDevice => no_microphone(),
-        CaptureError::Permission => AppError::new(
-            ErrorCode::MicPermission,
-            mic_permission_message(Platform::current()),
-        ),
+        CaptureError::Permission => {
+            AppError::new(ErrorCode::MicPermission, mic_permission_message(platform))
+        }
         CaptureError::Backend(_) => cannot_record(),
         CaptureError::TooQuiet => too_quiet(),
         CaptureError::NotRecording => nothing_recorded(),
@@ -384,13 +386,17 @@ impl Parley {
         self.speaking
             .capture
             .start(max_s * 1000, on_level, on_limit)
-            .map_err(capture_error)
+            .map_err(|e| capture_error(e, self.platform))
     }
 
     /// Stops the take and keeps it: `cache/recordings/<id>.wav`, its id and SHA-256 in memory.
     /// Nothing is sent anywhere.
     pub fn mic_stop(&mut self) -> Result<Recording, AppError> {
-        let take = self.speaking.capture.stop().map_err(capture_error)?;
+        let take = self
+            .speaking
+            .capture
+            .stop()
+            .map_err(|e| capture_error(e, self.platform))?;
         let id = take_id(&mut *self.env.rng);
         self.env
             .fs
@@ -775,7 +781,12 @@ impl Parley {
 
     /// One entry per model of the registry: its size, whether it is downloaded, and whether it is
     /// the chosen one.
+    /// On Android the list is empty: local speech recognition is not offered there
+    /// ([`LOCAL_WHISPER_UNAVAILABLE_ANDROID`]).
     pub fn whisper_models(&self) -> Vec<ModelInfo> {
+        if self.platform == Platform::Android {
+            return Vec::new();
+        }
         let listed = self.env.fs.list(Path::new(WHISPER_DIR)).unwrap_or_default();
         self.speaking
             .models
@@ -883,7 +894,9 @@ impl Parley {
                 .get("speak")
                 .copied()
                 .filter(|until| now < *until),
-            local_available: self.speaking.whisper.is_some(),
+            local_available: self.platform != Platform::Android && self.speaking.whisper.is_some(),
+            local_notice: (self.platform == Platform::Android)
+                .then(|| LOCAL_WHISPER_UNAVAILABLE_ANDROID.to_string()),
             microphone: self.speaking.capture.has_device(),
         }
     }
