@@ -15,16 +15,20 @@ export type Screen =
   | { name: 'story'; lang: string; started: LessonStarted }
   | { name: 'review_empty'; lang: string; notice: string }
   | { name: 'stats'; lang: string }
+  /** The Conversation tab (module 11): the scenarios of the course. */
+  | { name: 'conversations'; lang: string }
+  /** A role-play in progress: left only through its own controls, like a lesson. */
+  | { name: 'conversation'; lang: string; conversationId: string }
   | { name: 'settings'; lang: string; tab?: SettingsTab }
 
 /** A screen the history keeps: the path and the screens it opens. */
-export type Visit = Extract<Screen, { name: 'path' | 'review_empty' | 'stats' | 'settings' }>
+export type Visit = Extract<Screen, { name: 'path' | 'review_empty' | 'stats' | 'conversations' | 'settings' }>
 
 /** A screen the path opens and Back to my path or Esc leaves. */
 export type Secondary = Exclude<Visit, { name: 'path' }>
 
 /** A lesson or a story: left only through its own controls, never by back or forward. */
-export type Activity = Extract<Screen, { name: 'lesson' | 'story' }>
+export type Activity = Extract<Screen, { name: 'lesson' | 'story' | 'conversation' }>
 
 /**
  * The screen showing and the screens visited, oldest first, with the one the learner is at.
@@ -41,6 +45,7 @@ export function isVisit(screen: Screen): screen is Visit {
     screen.name === 'path' ||
     screen.name === 'review_empty' ||
     screen.name === 'stats' ||
+    screen.name === 'conversations' ||
     screen.name === 'settings'
   )
 }

@@ -1,0 +1,10 @@
+{
+  "chunks": [
+    "{\"rep",
+    "ly\": \"Muy bien, un caf\\u00",
+    "e9 con le",
+    "che. ¿Algo para co",
+    "mer?\", \"reply_en\": \"Very good, a coffee with milk. Anything to eat?\", \"correction\": {\"original\": \"una caf\\u00e9\", \"corrected\": \"un caf\\u00e9\", ",
+    "\"explanation_en\": \"Caf\\u00e9 is masculine: un caf\\u00e9.\", \"tags\": [\"gender\"]}, \"goals_done\": [\"greet\", \"order_drink\"], \"end\": false}"
+  ]
+}

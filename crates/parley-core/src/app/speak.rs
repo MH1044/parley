@@ -70,7 +70,7 @@ fn cannot_record() -> AppError {
     )
 }
 
-fn too_quiet() -> AppError {
+pub(super) fn too_quiet() -> AppError {
     AppError::new(
         ErrorCode::TooQuiet,
         "We didn't hear anything. Try again a little closer to the microphone.",
@@ -187,6 +187,16 @@ fn take_file(id: &str) -> String {
 pub enum SpeakBegin {
     Done(SpeakResult),
     Pending(TranscribeJob),
+}
+
+/// What beginning the transcription of a take gives: the transcript already held for it, or the
+/// job to make.
+pub(crate) enum Begun {
+    Held {
+        text: String,
+        transcriber: Transcriber,
+    },
+    Job(TranscribeJob),
 }
 
 /// One local transcription: the transcriber, the model file (absolute), the take, and the key its
@@ -522,6 +532,26 @@ impl Parley {
         if !matches!(exercise.body, Body::Speak { .. }) {
             return Err(not_speaking());
         }
+        match self.begin_transcription(session_id, exercise_id, lang, recording_id, local, ai)? {
+            Begun::Held { text, transcriber } => self
+                .scored(session_id, exercise_id, &text, transcriber, true, None)
+                .map(SpeakBegin::Done),
+            Begun::Job(job) => Ok(SpeakBegin::Pending(job)),
+        }
+    }
+
+    /// The transcription of a take, begun: the transcript already held for its key (no request,
+    /// I5), or the call or local transcription to make with no lock held. Shared by speaking
+    /// checks and conversation turns, which differ only in what they do with the text.
+    pub(crate) fn begin_transcription(
+        &mut self,
+        session_id: &str,
+        exercise_id: &str,
+        lang: Lang,
+        recording_id: &str,
+        local: bool,
+        ai: Option<AiAccess>,
+    ) -> Result<Begun, AppError> {
         let wav = self.take_bytes(recording_id)?;
         let sha256 = self
             .takes
@@ -535,16 +565,10 @@ impl Parley {
                     return Err(no_local_build());
                 };
                 if let Some(text) = self.transcripts.get(&work.key).cloned() {
-                    return self
-                        .scored(
-                            session_id,
-                            exercise_id,
-                            &text,
-                            Transcriber::Local,
-                            true,
-                            None,
-                        )
-                        .map(SpeakBegin::Done);
+                    return Ok(Begun::Held {
+                        text,
+                        transcriber: Transcriber::Local,
+                    });
                 }
                 TranscribeJob {
                     session_id: session_id.to_string(),
@@ -557,16 +581,10 @@ impl Parley {
                 let kind = client.kind();
                 let key = transcribe_key(kind, &model, &sha256, lang);
                 if let Some(text) = self.transcripts.get(&key).cloned() {
-                    return self
-                        .scored(
-                            session_id,
-                            exercise_id,
-                            &text,
-                            Transcriber::Provider,
-                            true,
-                            None,
-                        )
-                        .map(SpeakBegin::Done);
+                    return Ok(Begun::Held {
+                        text,
+                        transcriber: Transcriber::Provider,
+                    });
                 }
                 let attempt = 1 + self.failed_attempts.get(&key).copied().unwrap_or(0);
                 let fallback = if use_local {
@@ -587,7 +605,18 @@ impl Parley {
                 }
             }
         };
-        Ok(SpeakBegin::Pending(job))
+        Ok(Begun::Job(job))
+    }
+
+    /// Whether a charge made under `id` counts in a cost the learner sees: a lesson or story in
+    /// progress, or a conversation that has not ended.
+    pub(crate) fn counts_cost(&mut self, id: &str) -> bool {
+        self.runs.contains_key(id)
+            || self.story_runs.contains_key(id)
+            || open_store(&mut self.store)
+                .ok()
+                .and_then(|store| store.conversation(id).ok().flatten())
+                .is_some_and(|row| row.ended_at.is_none())
     }
 
     /// Records a take's charge in `transcribe_charges` (the cost line) and, while the run is in
@@ -601,7 +630,7 @@ impl Parley {
             self.env.clock.now_ms(),
         );
         let _ = cache.add_transcribe_charge(charge);
-        if self.runs.contains_key(session_id)
+        if self.counts_cost(session_id)
             && let Ok(store) = open_store(&mut self.store)
         {
             let _ = store.add_session_cost(session_id, charge);
@@ -678,7 +707,25 @@ impl Parley {
         job: TranscribeJob,
         outcome: TranscribeOutcome,
     ) -> Result<SpeakResult, AppError> {
-        let (text, transcriber, notice) = match outcome.answer {
+        let (text, transcriber, notice) = self.transcript_of(&job, outcome)?;
+        self.scored(
+            &job.session_id,
+            &job.exercise_id,
+            &text,
+            transcriber,
+            false,
+            notice,
+        )
+    }
+
+    /// The text a transcription gave, held under its take's key, with who made it and the
+    /// notice to show; or the error of a failed one. The charge is recorded either way.
+    pub(crate) fn transcript_of(
+        &mut self,
+        job: &TranscribeJob,
+        outcome: TranscribeOutcome,
+    ) -> Result<(String, Transcriber, Option<String>), AppError> {
+        Ok(match outcome.answer {
             Answer::Provider { key, reply } => {
                 // A 200 the client could not read at all (its own `Invalid`) counts like a
                 // transcript that fails the schema: the next check must send attempt n + 1's
@@ -700,15 +747,7 @@ impl Parley {
                 self.transcripts.insert(key, text.clone());
                 (text, Transcriber::Local, notice)
             }
-        };
-        self.scored(
-            &job.session_id,
-            &job.exercise_id,
-            &text,
-            transcriber,
-            false,
-            notice,
-        )
+        })
     }
 
     /// `speak_check` in one go (the CLI and tests): begin, the transcription when there is one,

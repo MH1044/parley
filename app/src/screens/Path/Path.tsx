@@ -47,6 +47,8 @@ interface Props {
   /** A review found nothing due: its notice. */
   onNothingToReview: (notice: string) => void
   onStats: () => void
+  /** Opens the Conversation tab (module 11). */
+  onConversations?: () => void
   /** Opens Settings, on its AI part when the learner chose their own key or a local model. */
   onSettings: (tab?: SettingsTab) => void
   /** Next lesson was pressed at a lesson end: take the Continue step once the path has loaded. */
@@ -61,6 +63,7 @@ export default function Path({
   onStart,
   onNothingToReview,
   onStats,
+  onConversations,
   onSettings,
   continueAtOnce = false,
   onContinued,
@@ -89,6 +92,7 @@ export default function Path({
   const [ai, setAi] = useState<AiStatus | null>(null)
   // The short panel the AI story opens while AI is not set up (module 16).
   const [storyPanel, setStoryPanel] = useState(false)
+  const [conversationPanel, setConversationPanel] = useState(false)
   // AI is set up: a provider chosen and agreed to (module 16's marks and panel).
   const aiReady = ai !== null && ai.provider !== 'unset' && !ai.needs_consent
   const [setup, setSetup] = useState(false)
@@ -220,6 +224,19 @@ export default function Path({
       setWriting(null)
       setBusy(false)
     }
+  }
+
+  /**
+   * The Conversation tab (module 16, Scope 5): while AI is not set up it opens the short panel
+   * first, before the consent dialog, and calls nothing.
+   */
+  function openConversations() {
+    if (!aiReady) {
+      afterSetup.current = () => onConversations?.()
+      setConversationPanel(true)
+      return
+    }
+    onConversations?.()
   }
 
   /**
@@ -368,6 +385,16 @@ export default function Path({
           <button type="button" disabled={busy} onClick={() => void startReview()}>
             {t('path.review', { due: path?.due ?? 0 })}
           </button>
+          {onConversations && (
+            <button
+              type="button"
+              onClick={openConversations}
+              aria-label={aiReady ? undefined : aiLabel(t('path.conversations'))}
+            >
+              {t('path.conversations')}
+              {!aiReady && <AiMark />}
+            </button>
+          )}
           <button type="button" onClick={onStats}>
             {t('path.stats')}
           </button>
@@ -501,6 +528,19 @@ export default function Path({
           }}
           onNotNow={() => {
             setStoryPanel(false)
+            afterSetup.current = null
+          }}
+        />
+      )}
+      {conversationPanel && (
+        <AiPanel
+          feature="conversation"
+          onSetUp={() => {
+            setConversationPanel(false)
+            setSetup(true)
+          }}
+          onNotNow={() => {
+            setConversationPanel(false)
             afterSetup.current = null
           }}
         />

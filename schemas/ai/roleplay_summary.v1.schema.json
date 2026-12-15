@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "P8 role-play summary answer (roleplay_summary.v1)",
+  "description": "The answer of prompts/roleplay_summary.v1.md (docs/PUBLIK-INTEGRATION.md §6.10, rule M1): a short English summary, the learner's mistakes with corrections, and proposed review items. The counts are rule M2, not part of the schema, so a summary with too many entries is refused as a whole.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["summary_en", "mistakes", "new_items"],
+  "properties": {
+    "summary_en": { "type": "string", "minLength": 1, "maxLength": 600 },
+    "mistakes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["original", "corrected", "explanation_en"],
+        "properties": {
+          "original": { "type": "string", "minLength": 1, "maxLength": 300 },
+          "corrected": { "type": "string", "minLength": 1, "maxLength": 300 },
+          "explanation_en": { "type": "string", "minLength": 1, "maxLength": 300 }
+        }
+      }
+    },
+    "new_items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["target", "en", "lemmas", "kind"],
+        "properties": {
+          "target": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "en": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "lemmas": { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 60 } },
+          "kind": { "enum": ["vocab", "phrase"] }
+        }
+      }
+    }
+  }
+}

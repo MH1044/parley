@@ -429,20 +429,20 @@ fn user_version(conn: &Connection) -> i64 {
 
 // Bullet 1: an empty file gets the seven tables with §4's columns, their indexes and foreign
 // keys. Since module 03 a new file also runs migration 0002 (five more tables) and since module 07
-// migration 0003 (stories), so it opens at user_version 3 with the seven tables among thirteen;
-// opening it again keeps version 3.
+// migration 0003 (stories) and since module 11 migration 0004 (conversations), so it opens at user_version 4 with the seven tables among fifteen;
+// opening it again keeps version 4.
 #[test]
 fn t01_migration_creates_the_seven_tables_of_architecture_section_4() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("parley.sqlite3");
     {
         let store = ok(Store::open(&path));
-        assert_eq!(ok(store.user_version()), 3);
+        assert_eq!(ok(store.user_version()), 4);
     }
     assert!(path.is_file(), "open creates the file");
 
     let conn = Connection::open(&path).unwrap();
-    assert_eq!(user_version(&conn), 3);
+    assert_eq!(user_version(&conn), 4);
     let expected_names: Vec<String> = architecture_tables()
         .iter()
         .map(|(name, _)| name.to_string())
@@ -450,8 +450,8 @@ fn t01_migration_creates_the_seven_tables_of_architecture_section_4() {
     let tables = user_tables(&conn);
     assert_eq!(
         tables.len(),
-        13,
-        "the tables of 0001_init, 0002_sessions and 0003_stories"
+        15,
+        "the tables of 0001_init, 0002_sessions, 0003_stories and 0004_conversations"
     );
     for name in &expected_names {
         assert!(tables.contains(name), "{name} of 0001_init is in the file");
@@ -526,12 +526,12 @@ fn t01_migration_creates_the_seven_tables_of_architecture_section_4() {
     let again = ok(Store::open(&path));
     assert_eq!(
         ok(again.user_version()),
-        3,
+        4,
         "nothing is pending on a second open"
     );
     drop(again);
     let in_memory = ok(Store::open_in_memory());
-    assert_eq!(ok(in_memory.user_version()), 3);
+    assert_eq!(ok(in_memory.user_version()), 4);
 }
 
 /// SQL as written, with `--` comments removed, whitespace collapsed and no space next to

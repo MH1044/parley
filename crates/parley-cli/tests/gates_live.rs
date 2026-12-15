@@ -390,3 +390,199 @@ fn live_g2() {
     );
     assert!(p95 <= p95_s, "p95 {p95:.1} s > {p95_s} s");
 }
+
+// ---------------------------------------------------------------------------------------------
+// Module 11: G5 role-play and G8 daily cost.
+// ---------------------------------------------------------------------------------------------
+
+/// What the scripted learner says in the `cafe` and `shop` scenarios, one line a turn.
+const CAFE_LINES: [&str; 10] = [
+    "Hola, buenos días.",
+    "Quiero un café con leche, por favor.",
+    "¿Qué tiene para comer?",
+    "Una tostada, por favor.",
+    "Sí, con tomate.",
+    "No, nada más.",
+    "¿Cuánto es?",
+    "Aquí tiene.",
+    "Muchas gracias.",
+    "Adiós, hasta luego.",
+];
+
+const SHOP_LINES: [&str; 10] = [
+    "Buenas tardes.",
+    "Busco una camiseta.",
+    "Es para mí.",
+    "Una talla mediana, por favor.",
+    "¿Tiene otro color?",
+    "Me gusta la azul.",
+    "¿Cuánto cuesta?",
+    "Es un poco cara, pero la compro.",
+    "Pago con tarjeta.",
+    "Gracias, adiós.",
+];
+
+/// `[g5]` of scripts/gates/thresholds.toml: (turns_per_scenario, valid_share, first_delta_p50_s).
+fn g5_thresholds() -> (usize, f64, f64) {
+    let text = fs::read_to_string(repo_root().join("scripts/gates/thresholds.toml"))
+        .expect("scripts/gates/thresholds.toml");
+    let table: toml::Table = text.parse().expect("thresholds.toml parses");
+    let g5 = table["g5"].as_table().expect("a [g5] table");
+    (
+        number(g5, "turns_per_scenario") as usize,
+        number(g5, "valid_share"),
+        number(g5, "first_delta_p50_s"),
+    )
+}
+
+fn error_message(error: &parley_core::ai::RoleplayError) -> String {
+    parley_core::error::AppError::from(error.clone()).message
+}
+
+/// One scripted conversation of the Spanish course on publik API: (valid turns, first-delta
+/// times, the conversation's cost in micros after its summary).
+fn scripted_conversation(
+    client: &dyn AiClient,
+    scenario_id: &str,
+    lines: &[&str],
+) -> (usize, Vec<Duration>, i64) {
+    use parley_core::ai::{
+        RoleplayCtx, bundled_scenarios, conversation_turn, end_conversation, known_lemmas,
+        start_conversation,
+    };
+    let dir = repo_root().join("content/es");
+    let syllabus = parse_syllabus(
+        "syllabus.yaml",
+        &fs::read_to_string(dir.join("syllabus.yaml")).unwrap(),
+    )
+    .expect("the syllabus parses");
+    let forms = Forms::load_tsv(&fs::read(dir.join("forms.tsv")).unwrap()[..]).unwrap();
+    let numbers = fs::read_to_string(dir.join("numbers.yaml"))
+        .map(|text| load_numbers(&text).expect("numbers.yaml loads"))
+        .unwrap_or_default();
+    let mut store = Store::open_in_memory().expect("an in-memory store");
+    store
+        .start_course(&syllabus, &forms, 0)
+        .expect("the course starts");
+    let introduced: Vec<String> = syllabus
+        .skills()
+        .take(12)
+        .map(|(_, skill)| skill.id.clone())
+        .collect();
+    let scenario = bundled_scenarios()
+        .iter()
+        .find(|s| s.id == scenario_id)
+        .expect("a bundled scenario");
+    let ctx = RoleplayCtx {
+        scenario,
+        lang: Lang::Es,
+        syllabus: &syllabus,
+        forms: &forms,
+        numbers: &numbers,
+        known_lemmas: known_lemmas(&syllabus, &introduced),
+        personal_lemmas: Vec::new(),
+    };
+    let date = parley_core::env::local_date_at(0, 0);
+    let id = format!("c-gate-{scenario_id}");
+    start_conversation(&mut store, &ctx, &id, 0, date).expect("the conversation starts");
+    let cache = Cache::in_memory(Box::new(ZeroClock));
+    let (mut valid, mut first_deltas) = (0usize, Vec::new());
+    for line in lines {
+        let started = Instant::now();
+        let mut first: Option<Duration> = None;
+        let result = conversation_turn(
+            client,
+            &cache,
+            &mut store,
+            &ctx,
+            &id,
+            line,
+            false,
+            0,
+            &mut |_| {
+                first.get_or_insert_with(|| started.elapsed());
+            },
+        );
+        match result {
+            Ok(done) => {
+                valid += 1;
+                if let Some(first) = first {
+                    first_deltas.push(first);
+                }
+                if done.end {
+                    break;
+                }
+            }
+            Err(error) => println!("live_g5: {scenario_id}: {}", error_message(&error)),
+        }
+    }
+    let _ = end_conversation(client, &cache, &mut store, &ctx, &id, 0);
+    let cost = store
+        .conversation(&id)
+        .expect("a conversation row")
+        .map_or(0, |row| row.cost_micros);
+    (valid, first_deltas, cost)
+}
+
+#[test]
+#[ignore = "live gate: spends money; run with scripts/gates/run --live G5"]
+fn live_g5() {
+    if !live() {
+        println!("live_g5: PARLEY_LIVE is not 1, so no request is made.");
+        return;
+    }
+    let (turns, valid_min, p50_max) = g5_thresholds();
+    let scratch = tempfile::tempdir().expect("a scratch folder");
+    let client = publik_client(scratch.path().to_path_buf()).expect("publik API is set up");
+    let (mut valid, mut asked) = (0usize, 0usize);
+    let mut deltas: Vec<Duration> = Vec::new();
+    for (scenario, lines) in [("cafe", CAFE_LINES), ("shop", SHOP_LINES)] {
+        let lines = &lines[..turns.min(lines.len())];
+        let (ok, firsts, _) = scripted_conversation(&*client, scenario, lines);
+        valid += ok;
+        asked += lines.len();
+        deltas.extend(firsts);
+    }
+    deltas.sort();
+    let p50 = deltas
+        .get(deltas.len() / 2)
+        .map_or(f64::INFINITY, Duration::as_secs_f64);
+    let share = valid as f64 / asked as f64;
+    println!("live_g5: {valid} of {asked} turns valid ({share:.3}); first delta p50 {p50:.2} s");
+    assert!(share >= valid_min, "valid share {share:.3} < {valid_min}");
+    assert!(p50 <= p50_max, "first delta p50 {p50:.2} s > {p50_max} s");
+}
+
+/// The documented per-call figures of docs/PUBLIK-INTEGRATION.md §8 for the rest of a daily
+/// session, in micros: one fresh lesson (P1), ten judged answers (P3), ten natural sentences (P5)
+/// and five speaking checks (P6).
+const DAILY_OTHER_MICROS: i64 = 15_000 + 10 * 150 + 10 * 540 + 5 * 540;
+
+#[test]
+#[ignore = "live gate: spends money; run with scripts/gates/run --live G8"]
+fn live_g8() {
+    if !live() {
+        println!("live_g8: PARLEY_LIVE is not 1, so no request is made.");
+        return;
+    }
+    let text = fs::read_to_string(repo_root().join("scripts/gates/thresholds.toml"))
+        .expect("scripts/gates/thresholds.toml");
+    let table: toml::Table = text.parse().expect("thresholds.toml parses");
+    let max = number(
+        table["g8"].as_table().expect("a [g8] table"),
+        "max_daily_micros",
+    ) as i64;
+    let scratch = tempfile::tempdir().expect("a scratch folder");
+    let client = publik_client(scratch.path().to_path_buf()).expect("publik API is set up");
+    // The conversation of a scripted daily learner is measured (ten turns and its summary); the
+    // other features of the day are counted at their documented figures.
+    let (_, _, conversation) = scripted_conversation(&*client, "cafe", &CAFE_LINES);
+    let total = conversation + DAILY_OTHER_MICROS;
+    println!(
+        "live_g8: conversation {} + the rest of the day {} = {}",
+        parley_core::ai::format_dollars(conversation),
+        parley_core::ai::format_dollars(DAILY_OTHER_MICROS),
+        parley_core::ai::format_dollars(total)
+    );
+    assert!(total <= max, "{total} micros > {max}");
+}

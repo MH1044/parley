@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "P7 role-play turn answer (roleplay_turn.v1)",
+  "description": "The answer of prompts/roleplay_turn.v1.md (docs/PUBLIK-INTEGRATION.md §6.9, rule R1): the partner's reply in the course language and its English translation, a correction of the learner's last message or null, the ids of every goal done so far, and whether the conversation ends.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["reply", "reply_en", "correction", "goals_done", "end"],
+  "properties": {
+    "reply": { "type": "string", "minLength": 1, "maxLength": 400 },
+    "reply_en": { "type": "string", "minLength": 1, "maxLength": 400 },
+    "correction": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["original", "corrected", "explanation_en", "tags"],
+          "properties": {
+            "original": { "type": "string", "minLength": 1, "maxLength": 300 },
+            "corrected": { "type": "string", "minLength": 1, "maxLength": 300 },
+            "explanation_en": { "type": "string", "minLength": 1, "maxLength": 300 },
+            "tags": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "accent",
+                  "spelling",
+                  "agreement",
+                  "gender",
+                  "conjugation",
+                  "tense",
+                  "word_order",
+                  "missing_word",
+                  "extra_word",
+                  "wrong_word",
+                  "meaning",
+                  "register"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "goals_done": { "type": "array", "items": { "type": "string", "maxLength": 40 } },
+    "end": { "type": "boolean" }
+  }
+}

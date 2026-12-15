@@ -97,6 +97,14 @@ pub const COMMANDS: &[&str] = &[
     "exercise_right_this_once",
     // A speaking exercise checked by ear, with no AI (added after testing).
     "speak_self_check",
+    // Module 11: conversation role-play.
+    "scenario_list",
+    "conversation_start",
+    "conversation_get",
+    "conversation_transcribe",
+    "conversation_turn",
+    "conversation_end",
+    "conversation_add_word",
 ];
 
 /// The event every AI command that changes the status emits it on, with the [`crate::ai::AiStatus`].
@@ -762,7 +770,7 @@ mod tests {
             serde_json::to_string(&status).unwrap(),
             r#"{"lang":"es","state":"not_published","version":null,"bytes":null,"size":null}"#
         );
-        assert_eq!(COMMANDS.len(), 63);
+        assert_eq!(COMMANDS.len(), 70);
         assert_eq!(COMMANDS[0], "app_start");
         assert_eq!(COMMANDS[22], "backup_import");
         assert_eq!(COMMANDS[23], "ai_status");
@@ -810,7 +818,14 @@ mod tests {
                 "exercise_dont_know",
                 "practice_start",
                 "exercise_right_this_once",
-                "speak_self_check"
+                "speak_self_check",
+                "scenario_list",
+                "conversation_start",
+                "conversation_get",
+                "conversation_transcribe",
+                "conversation_turn",
+                "conversation_end",
+                "conversation_add_word"
             ]
         );
         assert_eq!(
@@ -863,4 +878,81 @@ mod tests {
             r#"{"onboarded":false,"active_course":null,"notice":null,"sign_in":true}"#
         );
     }
+}
+
+// Module 11: conversation role-play.
+
+/// The event a streamed turn emits with the reply as far as it has been read, a
+/// [`ConversationDelta`]; provisional until the turn returns (module 11).
+pub const CONVERSATION_DELTA_EVENT: &str = "conversation://delta";
+
+/// The event a turn emits, with a [`ConversationWithdrawn`], when its streamed text must go: the
+/// answer could not be used (module 11).
+pub const CONVERSATION_WITHDRAWN_EVENT: &str = "conversation://withdrawn";
+
+/// What `conversation://delta` carries.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ConversationDelta {
+    pub conversation_id: String,
+    pub text: String,
+}
+
+/// What `conversation://withdrawn` carries.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ConversationWithdrawn {
+    pub conversation_id: String,
+}
+
+/// A conversation begun and not ended, offered as **Continue: {scenario}, turn {n}**.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Unfinished {
+    pub conversation_id: String,
+    /// The turn the learner is on.
+    pub turn: u32,
+    pub cap: u32,
+    /// "Continue: {scenario}, turn {n}".
+    pub label: String,
+}
+
+/// A scenario of `scenario_list`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ScenarioInfo {
+    pub id: String,
+    pub title_en: String,
+    pub cefr: Cefr,
+    pub partner_role_en: String,
+    pub learner_role_en: String,
+    pub setting_en: String,
+    pub goals: Vec<crate::content::Goal>,
+    pub turn_cap: u32,
+    pub unfinished: Option<Unfinished>,
+}
+
+/// Result of `scenario_list`: the scenarios of the language, and whether a conversation can be
+/// started now. When it cannot, `message` says why ("Conversations need a connection or a local
+/// model.") or, with AI not set up, `needs_setup` is true and the interface opens the short AI
+/// panel first.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ScenarioList {
+    pub scenarios: Vec<ScenarioInfo>,
+    pub ready: bool,
+    pub needs_setup: bool,
+    pub message: Option<String>,
+}
+
+/// Result of `conversation_transcribe`: what the learner said, as text for the input.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Transcribed {
+    pub text: String,
+    pub transcriber: Transcriber,
+    pub cached: bool,
+    pub notice: Option<String>,
+}
+
+/// Result of `conversation_add_word`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AddedWord {
+    pub item_id: String,
+    /// False when the sentence was already one of the learner's items.
+    pub added: bool,
 }

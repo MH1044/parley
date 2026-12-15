@@ -18,8 +18,8 @@ use crate::env::LocalDate;
 use crate::settings::{SETTINGS_SCHEMA, Settings, settings_from_value};
 use crate::srs::DAY_MS;
 use crate::store::{
-    AnswerDump, CardDump, CourseDump, DailyDump, FreezeDump, ItemDump, JudgementDump, LessonDump,
-    ReviewDump, SessionDump, StoryDump, Tables,
+    AnswerDump, CardDump, ConversationDump, CourseDump, DailyDump, FreezeDump, ItemDump,
+    JudgementDump, LessonDump, ReviewDump, SessionDump, StoryDump, Tables, TurnDump,
 };
 
 /// The schema tag of a backup.
@@ -77,6 +77,12 @@ pub struct Backup {
     /// Stories (module 07), optional so a backup made before them still imports.
     #[serde(default)]
     pub stories: Vec<StoryDump>,
+    /// Conversations and their turns (module 11), optional so a backup made before them still
+    /// imports.
+    #[serde(default)]
+    pub conversations: Vec<ConversationDump>,
+    #[serde(default)]
+    pub conversation_turns: Vec<TurnDump>,
 }
 
 impl Backup {
@@ -98,6 +104,8 @@ impl Backup {
             daily: tables.daily,
             freeze_events: tables.freeze_events,
             stories: tables.stories,
+            conversations: tables.conversations,
+            conversation_turns: tables.conversation_turns,
         }
     }
 
@@ -115,6 +123,8 @@ impl Backup {
             daily: self.daily.clone(),
             freeze_events: self.freeze_events.clone(),
             stories: self.stories.clone(),
+            conversations: self.conversations.clone(),
+            conversation_turns: self.conversation_turns.clone(),
         }
     }
 
@@ -285,7 +295,9 @@ mod tests {
                 "judgements",
                 "daily",
                 "freeze_events",
-                "stories"
+                "stories",
+                "conversations",
+                "conversation_turns"
             ]
         );
         assert_eq!(parse_backup(text.as_bytes()).unwrap(), backup);

@@ -6,6 +6,7 @@ pub mod ai;
 pub mod app;
 pub mod audio;
 pub mod backup;
+pub mod conversation;
 pub mod course;
 pub mod lesson;
 pub mod mic;

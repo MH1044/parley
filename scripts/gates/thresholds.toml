@@ -19,3 +19,11 @@ agreement = 0.9
 false_accept_share = 0.03
 p95_s = 4.0
 source = "docs/modules/08-judging-and-explanations.md and docs/TESTING.md section 6, 2026-11-10"
+[g5]
+turns_per_scenario = 10
+valid_share = 0.95
+first_delta_p50_s = 2.5
+source = "docs/modules/11-conversation-roleplay.md and docs/TESTING.md section 6, 2026-12-15"
+[g8]
+max_daily_micros = 100000
+source = "docs/modules/11-conversation-roleplay.md and docs/TESTING.md section 6, 2026-12-15"

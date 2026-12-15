@@ -86,6 +86,14 @@ export const COMMANDS = [
   'exercise_right_this_once',
   // A speaking exercise checked by ear, with no AI (added after testing).
   'speak_self_check',
+  // Module 11: conversation role-play.
+  'scenario_list',
+  'conversation_start',
+  'conversation_get',
+  'conversation_transcribe',
+  'conversation_turn',
+  'conversation_end',
+  'conversation_add_word',
 ] as const
 
 export type Command = (typeof COMMANDS)[number]
@@ -1272,6 +1280,237 @@ export async function onModelProgress(
 export async function onAiStatus(handler: (status: AiStatus) => void): Promise<() => void> {
   try {
     const unlisten = await listen<AiStatus>(AI_STATUS_EVENT, (event) => handler(event.payload))
+    return typeof unlisten === 'function' ? unlisten : () => {}
+  } catch {
+    return () => {}
+  }
+}
+
+// Module 11: conversation role-play ------------------------------------------------------------
+
+/** The event a streamed turn emits with the reply as far as it has been read. */
+export const CONVERSATION_DELTA_EVENT = 'conversation://delta'
+
+/** The event a turn emits when its streamed text must go: the answer could not be used. */
+export const CONVERSATION_WITHDRAWN_EVENT = 'conversation://withdrawn'
+
+export interface ConversationDelta {
+  conversation_id: string
+  text: string
+}
+
+export interface ScenarioGoal {
+  id: string
+  text_en: string
+}
+
+export interface Unfinished {
+  conversation_id: string
+  turn: number
+  cap: number
+  /** "Continue: {scenario}, turn {n}". */
+  label: string
+}
+
+export interface ScenarioInfo {
+  id: string
+  title_en: string
+  cefr: Cefr
+  partner_role_en: string
+  learner_role_en: string
+  setting_en: string
+  goals: ScenarioGoal[]
+  turn_cap: number
+  unfinished: Unfinished | null
+}
+
+export interface ScenarioList {
+  scenarios: ScenarioInfo[]
+  /** A conversation can be started now. */
+  ready: boolean
+  /** AI is not set up: the short AI panel opens before anything else. */
+  needs_setup: boolean
+  /** Why not, when it is neither: "Conversations need a connection or a local model." */
+  message: string | null
+}
+
+export interface Correction {
+  original: string
+  corrected: string
+  explanation_en: string
+  tags: string[]
+}
+
+export interface GoalStatus {
+  id: string
+  text_en: string
+  done: boolean
+}
+
+export interface TurnView {
+  n: number
+  role: 'learner' | 'partner'
+  text: string
+  text_en: string | null
+  correction: Correction | null
+  input_mode: 'typed' | 'spoken' | null
+  /** Words of a partner's turn outside the learner's words and the syllabus. */
+  new_words: string[]
+}
+
+export interface ConversationState {
+  id: string
+  scenario_id: string
+  lang: string
+  title_en: string
+  setting_en: string
+  partner_role_en: string
+  learner_role_en: string
+  /** The learner's turns so far. */
+  turn: number
+  cap: number
+  /** "Turn {n} of {cap}". */
+  turn_label: string
+  goals: GoalStatus[]
+  turns: TurnView[]
+  /** The turn limit is reached or the conversation has ended: the input is off. */
+  closed: boolean
+  ended: boolean
+  cost_micros: number
+  /** "This conversation: {amount}". */
+  cost_line: string
+}
+
+export interface TurnResult {
+  reply: string
+  reply_en: string
+  correction: Correction | null
+  goals_done: string[]
+  end: boolean
+  new_words: string[]
+  turn: number
+  cap: number
+  cost_micros: number
+}
+
+export interface Transcribed {
+  text: string
+  transcriber: 'provider' | 'local'
+  cached: boolean
+  notice: string | null
+}
+
+export interface SummaryMistake {
+  original: string
+  corrected: string
+  explanation_en: string
+}
+
+export interface SummaryItem {
+  id: string
+  target: string
+  en: string
+  kind: 'vocab' | 'phrase'
+}
+
+export interface ConversationSummary {
+  conversation_id: string
+  /** Null for the offline summary. */
+  summary_en: string | null
+  mistakes: SummaryMistake[]
+  items: SummaryItem[]
+  goals: GoalStatus[]
+  turns: number
+  xp: number
+  cost_micros: number
+  cost_line: string
+  fallback: boolean
+  /** Why the AI summary could not be had. */
+  error: AppError | null
+}
+
+export interface AddedWord {
+  item_id: string
+  added: boolean
+}
+
+export function scenarioList(lang: string): Promise<ScenarioList> {
+  return call<ScenarioList>('scenario_list', { lang })
+}
+
+/** Starts a conversation; its opening is stored and no AI call is made. */
+export function conversationStart(lang: string, scenarioId: string): Promise<ConversationState> {
+  return call<ConversationState>('conversation_start', { lang, scenario_id: scenarioId })
+}
+
+/** Resumes a conversation. */
+export function conversationGet(conversationId: string): Promise<ConversationState> {
+  return call<ConversationState>('conversation_get', { conversation_id: conversationId })
+}
+
+/** What the learner said in a take, as text. */
+export function conversationTranscribe(
+  conversationId: string,
+  recordingId: string,
+  local: boolean,
+): Promise<Transcribed> {
+  return call<Transcribed>('conversation_transcribe', {
+    conversation_id: conversationId,
+    recording_id: recordingId,
+    local,
+  })
+}
+
+/** One turn; the reply streams on conversation://delta until this returns. */
+export function conversationTurn(
+  conversationId: string,
+  text: string,
+  spoken: boolean,
+): Promise<TurnResult> {
+  return call<TurnResult>('conversation_turn', { conversation_id: conversationId, text, spoken })
+}
+
+/** Ends the conversation and makes its summary; called again it is Summarise again. */
+export function conversationEnd(conversationId: string): Promise<ConversationSummary> {
+  return call<ConversationSummary>('conversation_end', { conversation_id: conversationId })
+}
+
+/** Add to reviews on a new word of a partner's turn. */
+export function conversationAddWord(
+  conversationId: string,
+  turn: number,
+  word: string,
+): Promise<AddedWord> {
+  return call<AddedWord>('conversation_add_word', {
+    conversation_id: conversationId,
+    turn,
+    word,
+  })
+}
+
+/** Listens to a streamed turn's reply until the returned function is called. */
+export async function onConversationDelta(
+  handler: (delta: ConversationDelta) => void,
+): Promise<() => void> {
+  try {
+    const unlisten = await listen<ConversationDelta>(CONVERSATION_DELTA_EVENT, (event) =>
+      handler(event.payload),
+    )
+    return typeof unlisten === 'function' ? unlisten : () => {}
+  } catch {
+    return () => {}
+  }
+}
+
+/** Listens for a turn's streamed text being withdrawn until the returned function is called. */
+export async function onConversationWithdrawn(
+  handler: (conversationId: string) => void,
+): Promise<() => void> {
+  try {
+    const unlisten = await listen<{ conversation_id: string }>(
+      CONVERSATION_WITHDRAWN_EVENT,
+      (event) => handler(event.payload.conversation_id),
+    )
     return typeof unlisten === 'function' ? unlisten : () => {}
   } catch {
     return () => {}

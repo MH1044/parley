@@ -31,6 +31,7 @@ use crate::srs::{Placement, SkillState};
 use crate::store::{Store, StoreError};
 
 mod audio;
+mod conversation;
 mod course;
 mod judge;
 mod lesson;
@@ -42,6 +43,9 @@ mod stats;
 mod story;
 
 pub use audio::{PrefetchBegin, SpeechJob, SpeechOutcome, SpeechWait, TtsBegin};
+pub use conversation::{
+    ConversationEnd, ConversationTranscribe, SummaryJob, SummaryOutcome, TurnJob,
+};
 pub use judge::{
     ExplainJob, ExplainNotes, ExplainOutcome, Explained, JudgeBegin, JudgeJob, JudgeOutcome,
 };

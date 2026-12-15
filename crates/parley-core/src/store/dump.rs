@@ -160,6 +160,41 @@ pub struct FreezeDump {
     pub streak_len: i64,
 }
 
+/// A conversation (module 11): `goals_done` as a list, `summary` as a JSON object or null.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ConversationDump {
+    pub id: String,
+    pub lang: String,
+    pub scenario_id: String,
+    pub started_at: i64,
+    pub ended_at: Option<i64>,
+    #[serde(default)]
+    pub turns: i64,
+    #[serde(default)]
+    pub goals_done: Vec<String>,
+    #[serde(default)]
+    pub cost_micros: i64,
+    #[serde(default)]
+    pub summary: Option<serde_json::Value>,
+}
+
+/// One turn of a conversation: `correction` as a JSON object or null.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct TurnDump {
+    pub conversation_id: String,
+    pub n: i64,
+    pub role: String,
+    pub text: String,
+    #[serde(default)]
+    pub text_en: Option<String>,
+    #[serde(default)]
+    pub correction: Option<serde_json::Value>,
+    #[serde(default)]
+    pub input_mode: Option<String>,
+    #[serde(default)]
+    pub goals_done: Option<Vec<String>>,
+}
+
 /// Every backed-up table, in the order a backup lists them. A table a backup leaves out is empty.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(default)]
@@ -176,6 +211,9 @@ pub struct Tables {
     pub freeze_events: Vec<FreezeDump>,
     /// Module 07; a backup made before it has none.
     pub stories: Vec<StoryDump>,
+    /// Module 11; a backup made before it has none.
+    pub conversations: Vec<ConversationDump>,
+    pub conversation_turns: Vec<TurnDump>,
 }
 
 /// What writing the rows into a new store kept and skipped.
@@ -426,6 +464,40 @@ impl Store {
                     })
                 },
             )?,
+            conversations: self
+                .conversations_for_dump()?
+                .into_iter()
+                .map(|row| ConversationDump {
+                    id: row.id,
+                    lang: row.lang.as_str().to_string(),
+                    scenario_id: row.scenario_id,
+                    started_at: row.started_at,
+                    ended_at: row.ended_at,
+                    turns: i64::from(row.turns),
+                    goals_done: row.goals_done,
+                    cost_micros: row.cost_micros,
+                    summary: row.summary,
+                })
+                .collect(),
+            conversation_turns: rows(
+                conn,
+                "SELECT conversation_id, n, role, text, text_en, correction, input_mode, goals_done
+                 FROM conversation_turns ORDER BY conversation_id, n",
+                |row| {
+                    let correction: Option<String> = row.get(5)?;
+                    let goals: Option<String> = row.get(7)?;
+                    Ok(TurnDump {
+                        conversation_id: row.get(0)?,
+                        n: row.get(1)?,
+                        role: row.get(2)?,
+                        text: row.get(3)?,
+                        text_en: row.get(4)?,
+                        correction: correction.map(|text| json_value(&text)).transpose()?,
+                        input_mode: row.get(6)?,
+                        goals_done: goals.map(|text| json_list(&text)).transpose()?,
+                    })
+                },
+            )?,
         })
     }
 
@@ -471,6 +543,9 @@ impl Store {
         let skill_exists = "SELECT 1 FROM skills WHERE id = ?1";
         let item_exists = "SELECT 1 FROM items WHERE id = ?1";
         for item in &tables.items {
+            if item.source_kind == "conversation" && item.skill_id.contains(".personal.") {
+                super::conversations::ensure_personal_skill(&tx, &item.skill_id, &item.lang)?;
+            }
             if !exists(&tx, skill_exists, &item.skill_id)? {
                 continue;
             }
@@ -496,6 +571,15 @@ impl Store {
                     item.retired
                 ],
             )?;
+            if item.source_kind == "conversation" {
+                super::conversations::ensure_item_answers(
+                    &tx,
+                    &item.id,
+                    &item.target,
+                    &item.en,
+                    item.created_at,
+                )?;
+            }
         }
         for answer in &tables.accepted_answers {
             if !exists(&tx, item_exists, &answer.item_id)? {
@@ -657,6 +741,54 @@ impl Store {
                 "INSERT INTO freeze_events (id, local_date, kind, streak_len)
                  VALUES (?1, ?2, ?3, ?4)",
                 params![event.id, event.local_date, event.kind, event.streak_len],
+            )?;
+        }
+        for conversation in &tables.conversations {
+            tx.execute(
+                "INSERT INTO conversations (id, lang, scenario_id, started_at, ended_at, turns,
+                   goals_done, cost_micros, summary)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+                 ON CONFLICT (id) DO NOTHING",
+                params![
+                    conversation.id,
+                    conversation.lang,
+                    conversation.scenario_id,
+                    conversation.started_at,
+                    conversation.ended_at,
+                    conversation.turns,
+                    serde_json::to_string(&conversation.goals_done).expect("strings serialise"),
+                    conversation.cost_micros,
+                    conversation
+                        .summary
+                        .as_ref()
+                        .map(|s| serde_json::to_string(s).expect("JSON serialises"))
+                ],
+            )?;
+        }
+        let conversation_exists = "SELECT 1 FROM conversations WHERE id = ?1";
+        for turn in &tables.conversation_turns {
+            if !exists(&tx, conversation_exists, &turn.conversation_id)? {
+                continue;
+            }
+            tx.execute(
+                "INSERT INTO conversation_turns (conversation_id, n, role, text, text_en,
+                   correction, input_mode, goals_done)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+                 ON CONFLICT (conversation_id, n) DO NOTHING",
+                params![
+                    turn.conversation_id,
+                    turn.n,
+                    turn.role,
+                    turn.text,
+                    turn.text_en,
+                    turn.correction
+                        .as_ref()
+                        .map(|c| serde_json::to_string(c).expect("JSON serialises")),
+                    turn.input_mode,
+                    turn.goals_done
+                        .as_ref()
+                        .map(|g| serde_json::to_string(g).expect("strings serialise"))
+                ],
             )?;
         }
         tx.commit()?;

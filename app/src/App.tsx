@@ -13,6 +13,8 @@ import {
   outside,
   type Navigation,
 } from './navigation'
+import Chat from './screens/Conversation/Chat'
+import ConversationList from './screens/Conversation/List'
 import DataError from './screens/DataError/DataError'
 import Lesson from './screens/Lesson/Lesson'
 import Onboarding from './screens/Onboarding/Onboarding'
@@ -185,6 +187,7 @@ export default function App() {
             setNavigation((current) => open(current, { name: 'review_empty', lang, notice: text }))
           }
           onStats={() => setNavigation((current) => open(current, { name: 'stats', lang }))}
+          onConversations={() => setNavigation((current) => open(current, { name: 'conversations', lang }))}
           onSettings={(tab) => setNavigation((current) => open(current, { name: 'settings', lang, tab }))}
         />
       )
@@ -218,6 +221,32 @@ export default function App() {
     case 'story':
       body = <Story key={screen.started.session_id} started={screen.started} onExit={endActivity(screen.lang)} />
       break
+    case 'conversations': {
+      const lang = screen.lang
+      body = (
+        <ConversationList
+          key={step}
+          lang={lang}
+          onBack={toPath(lang)}
+          onOpen={(conversationId) =>
+            setNavigation((current) => begin(current, { name: 'conversation', lang, conversationId }))
+          }
+        />
+      )
+      break
+    }
+    case 'conversation': {
+      const lang = screen.lang
+      body = (
+        <Chat
+          key={screen.conversationId}
+          conversationId={screen.conversationId}
+          lang={lang}
+          onExit={() => setNavigation((current) => open(current, { name: 'conversations', lang }))}
+        />
+      )
+      break
+    }
     case 'review_empty':
       body = <Review key={step} notice={screen.notice} onBack={toPath(screen.lang)} />
       break

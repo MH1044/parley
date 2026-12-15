@@ -275,6 +275,31 @@ local Whisper (the default build; see `README.md` for the `local-whisper` featur
 speech checks are not available in this build." and offers no model list, and choosing the local
 model there is never quietly replaced by a provider that costs money.
 
+**Conversations.** The **Conversations** button on the path opens the scenarios of your course: a
+café, a shop, directions, a hotel, a doctor and a job interview, each with its goals. While AI is
+not set up the button carries the "AI" mark and opens the short panel "A conversation uses AI:
+about $0.005 a turn with publik API, free with a local model." first, before the consent dialog;
+with no connection and no local model the page says "Conversations need a connection or a local
+model." and offers no **Start**. **Start** stores the partner's opening line and reads it aloud;
+it makes no AI call. Write your answer, or press **Speak** and say it (a take of up to 30 seconds,
+transcribed as a speaking check is, so a take is never paid for twice), then **Send**. The reply
+streams in greyed while it is written and becomes the turn, and is read aloud, only once it has
+passed its checks (a reply in the wrong language, one that is too long or one that is not valid is
+withdrawn: "The AI answer could not be used.", with **Try again** and your text back in the
+box). A mistake a teacher would correct shows under your line as "Better: …" with its reason, the
+goals tick as you reach them, "Turn 3 of 12" shows where you are, and "This conversation: $0.0049"
+adds up every charge of the conversation (the replies, the voice and the transcriptions). A word
+in the partner's reply that is not in your words or the course is underlined: press it to see the
+English of the sentence and **Add to reviews**, which saves the sentence as an item of your own with
+its two new cards. At the turn limit the input goes off: "This conversation has reached its turn
+limit. End it to see your summary." **End conversation** gives 2 XP for each turn you wrote and 5
+for each goal, counts the day for your streak, and shows the summary: what went well, your
+mistakes with their corrections and up to eight new items, saved as new cards. When the summary
+cannot be had, your corrections from the conversation stand in for it and **Summarise again**
+makes one more request. A conversation you leave is kept, and **Continue: {scenario}, turn {n}**
+resumes it with every turn. A payment problem leaves your text in the box with the message and its
+one link, and the conversation can be resumed. Conversations are in the backup.
+
 **Your data.** Everything is in the app data folder (`org.parley.app` under `AppData\Roaming` on
 Windows, under `~/.local/share` on Linux): `parley.sqlite3` (your progress), `settings.json`,
 once downloaded, `packs/`, and, once AI is used, `cache/ai.sqlite3` (AI answers, so the same
@@ -856,4 +881,4 @@ so it is for you and the CI job that tests local Whisper, never for tests.
 
 ## Coming next
 
-In the order of `docs/ROADMAP.md`: conversations, then photos and media.
+In the order of `docs/ROADMAP.md`: photos and media.

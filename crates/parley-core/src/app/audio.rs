@@ -418,11 +418,11 @@ impl Parley {
             self.env.clock.now_ms(),
         );
         let _ = cache.add_speech_charge(&job.key, charge);
-        if let Some(session_id) = &job.session_id
-            && (self.runs.contains_key(session_id) || self.story_runs.contains_key(session_id))
+        if let Some(session_id) = job.session_id.clone()
+            && self.counts_cost(&session_id)
             && let Ok(store) = open_store(&mut self.store)
         {
-            let _ = store.add_session_cost(session_id, charge);
+            let _ = store.add_session_cost(&session_id, charge);
         }
     }
 

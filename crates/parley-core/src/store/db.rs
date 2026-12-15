@@ -27,10 +27,11 @@ use crate::srs::{
 };
 
 /// Every migration in order; migration `n` is `MIGRATIONS[n - 1]` and sets `user_version` to n.
-const MIGRATIONS: [&str; 3] = [
+const MIGRATIONS: [&str; 4] = [
     include_str!("migrations/0001_init.sql"),
     include_str!("migrations/0002_sessions.sql"),
     include_str!("migrations/0003_stories.sql"),
+    include_str!("migrations/0004_conversations.sql"),
 ];
 
 /// The columns of a card, in the order [`card_from_row`] reads them.
@@ -334,7 +335,7 @@ fn card_in(conn: &Connection, item_id: &str, facet: Facet) -> Result<Option<Card
 }
 
 /// Creates the two `new` cards of an item that has none; false when it already had them.
-fn introduce_in(conn: &Connection, item_id: &str) -> Result<bool, StoreError> {
+pub(super) fn introduce_in(conn: &Connection, item_id: &str) -> Result<bool, StoreError> {
     if !item_exists(conn, item_id)? {
         return Err(StoreError::UnknownItem(item_id.to_string()));
     }
@@ -1254,12 +1255,19 @@ impl Store {
         Ok(found)
     }
 
-    /// Adds an AI call's charge to a session's cost.
+    /// Adds an AI call's charge to a session's cost, and to the conversation of the same id when
+    /// it is one (module 11: a conversation's cost is its session's).
     pub(crate) fn add_session_cost(&mut self, id: &str, micros: i64) -> Result<(), StoreError> {
-        self.conn.execute(
+        let tx = self.conn.transaction()?;
+        tx.execute(
             "UPDATE sessions SET cost_micros = cost_micros + ?2 WHERE id = ?1",
             params![id, micros.max(0)],
         )?;
+        tx.execute(
+            "UPDATE conversations SET cost_micros = cost_micros + ?2 WHERE id = ?1",
+            params![id, micros.max(0)],
+        )?;
+        tx.commit()?;
         Ok(())
     }
 
@@ -1499,11 +1507,11 @@ mod tests {
     }
 
     #[test]
-    fn a_new_file_gets_the_thirteen_tables_and_version_3() {
+    fn a_new_file_gets_the_fifteen_tables_and_version_4() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("parley.sqlite3");
         let store = Store::open(&path).unwrap();
-        assert_eq!(store.user_version().unwrap(), 3);
+        assert_eq!(store.user_version().unwrap(), 4);
         let tables = count(
             &store,
             "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN
@@ -1521,16 +1529,22 @@ mod tests {
             "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'stories'",
         );
         assert_eq!(tables, 1, "the table of 0003_stories");
+        let tables = count(
+            &store,
+            "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN
+             ('conversations','conversation_turns')",
+        );
+        assert_eq!(tables, 2, "the tables of 0004_conversations");
         let all = count(
             &store,
             "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
         );
-        assert_eq!(all, 13);
+        assert_eq!(all, 15);
         let foreign_keys = count(&store, "PRAGMA foreign_keys");
         assert_eq!(foreign_keys, 1);
         drop(store);
         let again = Store::open(&path).unwrap();
-        assert_eq!(again.user_version().unwrap(), 3, "reopening runs nothing");
+        assert_eq!(again.user_version().unwrap(), 4, "reopening runs nothing");
     }
 
     #[test]
@@ -1544,7 +1558,7 @@ mod tests {
             .unwrap();
         drop(conn);
         let store = Store::open(&path).unwrap();
-        assert_eq!(store.user_version().unwrap(), 3);
+        assert_eq!(store.user_version().unwrap(), 4);
         assert_eq!(count(&store, "SELECT COUNT(*) FROM meta"), 1);
         assert_eq!(count(&store, "SELECT COUNT(*) FROM daily"), 0);
         assert_eq!(count(&store, "SELECT COUNT(*) FROM stories"), 0);

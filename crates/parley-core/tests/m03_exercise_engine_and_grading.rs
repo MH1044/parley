@@ -4267,8 +4267,9 @@ fn architecture_statements() -> Vec<(String, String)> {
 // Bullet 21: migration 0002 on a version-1 file (made from 0001_init.sql as module 02 wrote it)
 // creates sessions, lessons, judgements, daily and freeze_events with the columns of
 // ARCHITECTURE §4, their two indexes and §4's SQL verbatim, and keeps the existing rows. Since
-// module 07 the file then goes on through migration 0003 (stories), so it ends at user_version 3
-// with thirteen tables, and a new file opens at version 3 with the same thirteen.
+// module 07 the file then goes on through migration 0003 (stories) and since module 11 through
+// migration 0004 (conversations), so it ends at user_version 4
+// with fifteen tables, and a new file opens at version 4 with the same fifteen.
 #[test]
 fn t21_migration_0002_on_a_version_1_file() {
     let dir = tempfile::tempdir().unwrap();
@@ -4284,18 +4285,20 @@ fn t21_migration_0002_on_a_version_1_file() {
         conn.pragma_update(None, "user_version", 1).unwrap();
     }
     let store = ok(Store::open(&path));
-    assert_eq!(ok(store.user_version()), 3);
+    assert_eq!(ok(store.user_version()), 4);
     drop(store);
 
     let conn = Connection::open(&path).unwrap();
-    assert_eq!(query::<i64>(&conn, "PRAGMA user_version"), 3);
+    assert_eq!(query::<i64>(&conn, "PRAGMA user_version"), 4);
     assert_eq!(
         query::<String>(&conn, "SELECT value FROM meta WHERE key = 'kept'"),
         "yes"
     );
-    let thirteen = [
+    let fifteen = [
         "accepted_answers",
         "cards",
+        "conversation_turns",
+        "conversations",
         "courses",
         "daily",
         "freeze_events",
@@ -4308,7 +4311,7 @@ fn t21_migration_0002_on_a_version_1_file() {
         "skills",
         "stories",
     ];
-    assert_eq!(user_tables(&conn), thirteen);
+    assert_eq!(user_tables(&conn), fifteen);
     for (table, columns) in session_tables() {
         let expected: Vec<ColumnInfo> = columns
             .iter()
@@ -4389,10 +4392,10 @@ fn t21_migration_0002_on_a_version_1_file() {
 
     let fresh = dir.path().join("new.sqlite3");
     let store = ok(Store::open(&fresh));
-    assert_eq!(ok(store.user_version()), 3);
+    assert_eq!(ok(store.user_version()), 4);
     drop(store);
-    assert_eq!(user_tables(&Connection::open(&fresh).unwrap()), thirteen);
-    assert_eq!(ok(ok(Store::open_in_memory()).user_version()), 3);
+    assert_eq!(user_tables(&Connection::open(&fresh).unwrap()), fifteen);
+    assert_eq!(ok(ok(Store::open_in_memory()).user_version()), 4);
 }
 
 // ---------------------------------------------------------------------------------------------

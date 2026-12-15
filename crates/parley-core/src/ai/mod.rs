@@ -18,6 +18,7 @@ mod langid;
 mod lesson;
 mod money;
 mod prompts;
+mod roleplay;
 mod schema;
 mod speech;
 mod story;
@@ -52,6 +53,17 @@ pub use lesson::{
 };
 pub use money::format_dollars;
 pub use prompts::{Prompt, PromptError, RenderError, ping};
+pub use roleplay::{
+    CONVERSATIONS_OFFLINE, ConversationState, ConversationSummary, Correction, GoalStatus,
+    ItemAnswer, KNOWN_LEMMAS_MAX, LAST_TURN_RULE, Mistake, NO_MISTAKES, ROLEPLAY_SUMMARY_PROMPT_ID,
+    ROLEPLAY_TURN_PROMPT_ID, ReplyExtractor, RoleplayCtx, RoleplayError, SummaryAnswer,
+    SummaryItem, SummaryPlan, TURN_CAP_MESSAGE, TurnAnswer, TurnOutcome, TurnPlan, TurnResult,
+    TurnView, XP_PER_GOAL, XP_PER_TURN, add_word, bundled_scenarios, check_summary, check_turn,
+    conversation_xp, cost_line, empty_summary, end as end_conversation, finish_summary,
+    finish_turn, known_lemmas, new_words, plan_summary, plan_turn, roleplay_summary_prompt,
+    roleplay_turn_prompt, run_summary, run_turn, start as start_conversation,
+    state as conversation_state, stored_summary, turn as conversation_turn, turn_label,
+};
 pub use schema::parse_reply;
 pub use speech::{
     MEASURED_SPEECH_MICROS, NATURAL_UNAVAILABLE, SPEECH_FEATURE, SPEECH_TIMEOUT_S, VoiceSource,

@@ -1,0 +1,1 @@
+{"reply": "Muy bien, un café con leche. ¿Algo para comer?", "reply_en": "Very good, a coffee with milk. Anything to eat?", "correction": {"original": "una leche", "corrected": "un café", "explanation_en": "Café is masculine: un café.", "tags": ["gender"]}, "goals_done": ["greet"], "end": false}

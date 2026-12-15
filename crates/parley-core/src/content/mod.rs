@@ -51,7 +51,7 @@ pub use report::{
 pub use review::{ReviewFile, ReviewStatus, UnitReview, check_review, load_review};
 pub use scenario::{
     Goal, Scenario, ScenarioCourse, ScenarioLanguage, check_scenario, load_scenario,
-    validate_scenario_file,
+    parse_scenario, validate_scenario_file,
 };
 pub use stories::{
     NewWord, Paragraph, Reading, Span, Stories, StoryContext, WrittenStory, parse_stories,

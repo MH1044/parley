@@ -15,7 +15,10 @@ remembered, so the same answer is accepted offline next time), and **Explain** s
 was almost right or wrong. Every sentence in the course language can be heard, at normal speed or
 slowly, through your computer's own voice or, if you choose, a natural voice; lessons include
 listen-and-type exercises, and say-this exercises that check, word by word, a sentence you say
-into the microphone, through your AI provider or a local Whisper model. The course covers A1 and A2 in
+into the microphone, through your AI provider or a local Whisper model; a Conversations tab opens a
+role-play (a café, a shop, directions, a hotel, a doctor, a job interview) with a partner who answers
+at your level, streams and speaks each reply, corrects your mistakes, ticks your goals and ends with
+a summary that turns your mistakes into review items. The course covers A1 and A2 in
 Spanish, French and German
 (16 units and about 64 skills, 540 words and 520 example sentences per language, most of them real
 Tatoeba sentences), a labelled beta until native speakers have reviewed it. The sentence packs are
