@@ -1,7 +1,7 @@
 {
   "name": "parley-app",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Parley's user interface: the React front end of the Tauri desktop app",
   "license": "MIT OR Apache-2.0",
   "type": "module",

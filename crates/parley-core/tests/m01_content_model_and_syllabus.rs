@@ -647,7 +647,7 @@ fn t09_pack_info_is_stable_across_builds() {
     }
     assert_eq!(a["schema"], "parley.pack/1");
     assert_eq!(a["lang"], "es");
-    assert_eq!(a["tool_version"], "0.1.0");
+    assert_eq!(a["tool_version"], "0.2.0");
     assert_eq!(a["licence"], "CC BY 2.0 FR");
     assert_eq!(a["sentences"], 22);
     assert_eq!(a["translations"], 22);

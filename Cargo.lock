@@ -3635,7 +3635,7 @@ dependencies = [
 
 [[package]]
 name = "parley-app"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "chrono",
  "parley-audio",
@@ -3655,7 +3655,7 @@ dependencies = [
 
 [[package]]
 name = "parley-audio"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "cpal",
  "hound",
@@ -3668,7 +3668,7 @@ dependencies = [
 
 [[package]]
 name = "parley-cli"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "libtest-mimic",
  "parley-core",
@@ -3683,7 +3683,7 @@ dependencies = [
 
 [[package]]
 name = "parley-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "fsrs",
  "ignore",
@@ -3705,7 +3705,7 @@ dependencies = [
 
 [[package]]
 name = "parley-publik"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "keyring",
  "parley-core",
