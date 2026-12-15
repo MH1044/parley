@@ -187,6 +187,16 @@ is for French; your active course is Spanish."), a file that is not a pack ("Thi
 course pack.") or one over 5 MB ("This course pack is larger than 5 MB.") is refused and nothing
 changes. Course content is CC BY-SA 4.0, and a pack says so.
 
+**The lesson.** The header names the skill and where you are in it ("Greetings · 4 of 12"; "Review ·
+4 of 20" and "Practice · 2 of 4" in those sessions) with a progress bar, and **Notes**, which opens
+the skill's page (what it teaches, its notes and its words) over the lesson; **Close** or Esc goes
+back to the same exercise. **Fill the gap** shows the whole sentence in English ("In English: I eat
+meat.") and no longer the missing word; **Show the first letter** shows "Starts with v" and the
+answer then counts as helped by a hint. A gap in a fresh lesson, which has no English sentence,
+offers **Show a hint** (the word's meaning) first, then the first letter. In onboarding, the Daily
+goal step says what XP are ("XP are points: 1 for each right answer and 10 for each lesson you
+finish, 5 more with no mistakes.") and what the chosen goal comes to in lessons and minutes.
+
 **Listening.** A sentence in the course language has **Play** ("Play the sentence") and **Slow**
 ("Play it slowly") beside it: the prompt of a pick-the-meaning or translate-into-English exercise,
 and on the result sheet the correct answer of a translation into the course language, a gap

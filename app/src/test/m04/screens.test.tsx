@@ -565,6 +565,24 @@ describe('Onboarding (acceptance test 1, invariant I12)', () => {
     await heading('Daily goal', 1)
   })
 
+  it('explains XP and what the chosen goal comes to, with no dialog (module 15, acceptance test 16)', async () => {
+    await walkTo('Daily goal')
+    const points = 'XP are points: 1 for each right answer and 10 for each lesson you finish, 5 more with no mistakes.'
+    await expectText(points)
+    await expectText('20 XP is about one lesson, 2 to 3 minutes.')
+    for (const [xp, line] of [
+      [50, '50 XP is about two or three lessons, 5 to 7 minutes.'],
+      [10, '10 XP is one lesson, about 2 minutes.'],
+      [30, '30 XP is about two lessons, 4 to 5 minutes.'],
+    ] as const) {
+      fireEvent.click(screen.getByRole('radio', { name: `${xp} XP` }))
+      await expectText(line)
+      await expectText(points)
+    }
+    expect(screen.queryByText(textOf('20 XP is about one lesson, 2 to 3 minutes.'))).toBeNull()
+    expectNoDialog()
+  })
+
   it('the bar fills as the pack arrives and says how far it is', async () => {
     const total = 174_747_648
     const progressAt = (done: number) => ({ lang: 'es', bytes_done: done, bytes_total: total })

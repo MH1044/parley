@@ -238,6 +238,7 @@ impl Parley {
             reading: None,
             form_cards: Vec::new(),
             voice: has_voice(&self.audio, &self.settings, lang),
+            skill_title: None,
         })
     }
 

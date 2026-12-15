@@ -296,3 +296,24 @@ the can-do lines of those skills, taken from the path view, so Stats' own data i
 25 #19 of the test report, 2026-12-05). "1 more lesson to master {skill}." (`one_more_to_master`,
 2026-12-06). Scope 9, the path: the Next card, unit levels, "You are here" scrolled into
 view, the Mastered badge, and locked units folded (2026-12-05).
+
+Done (2026-12-15), with the three scopes that were still open: Scope 2, **Notes** in the lesson
+header, which opens the skill's page (can-do line, Notes, words) as a dialog over the lesson and
+gives the focus back on Close or Esc; Scope 3, the lesson header "{skill} · {i} of {n}" ("Review ·",
+"Practice ·") with a progress bar named "Exercise {i} of {n}"; and Scope 8, the XP line under the
+Daily goal choices (acceptance tests 4, 5 and 16).
+
+## Design notes added at the end of the module (2026-12-15)
+
+- **Skill title in the lesson.** `LessonStarted` gains `skill_title: Option<String>` (left out of
+  the JSON when none), set for a lesson of a skill and empty for a review, a practice and a story.
+  A lesson started without one shows "{i} of {n}" in its header. **Notes** in a lesson opens the
+  page of the lesson's skill; in a review or practice, of the skill the shown exercise's item
+  belongs to (the part of its id before `#`), read with `skill_get`, so no new command is needed.
+- **Progress bar.** The bar is a `progressbar` named "Exercise {i} of {n}" (the name module 04's
+  tests and screen readers already use) with `aria-valuenow` {i}; its text is kept for screen
+  readers only, since the header already says the place.
+- **The XP line.** `game::progress::xp_goal_line(goal)` gives the string key of the line for a
+  goal (a goal the step does not offer takes the line of the nearest one below it); the interface
+  shows the first sentence always and that line under the choices.
+

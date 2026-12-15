@@ -50,6 +50,20 @@ pub fn goal_crossed(daily_xp: u32, session_xp: u32, goal: u32) -> bool {
     daily_xp.saturating_sub(session_xp) < goal && goal <= daily_xp
 }
 
+/// The string key of the line the onboarding Daily goal step shows under the choices for `goal`
+/// XP: how much a lesson earns (1 XP for each right answer, 10 for a finished lesson, 5 more
+/// with no mistakes) and what the goal comes to in lessons and minutes (a lesson of 12
+/// exercises took about 2 minutes in testing). A goal the step does not offer gets the nearest
+/// one below it, and the lowest line when it is under 10.
+pub fn xp_goal_line(goal: u32) -> &'static str {
+    match goal {
+        0..=19 => "onboarding.goal.line_10",
+        20..=29 => "onboarding.goal.line_20",
+        30..=49 => "onboarding.goal.line_30",
+        _ => "onboarding.goal.line_50",
+    }
+}
+
 /// A skill's can-do line ("I can say my name and ask someone their name.") told to the learner
 /// once the skill is mastered: "You can now say your name and ask someone their name." Words
 /// for the speaker become words for the learner; a line that does not start "I can " is
@@ -115,6 +129,17 @@ fn split_punctuation(token: &str) -> (&str, &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_goal_line_follows_the_goal() {
+        assert_eq!(xp_goal_line(10), "onboarding.goal.line_10");
+        assert_eq!(xp_goal_line(20), "onboarding.goal.line_20");
+        assert_eq!(xp_goal_line(30), "onboarding.goal.line_30");
+        assert_eq!(xp_goal_line(50), "onboarding.goal.line_50");
+        assert_eq!(xp_goal_line(25), "onboarding.goal.line_20");
+        assert_eq!(xp_goal_line(0), "onboarding.goal.line_10");
+        assert_eq!(xp_goal_line(120), "onboarding.goal.line_50");
+    }
 
     #[test]
     fn lessons_about_counts_what_is_left() {

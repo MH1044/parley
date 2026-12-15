@@ -622,3 +622,15 @@ fn t17c_the_freeze_earned_and_the_week() {
         "the week starts on a Monday"
     );
 }
+
+/// Acceptance test 4 (Scope 3): a lesson names its skill for the header.
+#[test]
+fn t04c_a_lesson_names_its_skill() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut app = started(dir.path());
+    let skill = ok(app.path_get("es")).next_skill_id.unwrap();
+    let title = ok(app.skill_get(&skill)).title;
+    let lesson = ok(app.lesson_start(&skill, "learn"));
+    assert_eq!(lesson.skill_title.as_deref(), Some(title.as_str()));
+    assert!(!title.is_empty());
+}

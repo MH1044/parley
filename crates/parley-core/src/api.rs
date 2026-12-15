@@ -535,6 +535,10 @@ pub struct LessonStarted {
     /// Slow and autoplay makes no attempt.
     #[serde(default)]
     pub voice: bool,
+    /// The title of the skill a lesson practises, for the lesson's header (module 15); none for
+    /// a review, a practice or a story session.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub skill_title: Option<String>,
 }
 
 /// A new verb's form card: the item it teaches, the infinitive, its first meaning, and its

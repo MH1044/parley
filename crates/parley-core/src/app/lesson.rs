@@ -334,6 +334,13 @@ impl Parley {
             Some(course) if learn => form_cards(store, course, &lesson)?,
             _ => Vec::new(),
         };
+        let skill_title = self.content.get(&lang).and_then(|course| {
+            course
+                .syllabus
+                .skills()
+                .find(|(_, skill)| skill.id == lesson.skill_id)
+                .map(|(_, skill)| skill.title.clone())
+        });
         let run = LessonRun::start_lesson(store, &lesson, &id, clock)?;
         if let Some(micros) = shown.cost_micros {
             store.add_session_cost(&id, micros)?;
@@ -368,6 +375,7 @@ impl Parley {
             reading: None,
             form_cards,
             voice: has_voice(&self.audio, &self.settings, lang),
+            skill_title,
         })
     }
 
@@ -735,6 +743,7 @@ impl Parley {
                 reading: None,
                 form_cards: Vec::new(),
                 voice: has_voice(&self.audio, &self.settings, lang),
+                skill_title: None,
             });
         }
         let mut entries = Vec::new();
@@ -795,6 +804,7 @@ impl Parley {
             reading: None,
             form_cards: Vec::new(),
             voice: has_voice(&self.audio, &self.settings, lang),
+            skill_title: None,
         })
     }
 
@@ -891,6 +901,7 @@ impl Parley {
             reading: None,
             form_cards: Vec::new(),
             voice: has_voice(&self.audio, &self.settings, lang),
+            skill_title: None,
         })
     }
 

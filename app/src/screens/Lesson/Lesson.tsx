@@ -18,6 +18,7 @@ import {
   onAiStatus,
   sessionSkip,
   settingsGet,
+  skillGet,
   settingsSet,
   speakCheck,
   speakingStatus,
@@ -27,10 +28,12 @@ import {
   type Grade,
   type LessonStarted,
   type LessonSummary,
+  type SkillDetail,
   type Recording,
   type SpeakResult,
 } from '../../api/commands'
 import AiBanner from '../../components/AiBanner'
+import SkillNotes from '../../components/SkillNotes'
 import AiSetupDialog from '../../components/AiSetupDialog'
 import AiPanel, { type AiFeature } from '../../components/AiPanel'
 import PlayButton from '../../components/PlayButton'
@@ -148,6 +151,9 @@ export default function Lesson({
   const [asking, setAsking] = useState(false)
   const [busy, setBusy] = useState(false)
   const [quitting, setQuitting] = useState(false)
+  // Notes: the skill's page as a dialog over the lesson (module 15), and what had the focus.
+  const [notes, setNotes] = useState<SkillDetail | null>(null)
+  const beforeNotes = useRef<HTMLElement | null>(null)
   // What had the focus when "Quit this lesson?" opened, given it back by Keep going.
   const beforeQuit = useRef<HTMLElement | null>(null)
   const [summary, setSummary] = useState<LessonSummary | null>(null)
@@ -516,6 +522,32 @@ export default function Lesson({
     })
   }
 
+  /** Notes: opens the page of the shown exercise's skill over the lesson, which carries on. */
+  async function openNotes() {
+    if (!exercise) return
+    const skillId = started.kind === 'lesson' && started.skill_id ? started.skill_id : exercise.item_id.split('#')[0]
+    beforeNotes.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    try {
+      setNotes(await skillGet(skillId))
+    } catch (reason) {
+      setError(errorMessage(reason))
+    }
+  }
+
+  /** Close (or Esc): the dialog closes and the focus goes back, to the answer box if it can. */
+  function closeNotes() {
+    setNotes(null)
+    const was = beforeNotes.current
+    beforeNotes.current = null
+    requestAnimationFrame(() => {
+      if (was && was.isConnected && !(was as HTMLButtonElement).disabled && was !== document.body) {
+        was.focus()
+        return
+      }
+      document.querySelector<HTMLInputElement>('main input[type="text"]:not([disabled])')?.focus()
+    })
+  }
+
   /** Opens the AI setup dialog; its Continue runs `action`, Not now leaves things as they are. */
   function askForSetup(action: () => void) {
     afterSetup.current = action
@@ -710,6 +742,13 @@ export default function Lesson({
     function onKey(event: KeyboardEvent) {
       // The AI setup dialog takes the keyboard while it is open.
       if (setup) return
+      if (notes) {
+        if (event.key === 'Escape') {
+          event.preventDefault()
+          closeNotes()
+        }
+        return
+      }
       if (quitting) {
         if (event.key === 'Escape') {
           event.preventDefault()
@@ -820,11 +859,37 @@ export default function Lesson({
     ? started.attributions?.find((a) => a.exercise_id === exercise.id)?.author
     : undefined
 
+  const progressName = t('exercise.counter', { i: index + 1, n: exercises.length })
+  const headerKey = practice
+    ? 'lesson.header_practice'
+    : started.kind === 'review'
+      ? 'lesson.header_review'
+      : started.skill_title
+        ? 'lesson.header'
+        : 'lesson.header_plain'
+  const headerText = t(headerKey, { skill: started.skill_title ?? '', i: index + 1, n: exercises.length })
+
   return (
     <VoiceContext.Provider value={voice}>
     <main className="lesson">
       {exercise && (
-        <p className="counter">{t('exercise.counter', { i: index + 1, n: exercises.length })}</p>
+        <header className="lesson-header">
+          <p className="counter">{headerText}</p>
+          <div
+            className="lesson-progress"
+            role="progressbar"
+            aria-label={progressName}
+            aria-valuemin={1}
+            aria-valuemax={exercises.length}
+            aria-valuenow={index + 1}
+          >
+            <div className="lesson-progress-fill" style={{ width: `${((index + 1) / exercises.length) * 100}%` }} />
+            <span className="visually-hidden">{progressName}</span>
+          </div>
+          <button type="button" className="notes-button" onClick={() => void openNotes()}>
+            {t('lesson.notes')}
+          </button>
+        </header>
       )}
       {index === 0 && started.notice && <p className="notice">{started.notice}</p>}
       {formCard && (
@@ -1002,6 +1067,7 @@ export default function Lesson({
           }}
         />
       )}
+      {notes && <SkillNotes detail={notes} onClose={closeNotes} />}
       {quitting && (
         <div className="dialog-backdrop">
           <div role="dialog" aria-modal="true" aria-labelledby={quitTitle} className="dialog">

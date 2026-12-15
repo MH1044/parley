@@ -1029,3 +1029,33 @@ button.match.pair-wrong {
 .transcript .translation {
   font-style: italic;
 }
+
+/* The lesson's header: the skill and place, a progress bar and Notes (module 15). */
+.lesson-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.lesson-header .counter {
+  margin: 0;
+}
+
+.lesson-progress {
+  flex: 1 1 8rem;
+  height: 0.5rem;
+  border-radius: 0.25rem;
+  background: var(--border, #ccc);
+  overflow: hidden;
+}
+
+.lesson-progress-fill {
+  height: 100%;
+  background: var(--accent, #2f6fdd);
+}
+
+.skill-notes {
+  max-height: 80vh;
+  overflow-y: auto;
+}

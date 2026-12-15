@@ -21,6 +21,14 @@ type Step = 'welcome' | 'language' | 'pack' | 'goal' | 'start' | 'placement'
 const GOALS = [10, 20, 30, 50]
 const DEFAULT_GOAL = 20
 
+/** The line under the choices for a goal: what a lesson earns and how long the goal takes. */
+function goalLine(goal: number): 'onboarding.goal.line_10' | 'onboarding.goal.line_20' | 'onboarding.goal.line_30' | 'onboarding.goal.line_50' {
+  if (goal >= 50) return 'onboarding.goal.line_50'
+  if (goal >= 30) return 'onboarding.goal.line_30'
+  if (goal >= 20) return 'onboarding.goal.line_20'
+  return 'onboarding.goal.line_10'
+}
+
 /**
  * Bytes as decimal megabytes to one decimal place, without the unit, rounded as the core's
  * `megabytes` rounds ((bytes + 50,000) / 100,000 tenths), so the total matches the size offered.
@@ -255,6 +263,8 @@ export default function Onboarding({ onDone }: Props) {
               </label>
             ))}
           </div>
+          <p className="goal-explained">{t('onboarding.goal.xp')}</p>
+          <p className="goal-line">{t(goalLine(goal))}</p>
           <div className="actions">
             <button type="button" className="primary" disabled={busy} onClick={() => void saveGoal()}>
               {t('onboarding.continue')}

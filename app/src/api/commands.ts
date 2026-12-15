@@ -494,6 +494,8 @@ export interface LessonStarted {
   form_cards?: FormCard[]
   /** The course language has a voice; without one there is no Play, Slow or autoplay (module 16). */
   voice?: boolean
+  /** The skill a lesson practises, for the lesson's header (module 15); none for a review. */
+  skill_title?: string | null
 }
 
 /** A new verb's form card: "Pouvoir – to be able to: je peux, tu peux, nous pouvons." */
