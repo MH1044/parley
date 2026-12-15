@@ -81,7 +81,8 @@ const PROGRESS = 'model://progress'
 /** Can't speak now, with either apostrophe. */
 const CANT_SPEAK = /can.t speak now/i
 /** The 402 link as AiBanner shows it. */
-const LINKS = ['Sign in with publik', 'Add a plan or pack']
+// A 402's one action is Get a plan, which shows publik's plan page inside the app (ADR-0018).
+const LINKS = ['Get a plan']
 
 // ---- the spec's result shapes ------------------------------------------------------------------
 
@@ -340,6 +341,7 @@ function answerDefaults() {
   reply('ai_lesson_checks', () => ({ lessons: 0, valid: 0, planned: 0, message: null }))
   reply('ai_consent_decline', () => aiStatus)
   reply('ai_open_link', () => null)
+  reply('publik_get_plan', () => aiStatus)
   reply('ai_reconnect_publik', () => aiStatus)
   reply('lesson_start', () => lesson([SPEAK]))
   reply('exercise_submit', () => grade('correct', { rating: 3 }))

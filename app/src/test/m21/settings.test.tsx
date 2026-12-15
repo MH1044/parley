@@ -59,7 +59,7 @@ const COUNT_HELP =
   'Tells publik when you open Parley and every 30 minutes while you use it. No computer name is sent.'
 const COUNTING =
   'While you are signed in, Parley tells publik when you open it and every 30 minutes while you use it, with no computer name. You can turn this off in Settings > AI.'
-const WAITING = 'Waiting for you to sign in in your browser.'
+const WAITING = 'You are not signed in yet. Click Sign in with publik to try again.'
 /** `DISCLOSURE` of the publik API reference module, word for word. */
 const DISCLOSURE =
   "This app can use publik API for its AI features: no key to paste, priced per use in dollars from a publik balance that starts at $0.00. Linking this computer to a publik account gives $0.05 of free use, once. Your prompts go through publik's servers to the model; you can switch to your own key at any time."
@@ -176,12 +176,6 @@ function reply(command: string, answer: (args: Args) => unknown) {
   fake.answers.set(command, answer)
 }
 
-/** Answers `command` with each of `answers` in turn; the last one repeats. */
-function replyInTurn(command: string, answers: unknown[]) {
-  let n = 0
-  reply(command, () => answers[Math.min(n++, answers.length - 1)])
-}
-
 function callsOf(command: string): Args[] {
   return fake.calls.filter((call) => call.command === command).map((call) => call.args)
 }
@@ -234,7 +228,6 @@ function answerDefaults() {
   reply('ai_open_link', () => null)
   reply('publik_sign_in_start', () => WAITING_STEP)
   reply('publik_sign_in_check', () => WAITING_STEP)
-  reply('publik_sign_in_skip', () => null)
 }
 
 // ---- finding things -------------------------------------------------------------------------------
@@ -360,7 +353,7 @@ describe('Settings > AI, publik account (acceptance test 19)', () => {
     expect(screen.getByRole('button', { name: SIGN_IN })).toBeInTheDocument()
   })
 
-  it('Sign in with publik opens the sign-in as a dialog without the skip button; Not now closes it and stops the checks', async () => {
+  it('Sign in with publik opens the sign-in as a dialog without the skip button; Not now closes it', async () => {
     await openAiSettings()
     await expectExactText(NOT_SIGNED_IN)
     fireEvent.click(screen.getByRole('button', { name: SIGN_IN }))
@@ -376,31 +369,27 @@ describe('Settings > AI, publik account (acceptance test 19)', () => {
       await press(within(dialog).getByRole('button', { name: SIGN_IN }))
     }
     expect(callsOf('publik_sign_in_start')).toEqual([{}])
+    // The sign-in page is shown inside the app by the core; the dialog only waits for the answer.
     expect(hasText(WAITING, dialog)).toBe(true)
-    await elapse(3_100)
-    expect(callsOf('publik_sign_in_check')).toHaveLength(1)
-    await elapse(3_000)
-    expect(callsOf('publik_sign_in_check')).toHaveLength(2)
+    await elapse(30_000)
+    expect(callsOf('publik_sign_in_check'), 'no polling: the page closing is the answer').toHaveLength(0)
+    expect(callsOf('ai_open_link'), 'no browser').toHaveLength(0)
 
     await press(controlsNamed(dialog, NOT_NOW)[0])
     expect(screen.queryByRole('dialog')).toBeNull()
-    await elapse(30_000)
-    expect(callsOf('publik_sign_in_check'), 'Not now stops the checks').toHaveLength(2)
-    expect(callsOf('publik_sign_in_skip')).toHaveLength(0)
+    expect(callsOf('publik_sign_in_start')).toHaveLength(1)
     expect(callsOf('ai_consent_accept')).toHaveLength(0)
   })
 
-  it('signed_in stops the checks; the status it emits shows Signed in with publik. and no consent dialog', async () => {
-    replyInTurn('publik_sign_in_check', [WAITING_STEP, SIGNED_IN_STEP])
+  it('signed_in closes the dialog; the status it emits shows Signed in with publik. and no consent dialog', async () => {
+    reply('publik_sign_in_start', () => {
+      aiStatus = STATUS_SIGNED_IN
+      emitEvent('ai://status', STATUS_SIGNED_IN)
+      return SIGNED_IN_STEP
+    })
     await startInDialog()
-    await elapse(3_100)
-    expect(callsOf('publik_sign_in_check')).toHaveLength(1)
-    await elapse(3_000)
-    expect(callsOf('publik_sign_in_check')).toHaveLength(2)
-    aiStatus = STATUS_SIGNED_IN
-    emitEvent('ai://status', STATUS_SIGNED_IN)
     await elapse(30_000)
-    expect(callsOf('publik_sign_in_check'), 'no check after signed_in').toHaveLength(2)
+    expect(callsOf('publik_sign_in_check')).toHaveLength(0)
     vi.useRealTimers()
     await expectExactText(SIGNED_IN)
     expect(screen.queryByRole('dialog', { name: 'Set up AI features' })).toBeNull()

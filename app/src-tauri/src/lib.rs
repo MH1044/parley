@@ -2,13 +2,15 @@
 //! into `parley-core`, and emits events. All learning logic lives in the core (docs/ARCHITECTURE.md
 //! §3). The web view never holds a key and never touches the filesystem on its own; it only
 //! sends intents and renders results, picks files through `file_pick`, which opens the native
-//! dialog from Rust, and opens publik API's links through `ai_open_link` and publik's sign-in page
-//! through `publik_sign_in_start`, which open the core's own copy of the link from Rust, so the
-//! window's capability stays `core:default`.
+//! dialog from Rust, and opens publik API's links through `ai_open_link`, which opens the core's own
+//! copy of the link from Rust, so the window's capability stays `core:default`. publik's sign-in
+//! and plan pages (`publik_sign_in_start`, `publik_get_plan`) open inside the app, in a child window
+//! of the main one (`gate`), never in the browser.
 
 pub mod bundled;
 pub mod commands;
 pub mod env;
+pub mod gate;
 pub mod state;
 
 use std::sync::Arc;
@@ -111,7 +113,7 @@ pub fn run() {
             commands::speak::speaking_status,
             commands::ai::publik_sign_in_start,
             commands::ai::publik_sign_in_check,
-            commands::app::publik_sign_in_skip,
+            commands::ai::publik_get_plan,
             commands::lesson::explain_notes,
             commands::placement::placement_choose,
             commands::lesson::lesson_quit,

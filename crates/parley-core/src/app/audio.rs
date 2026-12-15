@@ -1229,6 +1229,7 @@ mod tests {
         let credit = AiError::NeedsCredit {
             message: "Add credit to keep going.".into(),
             top_up_url: "https://example.invalid/top-up".into(),
+            offer: Default::default(),
         };
         let client = Speech::new(vec![Err(credit)]);
         let first = r

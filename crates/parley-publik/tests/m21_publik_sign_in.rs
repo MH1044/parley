@@ -34,7 +34,7 @@ use parley_core::grading::Direction;
 use parley_core::settings::{AiSettings, LocalSettings, OwnKeySettings};
 use parley_publik::keychain::MemoryKeychain;
 use parley_publik::publik::{self, PublikEnv};
-use parley_publik::service::{AiService, AiServiceConfig};
+use parley_publik::service::{AiService, AiServiceConfig, PlanPage};
 use serde_json::{Value, json};
 
 const KEY: &str = "pk_live_a";
@@ -46,7 +46,10 @@ const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// The claim link of the 201 and of the credential file.
 const CREDENTIAL_CLAIM_URL: &str = "https://publikhq.com/claim/5f0c8a52";
 /// The claim link a wallet answer carries.
-const WALLET_CLAIM_URL: &str = "https://publikhq.com/sign-in/5f0c8a52?from=wallet";
+const WALLET_CLAIM_URL: &str = "https://publikhq.com/claim/5f0c8a52?from=wallet";
+/// The page inside the app that claim links are read as: `/claim/` becomes `/embed/claim/`.
+const WALLET_EMBED_URL: &str = "https://publikhq.com/embed/claim/5f0c8a52?from=wallet";
+const CREDENTIAL_EMBED_URL: &str = "https://publikhq.com/embed/claim/5f0c8a52";
 
 // The literal paths of scope 9, under a base URL that ends in /api/v1.
 const INSTALLS: &str = "/api/v1/installs";
@@ -623,10 +626,11 @@ macro_rules! json_of {
 /// Acceptance test 3: with no credential and an anonymous wallet, `sign_in_start` sends exactly one
 /// `POST /api/v1/installs` (no `device_name` with `share_device_name` off) and one
 /// `GET /api/v1/wallet` with the new key in `Authorization`, writes the credential file, and gives
-/// `waiting` with the wallet's `claim_url`. Acceptance test 14: the installs URL the fake sees is
+/// `waiting` with the page to show inside the app (the wallet's claim link read as
+/// `/embed/claim/`, ADR-0018). Acceptance test 14: the installs URL the fake sees is
 /// built from the literal path `/api/v1/installs`.
 #[test]
-fn t03_sign_in_start_provisions_once_reads_the_wallet_once_and_opens_its_claim_url() {
+fn t03_sign_in_start_provisions_once_reads_the_wallet_once_and_gives_the_page_inside_the_app() {
     let fake = Fake::start();
     let base = api_base(&fake);
     fake.on(
@@ -644,8 +648,8 @@ fn t03_sign_in_start_provisions_once_reads_the_wallet_once_and_opens_its_claim_u
     assert_eq!(step.state, "waiting");
     assert_eq!(
         url.as_deref(),
-        Some(WALLET_CLAIM_URL),
-        "the wallet's claim_url"
+        Some(WALLET_EMBED_URL),
+        "the wallet's claim_url, read as the page inside the app"
     );
 
     let seen = fake.requests();
@@ -709,9 +713,37 @@ fn t03_share_device_name_sends_the_generic_label_only() {
     assert_eq!(installs[0].json()["device_name"], expected_device_label());
 }
 
-/// Acceptance test 3: a wallet answer with no `claim_url` opens the credential's.
+/// Acceptance test 3 (ADR-0018): the page inside the app is the wallet's `embed_url`, else the
+/// credential's, else the claim link read as `/embed/claim/`; with none of them the step fails
+/// (the browser is never the fall-back).
 #[test]
-fn t03_without_a_claim_url_in_the_wallet_the_credential_s_is_opened() {
+fn t03_the_page_inside_the_app_comes_from_the_wallet_then_the_credential_then_the_claim_link() {
+    // The wallet's embed_url wins over its claim_url.
+    let fake = Fake::start();
+    let base = api_base(&fake);
+    fake.on(
+        "POST",
+        INSTALLS,
+        installs_201(&base, Some(CREDENTIAL_CLAIM_URL)),
+    );
+    fake.on(
+        "GET",
+        WALLET,
+        Reply::json(
+            200,
+            &json!({"claim_state": "anonymous", "claim_url": WALLET_CLAIM_URL,
+                "embed_url": "https://publikhq.com/embed/claim/from-wallet"}),
+        ),
+    );
+    let mut rig = Rig::new(&base, |_| {});
+    let (step, url) = rig.service.sign_in_start(&AiSettings::default());
+    assert_eq!(step.state, "waiting");
+    assert_eq!(
+        url.as_deref(),
+        Some("https://publikhq.com/embed/claim/from-wallet")
+    );
+
+    // No link in the wallet: the credential's claim link, read as the page inside the app.
     let fake = Fake::start();
     let base = api_base(&fake);
     fake.on(
@@ -723,8 +755,22 @@ fn t03_without_a_claim_url_in_the_wallet_the_credential_s_is_opened() {
     let mut rig = Rig::new(&base, |_| {});
     let (step, url) = rig.service.sign_in_start(&AiSettings::default());
     assert_eq!(step.state, "waiting");
-    assert_eq!(url.as_deref(), Some(CREDENTIAL_CLAIM_URL));
+    assert_eq!(url.as_deref(), Some(CREDENTIAL_EMBED_URL));
     assert_eq!(rig.credential()["claim_url"], CREDENTIAL_CLAIM_URL);
+
+    // No page anywhere: a failed step with no URL, and one wallet read, nothing opened.
+    let fake = Fake::start();
+    let base = api_base(&fake);
+    fake.on("POST", INSTALLS, installs_201(&base, None));
+    fake.on("GET", WALLET, anonymous_wallet_without_link());
+    let mut rig = Rig::new(&base, |_| {});
+    let (step, url) = rig.service.sign_in_start(&AiSettings::default());
+    assert_step(
+        &step,
+        "failed",
+        Some("publik did not give a sign-in page. Try again later."),
+    );
+    assert_eq!(url, None);
 }
 
 /// Scope 3: a credential file without a key (Disconnect forgot it) is provisioned again, under the
@@ -746,7 +792,7 @@ fn t03_a_credential_without_a_key_is_provisioned_again_under_its_install_id() {
 
     let (step, url) = rig.service.sign_in_start(&AiSettings::default());
     assert_eq!(step.state, "waiting");
-    assert_eq!(url.as_deref(), Some(WALLET_CLAIM_URL));
+    assert_eq!(url.as_deref(), Some(WALLET_EMBED_URL));
     let installs = fake.requests_to("POST", INSTALLS);
     assert_eq!(installs.len(), 1);
     assert_eq!(installs[0].json()["install_id"], INSTALL_ID);
@@ -1904,6 +1950,121 @@ fn t14_every_adaptation_from_10_is_listed_in_the_design_notes() {
             "adaptation {n} is listed in the Design notes"
         );
     }
+}
+
+// ---------------------------------------------------------------------------------------------
+// ADR-0018: Get a plan inside the app (acceptance tests 21 to 23).
+// ---------------------------------------------------------------------------------------------
+
+/// A claimed install with no plan and no balance, whose wallet gives these extra fields.
+fn plan_rig(extra: Value) -> (Fake, Rig) {
+    let fake = Fake::start();
+    let base = api_base(&fake);
+    let mut wallet = json!({"claim_state": "claimed", "balance_micros": 0,
+        "top_up_url": "https://publikhq.com/wallet/add-credit"});
+    for (key, value) in extra.as_object().expect("an object") {
+        wallet[key] = json!(
+            value
+                .as_str()
+                .unwrap_or_default()
+                .replace("{BASE}", &fake.url())
+        );
+    }
+    fake.on("GET", WALLET, Reply::json(200, &wallet));
+    let rig = Rig::with_credential(&base, "claimed", |_| {});
+    (fake, rig)
+}
+
+/// Acceptance test 21: the 402's own page, when it is publik's and under `/embed/plan/` or
+/// `/embed/claim/`, is the page shown inside the app, and no request is made to find it.
+#[test]
+fn t21_get_a_plan_shows_the_402_s_own_page_inside_the_app_with_no_request() {
+    let (fake, mut rig) = plan_rig(json!({}));
+    let plan = format!("{}/embed/plan/ticket-1", fake.url());
+    let claim = format!("{}/embed/claim/ticket-2", fake.url());
+    assert_eq!(
+        rig.service.plan_page(Some(&plan)).expect("a page"),
+        PlanPage::Inside(plan.clone())
+    );
+    assert_eq!(
+        rig.service.plan_page(Some(&claim)).expect("a page"),
+        PlanPage::Inside(claim.clone())
+    );
+    assert_eq!(fake.count(), 0, "the 402 already named the page");
+    assert!(
+        !rig.credential().to_string().contains("ticket-"),
+        "the page's ticket is never stored: {}",
+        rig.credential()
+    );
+}
+
+/// Acceptance test 22: without a usable page in the 402 the page is the one of a wallet read at
+/// the press (`plan_embed_url`, else `embed_url`); a page that is not publik's, or is under
+/// another path, never opens; the browser gets `top_up_url` only when publik gives no inside page.
+#[test]
+fn t22_get_a_plan_reads_the_wallet_at_the_press_and_uses_the_browser_only_without_a_page() {
+    let (fake, mut rig) = plan_rig(
+        json!({"plan_embed_url": "{BASE}/embed/plan/t9", "embed_url": "{BASE}/embed/claim/t8"}),
+    );
+    let foreign = "https://elsewhere.example/embed/plan/x";
+    let wrong_path = format!("{}/wallet", fake.url());
+    for passed in [None, Some(foreign), Some(wrong_path.as_str())] {
+        assert_eq!(
+            rig.service.plan_page(passed).expect("a page"),
+            PlanPage::Inside(format!("{}/embed/plan/t9", fake.url())),
+            "passed {passed:?}"
+        );
+    }
+    assert_eq!(fake.count_of("GET", WALLET), 3, "one fresh read per press");
+
+    let (fake, mut rig) = plan_rig(json!({"embed_url": "{BASE}/embed/claim/t8"}));
+    assert_eq!(
+        rig.service.plan_page(None).expect("a page"),
+        PlanPage::Inside(format!("{}/embed/claim/t8", fake.url()))
+    );
+
+    // A wallet page that is not publik's does not open; the browser gets the top-up link.
+    let (_, mut rig) = plan_rig(json!({"embed_url": "https://elsewhere.example/embed/claim/x"}));
+    assert_eq!(
+        rig.service.plan_page(None).expect("a page"),
+        PlanPage::Browser("https://publikhq.com/wallet/add-credit".to_string())
+    );
+
+    // No page and no link at all: an error, never a made-up URL.
+    let fake = Fake::start();
+    fake.on(
+        "GET",
+        WALLET,
+        Reply::json(200, &json!({"claim_state": "claimed", "balance_micros": 0})),
+    );
+    let mut rig = Rig::with_credential(&api_base(&fake), "claimed", |_| {});
+    assert!(rig.service.plan_page(None).is_err());
+}
+
+/// Acceptance test 23: after the plan page closed, one wallet read with the install key brings
+/// the new balance into the status, which holds no key.
+#[test]
+fn t23_after_a_plan_one_wallet_read_updates_the_status() {
+    let fake = Fake::start();
+    fake.on(
+        "GET",
+        WALLET,
+        Reply::json(
+            200,
+            &json!({"claim_state": "claimed", "balance_micros": 4_000_000}),
+        ),
+    );
+    let mut rig = Rig::with_credential(&api_base(&fake), "claimed", |_| {});
+    let status = rig.service.after_plan(&settings("publik"));
+    assert_eq!(status.balance_micros, Some(4_000_000));
+    assert!(status.signed_in);
+    assert_eq!(fake.count_of("GET", WALLET), 1);
+    let seen = fake.requests_to("GET", WALLET);
+    assert_eq!(
+        seen[0].header("authorization"),
+        Some(format!("Bearer {KEY}").as_str())
+    );
+    assert!(!serde_json::to_string(&status).expect("JSON").contains(KEY));
 }
 
 // ---------------------------------------------------------------------------------------------

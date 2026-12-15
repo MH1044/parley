@@ -1,7 +1,7 @@
-// Module 04 acceptance test 16, the launch smoke test: the debug build starts and shows the
-// Welcome text within 20 s. A fresh profile opens on Sign in with publik first (module 21): the
-// test presses Use Parley without signing in, which sends nothing, and the Welcome text follows
-// within the same 20 s. It drives tauri-driver over the W3C WebDriver protocol with fetch, so
+// Module 04 acceptance test 16, the launch smoke test: the debug build starts and shows its first
+// screen within 20 s. A fresh profile opens on Sign in with publik, with no way past it (module 21;
+// ADR-0018), and it sends nothing until its button is pressed, so the smoke test needs no network
+// and no account: the first screen is the gate. It drives tauri-driver over the W3C WebDriver protocol with fetch, so
 // no WebDriver client package is needed. Run with `npm --prefix app run e2e` after building the
 // front end and the debug app; tauri-driver and the platform's WebDriver must be on the PATH.
 //
@@ -14,17 +14,8 @@ import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 const DRIVER = 'http://127.0.0.1:4444'
-const WELCOME = 'Learn by speaking'
-/** The way past the first-launch Sign in with publik screen (module 21). */
-const SKIP_SIGN_IN = 'Use Parley without signing in'
-/**
- * Presses the button whose text is `arguments[0]` from within the page, as a press runs its click
- * handler, and says whether there was one. A WebDriver element reference to the button did not
- * resolve on either runner's driver, so the test does not depend on one.
- */
-const PRESS =
-  'const button = Array.from(document.querySelectorAll("button")).find((b) => b.textContent.trim() === arguments[0]);' +
-  ' if (!button) return false; button.click(); return true'
+/** The first screen of a fresh profile: the gate's own words (module 21; ADR-0018). */
+const WELCOME = 'This app uses your publik account'
 const DRIVER_READY_MS = 30_000
 const WELCOME_WITHIN_MS = 20_000
 // Creating the session starts the app. The platform driver waits up to about 60 s for the web
@@ -133,21 +124,12 @@ describe('launch smoke (acceptance test 16)', () => {
 
     const session = sessionId as string
     let found = false
-    let skipped = false
     while (!found && Date.now() - started <= WELCOME_WITHIN_MS) {
       const welcome = await webdriver('POST', `/session/${session}/element`, {
         using: 'xpath',
         value: `//*[contains(normalize-space(.), '${WELCOME}')]`,
       })
       found = welcome.status === 200
-      if (!found && !skipped) {
-        const pressed = await webdriver('POST', `/session/${session}/execute/sync`, {
-          script: PRESS,
-          args: [SKIP_SIGN_IN],
-        })
-        skipped = pressed.status === 200 && (pressed.value as unknown) === true
-        if (skipped) console.log(`pressed "${SKIP_SIGN_IN}"`)
-      }
       if (!found) await sleep(250)
     }
     const elapsed = Date.now() - started
@@ -156,7 +138,7 @@ describe('launch smoke (acceptance test 16)', () => {
         script: 'return document.body ? document.body.innerText : document.documentElement.outerHTML',
         args: [],
       })
-      console.log(`${skipped ? 'pressed' : 'not pressed'} "${SKIP_SIGN_IN}"; the window shows: ${JSON.stringify(shown.value).slice(0, 1200)}`)
+      console.log(`the window shows: ${JSON.stringify(shown.value).slice(0, 1200)}`)
     }
     expect(found, `"${WELCOME}" appeared`).toBe(true)
     expect(elapsed).toBeLessThanOrEqual(WELCOME_WITHIN_MS)

@@ -1,9 +1,9 @@
-// Module 21 UI acceptance tests 16 to 18 (docs/modules/21-publik-sign-in.md, UI and Messages): the
-// first-launch screen Sign in with publik, its way past (Use Parley without signing in), and the
-// sign-in with its checks every 3 seconds, the 10-minute limit and the failures. The app is
-// rendered whole; the Tauri bridge answers from a table of the spec's result shapes (`Launch` with
-// `sign_in`, `SignInStep`), every element is found by the roles and visible text the spec gives,
-// and the checks run on fake timers.
+// Module 21 UI acceptance tests 16 to 18 (docs/modules/21-publik-sign-in.md, UI and Messages;
+// ADR-0018): the gate Sign in with publik at every launch until signed in, with no way past it, and
+// the sign-in that shows publik's page inside the app (one command, which answers when that window
+// has closed) and its failures. The app is rendered whole; the Tauri bridge answers from a table
+// of the spec's result shapes (`Launch` with `sign_in`, `SignInStep`), and every element is found
+// by the roles and visible text the spec gives.
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -49,13 +49,11 @@ import App from '../../App'
 // ---- the spec's texts (Messages) ----------------------------------------------------------------
 
 const SIGN_IN = 'Sign in with publik'
-const LEAD =
-  "Sign in with your publik account to use publik API for Parley's AI features whenever you want them. Parley works without an account, also offline."
+const LEAD = 'This app uses your publik account. Click Sign in with publik and sign in here. No browser opens.'
 const COUNTING =
   'While you are signed in, Parley tells publik when you open it and every 30 minutes while you use it, with no computer name. You can turn this off in Settings > AI.'
 const SKIP = 'Use Parley without signing in'
-const WAITING = 'Waiting for you to sign in in your browser.'
-const TIMEOUT = 'No sign-in after 10 minutes. Press Sign in with publik to try again.'
+const WAITING = 'You are not signed in yet. Click Sign in with publik to try again.'
 const UNREACHABLE = 'publik is not reachable. Check your connection.'
 const NO_TOKEN = 'This build has no publik API app token.'
 const RETRY = 'Retry'
@@ -201,7 +199,6 @@ function answerDefaults() {
   reply('stats_get', () => ({ lang: 'es', empty: true, streak: 0, freezes: 0, days: [] }))
   reply('ai_status', () => STATUS_UNSET)
   reply('ai_consent_decline', () => STATUS_UNSET)
-  reply('publik_sign_in_skip', () => null)
   reply('publik_sign_in_start', () => WAITING_STEP)
   reply('publik_sign_in_check', () => WAITING_STEP)
 }
@@ -269,39 +266,18 @@ async function openScreen(): Promise<HTMLElement> {
   return signInScreen()
 }
 
-/** A click, then the answers it waits for; on fake timers. */
-async function press(element: HTMLElement) {
-  await act(async () => {
-    fireEvent.click(element)
-    await vi.advanceTimersByTimeAsync(0)
-  })
-}
-
-/** `ms` of fake time, in steps of at most 3 s, each step settled before the next. */
-async function elapse(ms: number) {
-  let left = ms
-  while (left > 0) {
-    const step = Math.min(left, 3_000)
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(step)
-    })
-    left -= step
-  }
-}
-
 beforeEach(() => {
   answerDefaults()
 })
 
 afterEach(() => {
-  vi.useRealTimers()
   vi.restoreAllMocks()
   cleanup()
 })
 
-// ---- acceptance test 16: the first-launch screen ----------------------------------------------
+// ---- acceptance test 16: the gate ----------------------------------------------------------------
 
-describe('First-launch screen (acceptance test 16)', () => {
+describe('The gate (acceptance test 16)', () => {
   it('sign_in true shows Sign in with publik with the exact Messages, before onboarding', async () => {
     const main = await openScreen()
     const heading = within(main).getByRole('heading', { name: SIGN_IN })
@@ -312,22 +288,35 @@ describe('First-launch screen (acceptance test 16)', () => {
     expect(disclosure, 'DISCLOSURE, verbatim').toBeDefined()
     expect(counting, 'the counting line').toBeDefined()
     const signIn = button(SIGN_IN, main)
-    const skip = button(SKIP, main)
     expect(signIn).toHaveClass('primary')
-    expect(skip).not.toHaveClass('primary')
-    expectInOrder([heading, lead, disclosure, counting, signIn, skip])
+    expectInOrder([heading, lead, disclosure, counting, signIn])
 
     expect(screen.queryByRole('heading', { name: WELCOME })).toBeNull()
     expectNoDialog()
-    expect(signInAndConsentCalls(), 'nothing is sent until a button is pressed').toEqual([])
+    expect(signInAndConsentCalls(), 'nothing is sent until the button is pressed').toEqual([])
   })
 
-  it('sign_in true with a course started still shows the screen first', async () => {
-    reply('app_start', () => FIRST_LAUNCH_ONBOARDED)
+  it('has no way past it: no Use Parley without signing in, on the first launch or with a course started', async () => {
+    for (const launch of [FIRST_LAUNCH, FIRST_LAUNCH_ONBOARDED]) {
+      reply('app_start', () => launch)
+      const main = await openScreen()
+      expect(within(main).queryByRole('button', { name: SKIP })).toBeNull()
+      expect(hasText(SKIP)).toBe(false)
+      expect(within(main).getAllByRole('button').map((b) => b.textContent)).toEqual([SIGN_IN])
+      expect(callsOf('path_get')).toHaveLength(0)
+      expect(hasText('4 days')).toBe(false)
+      cleanup()
+    }
+    expect(fake.calls.map((call) => call.command)).not.toContain('publik_sign_in_skip')
+  })
+
+  it('is shown at every launch until signed in: a second launch of an unsigned install shows it again', async () => {
+    await openScreen()
+    cleanup()
     const main = await openScreen()
     expect(button(SIGN_IN, main)).toBeInTheDocument()
-    expect(hasText('4 days')).toBe(false)
-    expect(callsOf('path_get')).toHaveLength(0)
+    expect(callsOf('app_start')).toHaveLength(2)
+    expect(signInAndConsentCalls()).toEqual([])
   })
 
   it('Esc does nothing on the screen', async () => {
@@ -343,7 +332,7 @@ describe('First-launch screen (acceptance test 16)', () => {
   it.each([
     ['false', { onboarded: false, active_course: null, notice: null, sign_in: false }],
     ['missing', { onboarded: false, active_course: null, notice: null }],
-  ])('sign_in %s opens onboarding as before', async (_label, launch) => {
+  ])('sign_in %s (a signed-in install) opens onboarding with no network call', async (_label, launch) => {
     reply('app_start', () => launch)
     render(<App />)
     await screen.findByRole('heading', { name: WELCOME, level: 1 })
@@ -354,7 +343,7 @@ describe('First-launch screen (acceptance test 16)', () => {
   it.each([
     ['false', { onboarded: true, active_course: 'es', notice: null, sign_in: false }],
     ['missing', { onboarded: true, active_course: 'es', notice: null }],
-  ])('sign_in %s with a course started opens the path as before', async (_label, launch) => {
+  ])('sign_in %s with a course started opens the path with no network call', async (_label, launch) => {
     reply('app_start', () => launch)
     render(<App />)
     await expectText('4 days')
@@ -363,240 +352,101 @@ describe('First-launch screen (acceptance test 16)', () => {
   })
 })
 
-// ---- acceptance test 17: Use Parley without signing in -----------------------------------------
-
-describe('Use Parley without signing in (acceptance test 17, invariant I12)', () => {
-  it('calls publik_sign_in_skip and nothing else, then opens onboarding, with no consent dialog', async () => {
-    const main = await openScreen()
-    expectNoDialog()
-    const before = fake.calls.length
-    fireEvent.click(button(SKIP, main))
-    await screen.findByRole('heading', { name: WELCOME, level: 1 })
-    expect(commandsSince(before)).toEqual(['publik_sign_in_skip'])
-    expect(callsOf('publik_sign_in_skip')).toEqual([{}])
-    noSignInScreen()
-    expectNoDialog()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Start' }))
-    await screen.findByRole('heading', { name: 'Choose a language', level: 1 })
-    expectNoDialog()
-    expect(signInAndConsentCalls()).toEqual(['publik_sign_in_skip'])
-  })
-
-  it('with a course started it opens the path, with no consent dialog', async () => {
-    reply('app_start', () => FIRST_LAUNCH_ONBOARDED)
-    const main = await openScreen()
-    const before = fake.calls.length
-    fireEvent.click(button(SKIP, main))
-    await expectText('4 days')
-    expect(commandsSince(before)[0]).toBe('publik_sign_in_skip')
-    expect(signInAndConsentCalls(before)).toEqual(['publik_sign_in_skip'])
-    noSignInScreen()
-    expectNoDialog()
-  })
-})
-
-// ---- acceptance test 18: Sign in with publik ---------------------------------------------------
+// ---- acceptance test 18: Sign in with publik, inside the app --------------------------------------
 
 describe('Sign in with publik (acceptance test 18)', () => {
-  it('calls publik_sign_in_start, shows the waiting note under the buttons and checks every 3 seconds', async () => {
+  it('calls publik_sign_in_start once and nothing else: the page is shown inside the app by the core', async () => {
     const opened = vi.spyOn(window, 'open').mockImplementation(() => null)
+    let finish: (step: unknown) => void = () => {}
+    reply('publik_sign_in_start', () => new Promise((resolve) => (finish = resolve)))
     const main = await openScreen()
-    vi.useFakeTimers()
-    await press(button(SIGN_IN, main))
-    expect(callsOf('publik_sign_in_start')).toEqual([{}])
-    expect(hasText(WAITING, main)).toBe(true)
-    // Both buttons stay, and the note is under them.
-    const signIn = button(SIGN_IN, main)
-    const skip = button(SKIP, main)
-    expectInOrder([signIn, skip, exactly(WAITING, main)])
+    fireEvent.click(button(SIGN_IN, main))
+    await waitFor(() => expect(callsOf('publik_sign_in_start')).toEqual([{}]))
+    // While the window is open the button waits; no check and no link is asked for.
+    expect(button(SIGN_IN, main)).toBeDisabled()
     expect(callsOf('publik_sign_in_check')).toHaveLength(0)
-
-    await elapse(2_900)
-    expect(callsOf('publik_sign_in_check')).toHaveLength(0)
-    await elapse(200)
-    expect(callsOf('publik_sign_in_check')).toEqual([{}])
-    await elapse(3_000)
-    expect(callsOf('publik_sign_in_check')).toHaveLength(2)
-    await elapse(3_000)
-    expect(callsOf('publik_sign_in_check')).toHaveLength(3)
-    expect(hasText(WAITING, main)).toBe(true)
-
-    // The page opens from Rust: the web view opens no URL of its own.
-    expect(opened).not.toHaveBeenCalled()
     expect(callsOf('ai_open_link')).toHaveLength(0)
-    expect(callsOf('publik_sign_in_skip')).toHaveLength(0)
-    expectNoDialog()
-  })
+    expect(opened).not.toHaveBeenCalled()
 
-  it('signed_in stops the checks and opens onboarding', async () => {
-    replyInTurn('publik_sign_in_check', [WAITING_STEP, SIGNED_IN_STEP])
-    const main = await openScreen()
-    vi.useFakeTimers()
-    await press(button(SIGN_IN, main))
-    await elapse(3_100)
-    expect(callsOf('publik_sign_in_check')).toHaveLength(1)
-    await elapse(3_000)
-    expect(callsOf('publik_sign_in_check')).toHaveLength(2)
-    expect(screen.getByRole('heading', { name: WELCOME, level: 1 })).toBeInTheDocument()
+    await act(async () => finish(SIGNED_IN_STEP))
+    await screen.findByRole('heading', { name: WELCOME, level: 1 })
     noSignInScreen()
-    await elapse(30_000)
-    expect(callsOf('publik_sign_in_check'), 'no check after signed_in').toHaveLength(2)
+    expect(callsOf('publik_sign_in_check')).toHaveLength(0)
     expectNoDialog()
-    expect(signInAndConsentCalls().filter((name) => name.startsWith('ai_consent'))).toEqual([])
+    expect(signInAndConsentCalls()).toEqual(['publik_sign_in_start'])
   })
 
-  it('a start that answers signed_in opens the path of a started course, with no check', async () => {
+  it('signed_in with a course started opens the path', async () => {
     reply('app_start', () => FIRST_LAUNCH_ONBOARDED)
     reply('publik_sign_in_start', () => SIGNED_IN_STEP)
     const main = await openScreen()
-    vi.useFakeTimers()
-    await press(button(SIGN_IN, main))
-    await elapse(9_000)
-    expect(callsOf('publik_sign_in_check')).toHaveLength(0)
-    vi.useRealTimers()
+    fireEvent.click(button(SIGN_IN, main))
     await expectText('4 days')
     noSignInScreen()
     expectNoDialog()
   })
 
-  it('200 waiting checks stop with the timeout note, and Sign in with publik starts again', async () => {
+  it('a window closed before signing in keeps the gate, says so, and Sign in with publik tries again', async () => {
+    replyInTurn('publik_sign_in_start', [WAITING_STEP, SIGNED_IN_STEP])
     const main = await openScreen()
-    vi.useFakeTimers()
-    await press(button(SIGN_IN, main))
-    await elapse(603_000)
-    expect(callsOf('publik_sign_in_check'), 'at most 200 checks').toHaveLength(200)
-    expect(hasText(TIMEOUT)).toBe(true)
-    await elapse(60_000)
-    expect(callsOf('publik_sign_in_check')).toHaveLength(200)
-    expect(callsOf('publik_sign_in_start')).toHaveLength(1)
-
-    await press(button(SIGN_IN))
-    expect(callsOf('publik_sign_in_start')).toHaveLength(2)
-    await elapse(3_100)
-    expect(callsOf('publik_sign_in_check')).toHaveLength(201)
-  })
-
-  it('unreachable shows its message with Retry and Use Parley without signing in; Retry starts again', async () => {
-    replyInTurn('publik_sign_in_start', [UNREACHABLE_STEP, WAITING_STEP])
-    const main = await openScreen()
-    vi.useFakeTimers()
-    await press(button(SIGN_IN, main))
-    expect(hasText(UNREACHABLE)).toBe(true)
-    expect(button(RETRY)).toBeInTheDocument()
-    expect(button(SKIP)).toBeInTheDocument()
-    await elapse(15_000)
-    expect(callsOf('publik_sign_in_start'), 'nothing is retried by itself').toHaveLength(1)
+    fireEvent.click(button(SIGN_IN, main))
+    await waitFor(() => expect(hasText(WAITING)).toBe(true))
+    expect(button(SIGN_IN, main)).toBeEnabled()
+    expect(within(main).queryByRole('button', { name: SKIP })).toBeNull()
     expect(callsOf('publik_sign_in_check')).toHaveLength(0)
 
-    await press(button(RETRY))
+    fireEvent.click(button(SIGN_IN, main))
+    await screen.findByRole('heading', { name: WELCOME, level: 1 })
     expect(callsOf('publik_sign_in_start')).toHaveLength(2)
-    expect(hasText(WAITING)).toBe(true)
-    await elapse(3_100)
-    expect(callsOf('publik_sign_in_check')).toHaveLength(1)
   })
 
-  it('a check that finds publik unreachable stops the checks and offers Retry', async () => {
-    replyInTurn('publik_sign_in_check', [WAITING_STEP, UNREACHABLE_STEP])
+  it('unreachable shows publik is not reachable with Retry only, tries nothing by itself, and Retry starts again', async () => {
+    replyInTurn('publik_sign_in_start', [UNREACHABLE_STEP, SIGNED_IN_STEP])
     const main = await openScreen()
-    vi.useFakeTimers()
-    await press(button(SIGN_IN, main))
-    await elapse(6_100)
-    expect(callsOf('publik_sign_in_check')).toHaveLength(2)
-    expect(hasText(UNREACHABLE)).toBe(true)
-    expect(button(RETRY)).toBeInTheDocument()
-    expect(button(SKIP)).toBeInTheDocument()
-    await elapse(30_000)
-    expect(callsOf('publik_sign_in_check'), 'a failed check stops the checks').toHaveLength(2)
-    expect(callsOf('publik_sign_in_start')).toHaveLength(1)
+    fireEvent.click(button(SIGN_IN, main))
+    await waitFor(() => expect(hasText(UNREACHABLE)).toBe(true))
+    expect(screen.getByRole('alert')).toHaveTextContent(UNREACHABLE)
+    expect(within(main).getAllByRole('button').map((b) => b.textContent)).toEqual([RETRY])
+    expect(within(main).queryByRole('button', { name: SIGN_IN })).toBeNull()
+    expect(within(main).queryByRole('button', { name: SKIP })).toBeNull()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(callsOf('publik_sign_in_start'), 'nothing is retried by itself').toHaveLength(1)
 
-    await press(button(RETRY))
+    fireEvent.click(button(RETRY, main))
+    await screen.findByRole('heading', { name: WELCOME, level: 1 })
     expect(callsOf('publik_sign_in_start')).toHaveLength(2)
+    expect(callsOf('publik_sign_in_check')).toHaveLength(0)
   })
 
   it.each([
     ["publik's error.message", 'The model provider failed.'],
     ['the code when publik gave no message', 'publik answered 500. Try again later.'],
-  ])('a failed start shows %s, and no check follows', async (_label, message) => {
+    ['the missing sign-in page', 'publik did not give a sign-in page. Try again later.'],
+  ])('a failed start shows %s with Retry and no way past', async (_label, message) => {
     reply('publik_sign_in_start', () => failedStep(message))
     const main = await openScreen()
-    vi.useFakeTimers()
-    await press(button(SIGN_IN, main))
-    expect(hasText(message)).toBe(true)
-    expect(button(SKIP)).toBeInTheDocument()
-    await elapse(15_000)
-    expect(callsOf('publik_sign_in_check')).toHaveLength(0)
+    fireEvent.click(button(SIGN_IN, main))
+    await waitFor(() => expect(hasText(message)).toBe(true))
+    expect(button(RETRY, main)).toBeInTheDocument()
+    expect(within(main).queryByRole('button', { name: SKIP })).toBeNull()
     expect(callsOf('publik_sign_in_start')).toHaveLength(1)
   })
 
-  it('a failed check shows its message and stops the checks', async () => {
-    const message = 'publik answered 500. Try again later.'
-    replyInTurn('publik_sign_in_check', [WAITING_STEP, failedStep(message)])
-    const main = await openScreen()
-    vi.useFakeTimers()
-    await press(button(SIGN_IN, main))
-    await elapse(6_100)
-    expect(callsOf('publik_sign_in_check')).toHaveLength(2)
-    expect(hasText(message)).toBe(true)
-    await elapse(30_000)
-    expect(callsOf('publik_sign_in_check')).toHaveLength(2)
-    expect(callsOf('publik_sign_in_start')).toHaveLength(1)
-  })
-
-  it('a build without an app token shows its message with Use Parley without signing in only', async () => {
+  it('a build without an app token shows its message with Retry, and still no way past', async () => {
     reply('publik_sign_in_start', () => failedStep(NO_TOKEN))
     const main = await openScreen()
-    vi.useFakeTimers()
-    await press(button(SIGN_IN, main))
-    expect(hasText(NO_TOKEN)).toBe(true)
-    expect(button(SKIP)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: RETRY })).toBeNull()
-    await elapse(15_000)
-    expect(callsOf('publik_sign_in_check')).toHaveLength(0)
+    fireEvent.click(button(SIGN_IN, main))
+    await waitFor(() => expect(hasText(NO_TOKEN)).toBe(true))
+    expect(within(main).getAllByRole('button').map((b) => b.textContent)).toEqual([RETRY])
   })
 
-  it('Sign in with publik again while waiting opens the page again and restarts the checks on one timer', async () => {
+  it('a command that rejects shows its message and keeps the gate', async () => {
+    reply('publik_sign_in_start', () =>
+      Promise.reject({ code: 'provider_error', message: 'Parley could not finish that AI request.', action: null }),
+    )
     const main = await openScreen()
-    vi.useFakeTimers()
-    await press(button(SIGN_IN, main))
-    await elapse(3_100)
-    expect(callsOf('publik_sign_in_check')).toHaveLength(1)
-    await elapse(1_500)
-    // 4.6 s after the first press: the checks start again from here.
-    await press(button(SIGN_IN, main))
-    expect(callsOf('publik_sign_in_start')).toHaveLength(2)
-    expect(hasText(WAITING, main)).toBe(true)
-    await elapse(1_600)
-    expect(callsOf('publik_sign_in_check'), 'the earlier timer is gone').toHaveLength(1)
-    await elapse(1_500)
-    expect(callsOf('publik_sign_in_check')).toHaveLength(2)
-    await elapse(3_000)
-    expect(callsOf('publik_sign_in_check'), 'one timer: one check every 3 s').toHaveLength(3)
-    await elapse(3_000)
-    expect(callsOf('publik_sign_in_check')).toHaveLength(4)
-  })
-
-  it('leaving the screen with Use Parley without signing in stops the checks', async () => {
-    const main = await openScreen()
-    vi.useFakeTimers()
-    await press(button(SIGN_IN, main))
-    await elapse(3_100)
-    expect(callsOf('publik_sign_in_check')).toHaveLength(1)
-    await press(button(SKIP, main))
-    expect(callsOf('publik_sign_in_skip')).toEqual([{}])
-    expect(screen.getByRole('heading', { name: WELCOME, level: 1 })).toBeInTheDocument()
-    await elapse(30_000)
-    expect(callsOf('publik_sign_in_check'), 'no check once the screen is left').toHaveLength(1)
-  })
-
-  it('the timer is cleared when the screen goes away', async () => {
-    const main = await openScreen()
-    vi.useFakeTimers()
-    await press(button(SIGN_IN, main))
-    await elapse(3_100)
-    expect(callsOf('publik_sign_in_check')).toHaveLength(1)
-    cleanup()
-    await elapse(30_000)
-    expect(callsOf('publik_sign_in_check')).toHaveLength(1)
+    fireEvent.click(button(SIGN_IN, main))
+    await waitFor(() => expect(hasText('Parley could not finish that AI request.')).toBe(true))
+    expect(within(main).queryByRole('button', { name: SKIP })).toBeNull()
   })
 })

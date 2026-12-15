@@ -33,20 +33,21 @@ const DAY_MS: i64 = 86_400_000;
 /// 2026-11-28T12:00:00Z.
 const NOW: i64 = 1_795_867_200_000;
 
-/// The three commands module 21 appends to the list, in the spec's order.
+/// The three commands module 21 appends to the list, in the spec's order: the sign-in, its check,
+/// and Get a plan inside the app (ADR-0018 replaced the skip).
 const SIGN_IN_COMMANDS: [&str; 3] = [
     "publik_sign_in_start",
     "publik_sign_in_check",
-    "publik_sign_in_skip",
+    "publik_get_plan",
 ];
 
 /// The line the spec's Messages add to the CONTRIBUTING.md publik block, before `Docs`.
-const CONTRIBUTING_LINE: &str = "- Sign in with publik: offered on the first screen of the first launch, with a way past it (ADR-0016); usage counting (`/api/v1/telemetry`) only while signed in, switchable";
+const CONTRIBUTING_LINE: &str = "- Sign in with publik: the first screen at every launch until signed in, inside the app and with no way past it (ADR-0018); usage counting (`/api/v1/telemetry`) only while signed in, switchable";
 
-/// Invariants I3, I9 and I12 as ADR-0016 words them.
-const I3: &str = "**I3** Offline core: placement, template lessons, cached lessons, reviews, exact and typo grading, streaks and stats work with a network fake that fails every call, and so does the first launch, through **Use Parley without signing in**.";
+/// Invariant I9 as ADR-0016 words it, and I3 and I12 as ADR-0018 words them.
+const I3: &str = "**I3** Offline core: placement, template lessons, cached lessons, reviews, exact and typo grading, streaks and stats work with a network fake that fails every call, once this install has signed in with publik. The sign-in gate is the only screen that needs publik.";
 const I9: &str = "**I9** AI requests go only to the chosen provider, and the local provider never contacts publikhq.com. Apart from AI requests, publikhq.com is contacted only after the learner presses **Sign in with publik**, and for usage counting while the install is signed in and counting is on.";
-const I12: &str = "**I12** The AI consent screen appears at the first AI action, never at launch or in onboarding. The first-launch sign-in screen is not a consent screen: it chooses no provider and sends nothing until it is pressed.";
+const I12: &str = "**I12** The AI consent screen appears at the first AI action, never at launch or in onboarding. The sign-in gate is not a consent screen: it chooses no provider and sends nothing until it is pressed.";
 
 // ---------------------------------------------------------------------------------------------
 // Helpers.
@@ -512,12 +513,13 @@ fn t01_a_wrong_publik_patch_is_refused_and_changes_nothing() {
 // Acceptance test 2: the first-launch flag, offline.
 // ---------------------------------------------------------------------------------------------
 
-/// Acceptance test 2: on a fresh profile `app_start` gives `sign_in` true, also once a course is
-/// started; `publik_sign_in_offered` saves the answer, so the next `app_start` and the next launch
-/// give false; Delete everything makes the next `app_start` give true again. Nothing here asks the
-/// network for anything.
+/// Acceptance test 2 (ADR-0018): `app_start` offers the gate at every launch, on a fresh profile
+/// and once a course is started, whatever `publik_sign_in_offered` has recorded: the core has no
+/// way past it, and only the desktop app clears it, for an install whose credential on this
+/// computer says it is signed in (the desktop test). Delete everything resets the record. Nothing
+/// here asks the network for anything.
 #[test]
-fn t02_the_first_launch_offers_sign_in_until_answered_and_again_after_delete_everything() {
+fn t02_the_gate_is_offered_at_every_launch_whatever_was_recorded() {
     let dir = tempdir();
     let clock = TestClock::new();
     let net = CountingNet::default();
@@ -531,63 +533,59 @@ fn t02_the_first_launch_offers_sign_in_until_answered_and_again_after_delete_eve
     assert!(!launch.onboarded);
     assert!(
         ok(app.app_start()).sign_in,
-        "launching again without an answer offers it again"
+        "launching again without signing in offers it again"
     );
 
-    // A learner who already started a course (an install from before this module) still sees it.
+    // An install from before this module, with a course started, is offered it too.
     ok(app.course_start("es"));
     let launch = ok(app.app_start());
     assert!(launch.onboarded);
     assert!(launch.sign_in, "sign_in does not depend on onboarding");
 
+    // The record of a sign-in (or of the old Use Parley without signing in) lets nothing past.
     ok(app.publik_sign_in_offered());
     let settings = app.settings_get();
     assert!(settings.publik.sign_in_offered);
     assert!(
         settings.publik.count_use,
-        "the answer leaves count_use as it was"
+        "the record leaves count_use as it was"
     );
     let file = read_json(&settings_file(dir.path()));
     assert_eq!(file["publik"]["sign_in_offered"], json!(true), "saved");
-    let launch = ok(app.app_start());
-    assert!(!launch.sign_in, "either answer is remembered");
-    assert!(launch.onboarded);
+    assert!(
+        ok(app.app_start()).sign_in,
+        "a recorded answer is not a way past the gate"
+    );
 
     drop(app);
     let mut again = open_counting(dir.path(), &clock, &net);
     assert!(
-        !ok(again.app_start()).sign_in,
-        "the next launch remembers it"
+        ok(again.app_start()).sign_in,
+        "the next launch offers it too"
     );
 
     ok(again.data_delete_all("delete"));
     let launch = ok(again.app_start());
-    assert!(
-        launch.sign_in,
-        "after Delete everything the screen comes back"
-    );
+    assert!(launch.sign_in);
     assert!(!launch.onboarded);
     assert!(!again.settings_get().publik.sign_in_offered);
 
-    assert_eq!(
-        net.calls(),
-        0,
-        "the first-launch screen and its answer make no network call"
-    );
+    assert_eq!(net.calls(), 0, "offering the gate makes no network call");
 }
 
-/// Acceptance test 2 (invariant I3): after **Use Parley without signing in**, onboarding, the
-/// placement test, a template lesson and a review all work with every network call failing.
+/// Acceptance test 2 (invariant I3): once the install has signed in, onboarding, the placement
+/// test, a template lesson and a review all work with every network call failing.
 #[test]
-fn t02_after_use_parley_without_signing_in_the_offline_core_works() {
+fn t02_after_signing_in_the_offline_core_works() {
     let dir = tempdir();
     let clock = TestClock::new();
     let mut app = open(dir.path(), &clock, Box::new(FailingNet));
 
+    // The desktop app clears the gate for a signed-in install; the core offers it, and onboarding
+    // comes next.
     assert!(ok(app.app_start()).sign_in);
     ok(app.publik_sign_in_offered());
     let launch = ok(app.app_start());
-    assert!(!launch.sign_in);
     assert!(!launch.onboarded, "onboarding comes next");
 
     // Onboarding: the course and the daily goal.
@@ -612,7 +610,6 @@ fn t02_after_use_parley_without_signing_in_the_offline_core_works() {
     };
     let launch = ok(app.app_start());
     assert!(launch.onboarded);
-    assert!(!launch.sign_in);
 
     // A template lesson.
     let lesson = ok(app.lesson_start(&result.start_skill_id, "learn"));
@@ -689,6 +686,7 @@ fn t20_the_copy_rule_holds_over_the_new_strings_and_documents() {
         "docs/modules/06-publik-and-providers.md",
         "docs/modules/21-publik-sign-in.md",
         "docs/adr/0016-publik-sign-in-at-first-launch.md",
+        "docs/adr/0018-publik-gate-current-rules.md",
     ];
     let mut found = Vec::new();
     for file in files {
@@ -726,17 +724,22 @@ fn scope11_contributing_has_the_sign_in_line_before_docs() {
     assert!(line < docs, "the sign-in line comes before Docs");
 }
 
-/// Scope 11: docs/ARCHITECTURE.md §7 words I3, I9 and I12 as ADR-0016 does.
+/// Scope 11: docs/ARCHITECTURE.md §7 words I9 as ADR-0016 does, and I3 and I12 as ADR-0018 does.
 #[test]
-fn scope11_architecture_words_i3_i9_and_i12_as_adr_0016() {
-    let adr = squash(&read("docs/adr/0016-publik-sign-in-at-first-launch.md"));
+fn scope11_architecture_words_i3_i9_and_i12_as_the_adrs_do() {
+    let adr_0016 = squash(&read("docs/adr/0016-publik-sign-in-at-first-launch.md"));
+    let adr_0018 = squash(&read("docs/adr/0018-publik-gate-current-rules.md"));
     let invariants = squash(&section(&read("docs/ARCHITECTURE.md"), "## 7."));
-    for wording in [I3, I9, I12] {
+    for (adr, name, wording) in [
+        (&adr_0018, "ADR-0018", I3),
+        (&adr_0016, "ADR-0016", I9),
+        (&adr_0018, "ADR-0018", I12),
+    ] {
         let wording = squash(wording);
-        assert!(adr.contains(&wording), "ADR-0016 words it: {wording}");
+        assert!(adr.contains(&wording), "{name} words it: {wording}");
         assert!(
             invariants.contains(&wording),
-            "docs/ARCHITECTURE.md §7 words it as ADR-0016: {wording}"
+            "docs/ARCHITECTURE.md §7 words it as {name}: {wording}"
         );
     }
 }

@@ -1,6 +1,7 @@
-// Sign in with publik on its own (docs/modules/21-publik-sign-in.md, UI and Messages): the
-// first-launch screen and the Settings dialog body. The bridge answers from a table and the checks
-// run on fake timers, so the 3-second spacing, the 200-check limit and every stop are exact.
+// Sign in with publik on its own (docs/modules/21-publik-sign-in.md, UI and Messages; ADR-0018):
+// the gate and the Settings dialog body. The bridge answers from a table. One press makes one
+// publik_sign_in_start, which answers when publik's page, shown inside the app by the core, has
+// closed; nothing is polled.
 
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -29,14 +30,12 @@ import SignIn, { SignInDialog } from './SignIn'
 // The spec's Messages, and publik's DISCLOSURE word for word.
 const TITLE = 'Sign in with publik'
 const SKIP = 'Use Parley without signing in'
-const LEAD =
-  "Sign in with your publik account to use publik API for Parley's AI features whenever you want them. Parley works without an account, also offline."
+const LEAD = 'This app uses your publik account. Click Sign in with publik and sign in here. No browser opens.'
 const DISCLOSURE =
   "This app can use publik API for its AI features: no key to paste, priced per use in dollars from a publik balance that starts at $0.00. Linking this computer to a publik account gives $0.05 of free use, once. Your prompts go through publik's servers to the model; you can switch to your own key at any time."
 const COUNTING =
   'While you are signed in, Parley tells publik when you open it and every 30 minutes while you use it, with no computer name. You can turn this off in Settings > AI.'
-const WAITING = 'Waiting for you to sign in in your browser.'
-const TIMEOUT = 'No sign-in after 10 minutes. Press Sign in with publik to try again.'
+const WAITING = 'You are not signed in yet. Click Sign in with publik to try again.'
 const UNREACHABLE = 'publik is not reachable. Check your connection.'
 const NO_TOKEN = 'This build has no publik API app token.'
 
@@ -50,23 +49,22 @@ function count(command: string): number {
   return bridge.calls.filter((called) => called === command).length
 }
 
-/** Lets the time pass, with every answer that arrives meanwhile handled. */
-async function wait(ms: number) {
+/** Lets pending answers settle. */
+async function settle() {
   await act(async () => {
-    await vi.advanceTimersByTimeAsync(ms)
+    await vi.advanceTimersByTimeAsync(0)
   })
 }
 
 async function press(name: string, container: HTMLElement = document.body) {
   fireEvent.click(within(container).getByRole('button', { name }))
-  await wait(0)
+  await settle()
 }
 
 beforeEach(() => {
   vi.useFakeTimers()
   bridge.calls.length = 0
   bridge.answers.clear()
-  answer('publik_sign_in_skip', null)
   answer('publik_sign_in_start', step('waiting'))
   answer('publik_sign_in_check', step('waiting'))
 })
@@ -76,7 +74,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-describe('The first-launch screen', () => {
+describe('The gate', () => {
   it('is a main region named Sign in with publik with the Messages and sends nothing by itself', async () => {
     render(<SignIn onDone={vi.fn()} />)
     const main = screen.getByRole('main', { name: TITLE })
@@ -84,38 +82,27 @@ describe('The first-launch screen', () => {
     expect(within(main).getByText(LEAD)).toBeInTheDocument()
     expect(within(main).getByText(DISCLOSURE)).toHaveClass('note')
     expect(within(main).getByText(COUNTING)).toBeInTheDocument()
-    const signIn = within(main).getByRole('button', { name: TITLE })
-    const skip = within(main).getByRole('button', { name: SKIP })
-    expect(signIn).toHaveClass('primary')
-    expect(skip).not.toHaveClass('primary')
-    expect(signIn.compareDocumentPosition(skip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    await wait(60_000)
+    expect(within(main).getAllByRole('button').map((b) => b.textContent)).toEqual([TITLE])
+    expect(within(main).getByRole('button', { name: TITLE })).toHaveClass('primary')
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60_000)
+    })
     expect(bridge.calls).toEqual([])
   })
 
-  it('Use Parley without signing in calls publik_sign_in_skip and nothing else, then goes on', async () => {
-    const onDone = vi.fn()
-    render(<SignIn onDone={onDone} />)
-    await press(SKIP)
-    expect(bridge.calls).toEqual(['publik_sign_in_skip'])
-    expect(onDone).toHaveBeenCalledTimes(1)
-  })
-
-  it('goes on even when the answer could not be saved', async () => {
-    bridge.answers.set('publik_sign_in_skip', () =>
-      Promise.reject({ code: 'storage', message: 'Parley could not save your settings.', action: null }),
-    )
-    const onDone = vi.fn()
-    render(<SignIn onDone={onDone} />)
-    await press(SKIP)
-    expect(onDone).toHaveBeenCalledTimes(1)
+  it('has no Use Parley without signing in, and no command for it', async () => {
+    render(<SignIn onDone={vi.fn()} />)
+    expect(screen.queryByRole('button', { name: SKIP })).toBeNull()
+    await press(TITLE)
+    expect(screen.queryByRole('button', { name: SKIP })).toBeNull()
+    expect(bridge.calls).not.toContain('publik_sign_in_skip')
   })
 
   it('Esc does nothing on the screen', async () => {
     const onDone = vi.fn()
     render(<SignIn onDone={onDone} />)
     fireEvent.keyDown(document, { key: 'Escape' })
-    await wait(0)
+    await settle()
     expect(onDone).not.toHaveBeenCalled()
     expect(bridge.calls).toEqual([])
     expect(screen.getByRole('main', { name: TITLE })).toBeInTheDocument()
@@ -123,80 +110,60 @@ describe('The first-launch screen', () => {
 })
 
 describe('Sign in with publik', () => {
-  it('waits with the note and both buttons, checks every 3 seconds and goes on once signed in', async () => {
-    const onDone = vi.fn()
-    render(<SignIn onDone={onDone} />)
-    await press(TITLE)
-    expect(count('publik_sign_in_start')).toBe(1)
-    expect(screen.getByRole('status')).toHaveTextContent(WAITING)
-    expect(screen.getByRole('button', { name: TITLE })).toBeEnabled()
-    expect(screen.getByRole('button', { name: SKIP })).toBeEnabled()
-
-    await wait(2_999)
-    expect(count('publik_sign_in_check')).toBe(0)
-    await wait(1)
-    expect(count('publik_sign_in_check')).toBe(1)
-    await wait(3_000)
-    expect(count('publik_sign_in_check')).toBe(2)
-    expect(onDone).not.toHaveBeenCalled()
-
-    answer('publik_sign_in_check', step('signed_in'))
-    await wait(3_000)
-    expect(count('publik_sign_in_check')).toBe(3)
-    expect(onDone).toHaveBeenCalledTimes(1)
-    await wait(60_000)
-    expect(count('publik_sign_in_check')).toBe(3)
-    expect(bridge.calls).not.toContain('publik_sign_in_skip')
-  })
-
-  it('an install already signed in goes on at once, with no check', async () => {
+  it('one press is one publik_sign_in_start; signed in goes on, and nothing is polled', async () => {
     answer('publik_sign_in_start', step('signed_in'))
     const onDone = vi.fn()
     render(<SignIn onDone={onDone} />)
     await press(TITLE)
+    expect(count('publik_sign_in_start')).toBe(1)
     expect(onDone).toHaveBeenCalledTimes(1)
-    await wait(60_000)
-    expect(count('publik_sign_in_check')).toBe(0)
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60_000)
+    })
+    expect(bridge.calls).toEqual(['publik_sign_in_start'])
   })
 
-  it('stops after 200 waiting checks with the timeout note', async () => {
+  it('a window closed before signing in shows the note under the button and keeps the gate', async () => {
     const onDone = vi.fn()
     render(<SignIn onDone={onDone} />)
     await press(TITLE)
-    await wait(200 * 3_000)
-    expect(count('publik_sign_in_check')).toBe(200)
-    expect(screen.getByRole('status')).toHaveTextContent(TIMEOUT)
-    await wait(60_000)
-    expect(count('publik_sign_in_check')).toBe(200)
-    expect(onDone).not.toHaveBeenCalled()
+    expect(screen.getByRole('status')).toHaveTextContent(WAITING)
     expect(screen.getByRole('button', { name: TITLE })).toBeEnabled()
-  })
+    expect(onDone).not.toHaveBeenCalled()
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60_000)
+    })
+    expect(count('publik_sign_in_check')).toBe(0)
+    expect(count('publik_sign_in_start')).toBe(1)
 
-  it('pressed again while waiting, it starts over: the next check is 3 seconds after the new answer', async () => {
-    render(<SignIn onDone={vi.fn()} />)
-    await press(TITLE)
-    await wait(3_000)
-    expect(count('publik_sign_in_check')).toBe(1)
-    await wait(1_500)
+    answer('publik_sign_in_start', step('signed_in'))
     await press(TITLE)
     expect(count('publik_sign_in_start')).toBe(2)
-    expect(screen.getByRole('status')).toHaveTextContent(WAITING)
-    await wait(1_500)
-    expect(count('publik_sign_in_check')).toBe(1)
-    await wait(1_500)
-    expect(count('publik_sign_in_check')).toBe(2)
+    expect(onDone).toHaveBeenCalledTimes(1)
   })
 
-  it('unreachable shows the message with Retry and Use Parley without signing in, and tries nothing by itself', async () => {
+  it('the button waits while publik\'s page is open', async () => {
+    let finish: (value: SignInStep) => void = () => {}
+    bridge.answers.set('publik_sign_in_start', () => new Promise<SignInStep>((resolve) => (finish = resolve)))
+    const onDone = vi.fn()
+    render(<SignIn onDone={onDone} />)
+    await press(TITLE)
+    expect(screen.getByRole('button', { name: TITLE })).toBeDisabled()
+    await act(async () => finish(step('signed_in')))
+    expect(onDone).toHaveBeenCalledTimes(1)
+  })
+
+  it('unreachable shows the message with Retry only, and tries nothing by itself', async () => {
     answer('publik_sign_in_start', step('unreachable', UNREACHABLE))
     render(<SignIn onDone={vi.fn()} />)
     await press(TITLE)
     expect(screen.getByRole('alert')).toHaveTextContent(UNREACHABLE)
     expect(screen.queryByRole('button', { name: TITLE })).toBeNull()
-    expect(screen.getByRole('button', { name: SKIP })).toBeInTheDocument()
-    await wait(60_000)
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Retry'])
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(60_000)
+    })
     expect(count('publik_sign_in_start')).toBe(1)
-    expect(count('publik_sign_in_check')).toBe(0)
 
     answer('publik_sign_in_start', step('waiting'))
     await press('Retry')
@@ -205,49 +172,37 @@ describe('Sign in with publik', () => {
     expect(screen.getByRole('status')).toHaveTextContent(WAITING)
   })
 
-  it('a check that fails stops the checks and is not retried', async () => {
-    render(<SignIn onDone={vi.fn()} />)
-    await press(TITLE)
-    answer('publik_sign_in_check', step('unreachable', UNREACHABLE))
-    await wait(3_000)
-    expect(count('publik_sign_in_check')).toBe(1)
-    expect(screen.getByRole('alert')).toHaveTextContent(UNREACHABLE)
-    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument()
-    await wait(60_000)
-    expect(count('publik_sign_in_check')).toBe(1)
-  })
-
-  it("an error answer shows publik's message and keeps Sign in with publik", async () => {
+  it("an error answer shows publik's message with Retry", async () => {
     answer('publik_sign_in_start', step('failed', 'publik answered 500. Try again later.'))
     render(<SignIn onDone={vi.fn()} />)
     await press(TITLE)
     expect(screen.getByRole('alert')).toHaveTextContent('publik answered 500. Try again later.')
-    expect(screen.getByRole('button', { name: TITLE })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: SKIP })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: SKIP })).toBeNull()
   })
 
-  it('a build without an app token leaves only Use Parley without signing in', async () => {
+  it('a build without an app token shows its message with Retry and no way past', async () => {
     answer('publik_sign_in_start', step('failed', NO_TOKEN))
     render(<SignIn onDone={vi.fn()} />)
     await press(TITLE)
     expect(screen.getByRole('alert')).toHaveTextContent(NO_TOKEN)
-    const buttons = screen.getAllByRole('button').map((button) => button.textContent)
-    expect(buttons).toEqual([SKIP])
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Retry'])
   })
 
-  it('leaving the screen stops the checks', async () => {
-    const view = render(<SignIn onDone={vi.fn()} />)
+  it('an answer that arrives after the screen was left is dropped', async () => {
+    let finish: (value: SignInStep) => void = () => {}
+    bridge.answers.set('publik_sign_in_start', () => new Promise<SignInStep>((resolve) => (finish = resolve)))
+    const onDone = vi.fn()
+    const view = render(<SignIn onDone={onDone} />)
     await press(TITLE)
-    await wait(3_000)
-    expect(count('publik_sign_in_check')).toBe(1)
     view.unmount()
-    await wait(60_000)
-    expect(count('publik_sign_in_check')).toBe(1)
+    await act(async () => finish(step('signed_in')))
+    expect(onDone).not.toHaveBeenCalled()
   })
 })
 
 describe('The Settings dialog', () => {
-  it('has the same sign-in with Not now in place of Use Parley without signing in', async () => {
+  it('has the same sign-in with Not now, and no way past it either', async () => {
     const onDone = vi.fn()
     render(<SignInDialog onDone={onDone} onClose={vi.fn()} />)
     const dialog = screen.getByRole('dialog', { name: TITLE })
@@ -256,13 +211,12 @@ describe('The Settings dialog', () => {
     expect(within(dialog).getByText(COUNTING)).toBeInTheDocument()
     expect(within(dialog).queryByRole('button', { name: SKIP })).toBeNull()
     expect(within(dialog).getByRole('button', { name: 'Not now' })).toBeInTheDocument()
+    answer('publik_sign_in_start', step('signed_in'))
     await press(TITLE, dialog)
-    answer('publik_sign_in_check', step('signed_in'))
-    await wait(3_000)
     expect(onDone).toHaveBeenCalledTimes(1)
   })
 
-  it('Not now closes it and stops the checks', async () => {
+  it('Not now closes it', async () => {
     const onClose = vi.fn()
     render(<SignInDialog onDone={vi.fn()} onClose={onClose} />)
     const dialog = screen.getByRole('dialog', { name: TITLE })
@@ -270,7 +224,6 @@ describe('The Settings dialog', () => {
     expect(within(dialog).getByRole('status')).toHaveTextContent(WAITING)
     fireEvent.click(within(dialog).getByRole('button', { name: 'Not now' }))
     expect(onClose).toHaveBeenCalledTimes(1)
-    await wait(60_000)
     expect(count('publik_sign_in_check')).toBe(0)
   })
 

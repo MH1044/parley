@@ -441,12 +441,58 @@ pub fn top_up_url_from_402(body: &Value) -> (String, Option<String>) {
     (e["message"].as_str().unwrap_or("Not enough publik API balance.").into(), e["top_up_url"].as_str().map(String::from))
 }
 
+// ADAPTATION 15: the reference's inside_url, with the origin passed in (ADAPTATION 6, 10). The page
+// to show inside the app, from a 402's `error` or GET /wallet: `plan_embed_url` (the plans, once
+// signed in; its ticket lasts 30 minutes, so it is read fresh and never stored), else `embed_url`
+// (the sign-in, which offers the plans too). Only a publik page counts: the origin, then the path.
+pub fn inside_url_in(origin: &str, e: &Value) -> Option<String> {
+    let page = |field: &str, path: &str| {
+        e[field]
+            .as_str()
+            .filter(|u| u.strip_prefix(origin).is_some_and(|rest| rest.starts_with(path)))
+            .map(String::from)
+    };
+    page("plan_embed_url", "/embed/plan/").or_else(|| page("embed_url", "/embed/claim/"))
+}
+
+/// The sign-in page of an install, as the reference derives it (ADAPTATION 15): the wallet's
+/// `embed_url`, else the credential's, else the claim page with `/claim/` read as `/embed/claim/`.
+pub fn embed_url_for_sign_in(wallet: Option<&Value>, credential: &Value) -> Option<String> {
+    let text = |v: &Value| v.as_str().map(str::trim).filter(|u| !u.is_empty()).map(String::from);
+    wallet
+        .and_then(|w| text(&w["embed_url"]))
+        .or_else(|| text(&credential["embed_url"]))
+        .or_else(|| {
+            wallet
+                .and_then(|w| text(&w["claim_url"]))
+                .or_else(|| text(&credential["claim_url"]))
+                .map(|u| u.replacen("/claim/", "/embed/claim/", 1))
+        })
+}
+
+/// A 402's extras (ADAPTATION 15): the inside page, and the app's credit reason (`error.why` and
+/// `error.features`), which are shown above the message.
+pub fn credit_offer_in(origin: &str, body: &Value) -> parley_core::ai::CreditOffer {
+    let e = &body["error"];
+    let text = |v: &Value| v.as_str().map(str::trim).filter(|t| !t.is_empty()).map(String::from);
+    parley_core::ai::CreditOffer {
+        inside_url: inside_url_in(origin, e),
+        why: text(&e["why"]),
+        features: e["features"]
+            .as_array()
+            .map(|list| list.iter().filter_map(text).collect())
+            .unwrap_or_default(),
+    }
+}
+
 // ADAPTATION 4: chat, transcription and speech go through one OpenAI-compatible client for the
 // three providers (providers.rs). ADAPTATION 5: the x-publik-* status and the error mapping live in
 // status.rs and errors.rs.
 // ADAPTATION 8: the reference's search() is left out: Parley uses no web search, and its token
 // does not list `search`.
 // ADAPTATION 14: the reference's gate (ensure_signed_in, gate_screen, ask, GateUi, TerminalUi),
-// set_choice and the stored "choice" are left out: Parley's first-launch screen is the web view's
-// SignIn with a way past it, its checks run one command at a time (AiService::sign_in_start and
-// sign_in_check), and signing in chooses no AI provider (ADR-0016; invariant I12).
+// set_choice and the stored "choice" are left out as code: Parley's gate is the web view's SignIn,
+// shown at every launch until the install is signed in, with no way past it (ADR-0018); its steps
+// run one command at a time (AiService::sign_in_start), the sign-in and **Get a plan** pages open
+// inside the app (the reference's GateUi::sign_in), and signing in chooses no AI provider
+// (ADR-0016; invariant I12).

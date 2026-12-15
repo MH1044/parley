@@ -72,7 +72,7 @@ CC0) may be studied and ported with attribution in `THIRD_PARTY.md`.
 - 402: show error.message plus error.top_up_url only
 - Never print or log a key
 - Self-test: PUBLIK_SELF_TEST=1 makes the built app print one `publik self-test:` line and exit
-- Sign in with publik: offered on the first screen of the first launch, with a way past it (ADR-0016); usage counting (`/api/v1/telemetry`) only while signed in, switchable
+- Sign in with publik: the first screen at every launch until signed in, inside the app and with no way past it (ADR-0018); usage counting (`/api/v1/telemetry`) only while signed in, switchable
 - Docs: https://publikhq.com/llms.txt, https://publikhq.com/developers, https://publikhq.com/skills/setup.md
 
 ### Parley's tiers

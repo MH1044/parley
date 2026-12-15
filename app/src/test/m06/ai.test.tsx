@@ -252,6 +252,7 @@ function answerDefaults() {
   reply('ai_status', () => aiStatus)
   reply('ai_consent_decline', () => aiStatus)
   reply('ai_open_link', () => null)
+  reply('publik_get_plan', () => aiStatus)
   reply('ai_reconnect_publik', () => {
     aiStatus = { ...aiStatus, connected: true }
     return aiStatus
@@ -312,6 +313,17 @@ async function bannerSaying(message: string): Promise<HTMLElement> {
     expect(found, `an alert saying: ${message}`).toBeDefined()
     return found as HTMLElement
   })
+}
+
+/** The element inside `container` whose whole text is exactly `text`, if any. */
+function exactly(text: string, container: HTMLElement): HTMLElement | undefined {
+  return within(container)
+    .queryAllByText(textOf(text))
+    .find((element) => squash(element.textContent) === text)
+}
+
+function hasText(text: string, container: HTMLElement): boolean {
+  return within(container).queryAllByText(textOf(text)).length > 0
 }
 
 /** The buttons and links inside `container` named one of `names`. */
@@ -634,28 +646,83 @@ describe('Error banner (acceptance tests 6 and 8)', () => {
       STATUS_ANONYMOUS,
       'This computer has $0.00 of publik balance. Link it to a publik account for $0.05 of free use.',
       'https://publikhq.com/claim/5f0c8a52?from=402',
-      'Sign in with publik',
     ],
     [
       'claimed',
       STATUS_CLAIMED,
       'Your publik balance is $0.00. Add a plan or pack to keep using AI features.',
       'https://publikhq.com/wallet/add-credit?from=402',
-      'Add a plan or pack',
     ],
-  ])('402 while %s: the message, exactly one link button and the way out', async (_state, status, message, topUp, label) => {
+  ])('402 while %s: the message and one action, Get a plan, which asks for the page inside the app', async (_state, status, message, topUp) => {
     aiStatus = status
     reply('ai_check_connection', failWith(appError('needs_credit', message, { top_up_url: topUp })))
     await openAiSettings()
     fireEvent.click(await screen.findByRole('button', { name: 'Check connection' }))
     const banner = await bannerSaying(message)
     await expectText(OR_ELSE, banner)
-    const links = controlsNamed(banner, ['Sign in with publik', 'Add a plan or pack'])
-    expect(links, 'exactly one link').toHaveLength(1)
-    expect(squash(links[0].textContent)).toBe(label)
+    const links = controlsNamed(banner, ['Sign in with publik', 'Add a plan or pack', 'Get a plan'])
+    expect(links, 'exactly one action').toHaveLength(1)
+    expect(squash(links[0].textContent)).toBe('Get a plan')
     expect(banner.querySelectorAll('a[href]'), 'the web view opens no URL of its own').toHaveLength(0)
     fireEvent.click(links[0])
-    await waitFor(() => expect(callsOf('ai_open_link')).toEqual([{ kind: 'top_up' }]))
+    // No inside page in the 402: the core reads a fresh one (or falls back to the top-up link).
+    await waitFor(() => expect(callsOf('publik_get_plan')).toEqual([{ inside_url: null }]))
+    expect(callsOf('ai_open_link'), 'the browser is not asked for from the web view').toHaveLength(0)
+  })
+
+  it('402 with the plan page inside: Get a plan passes that page, and shows no Why or features without them', async () => {
+    aiStatus = STATUS_CLAIMED
+    const inside = 'https://publikhq.com/embed/plan/ticket-1'
+    reply(
+      'ai_check_connection',
+      failWith(appError('needs_credit', 'No plan.', { top_up_url: 'https://publikhq.com/wallet/add-credit', inside_url: inside })),
+    )
+    await openAiSettings()
+    fireEvent.click(await screen.findByRole('button', { name: 'Check connection' }))
+    const banner = await bannerSaying('No plan.')
+    expect(hasText('Why you may need credit', banner)).toBe(false)
+    expect(hasText('Credit powers these features:', banner)).toBe(false)
+    fireEvent.click(within(banner).getByRole('button', { name: 'Get a plan' }))
+    await waitFor(() => expect(callsOf('publik_get_plan')).toEqual([{ inside_url: inside }]))
+    expect(callsOf('ai_open_link')).toHaveLength(0)
+  })
+
+  it('402 with why and features shows them above the message, in publik words', async () => {
+    aiStatus = STATUS_CLAIMED
+    reply(
+      'ai_check_connection',
+      failWith(
+        appError('needs_credit', 'No plan.', {
+          top_up_url: 'https://publikhq.com/wallet/add-credit',
+          why: 'Lessons and checks are written by a model.',
+          features: ['Fresh lessons', 'Answer checks'],
+        }),
+      ),
+    )
+    await openAiSettings()
+    fireEvent.click(await screen.findByRole('button', { name: 'Check connection' }))
+    const banner = await bannerSaying('No plan.')
+    const title = exactly('Why you may need credit', banner)
+    const why = exactly('Lessons and checks are written by a model.', banner)
+    const features = exactly('Credit powers these features:', banner)
+    const message = exactly('No plan.', banner)
+    expect([title, why, features, message].every(Boolean)).toBe(true)
+    const order = [title, why, features, message] as HTMLElement[]
+    for (let i = 1; i < order.length; i++) {
+      expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING, `item ${i}`).toBeTruthy()
+    }
+    expect(within(banner).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Fresh lessons', 'Answer checks'])
+    expect(controlsNamed(banner, ['Get a plan'])).toHaveLength(1)
+  })
+
+  it('402 with only a message keeps the one action and shows no reason', async () => {
+    aiStatus = STATUS_CLAIMED
+    reply('ai_check_connection', failWith(appError('needs_credit', 'No plan.', { top_up_url: 'https://publikhq.com/wallet/add-credit', features: [] })))
+    await openAiSettings()
+    fireEvent.click(await screen.findByRole('button', { name: 'Check connection' }))
+    const banner = await bannerSaying('No plan.')
+    expect(within(banner).queryByRole('list')).toBeNull()
+    expect(controlsNamed(banner, ['Get a plan'])).toHaveLength(1)
   })
 
   it('disconnected: the message and Reconnect, which calls ai_reconnect_publik', async () => {

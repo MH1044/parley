@@ -280,6 +280,32 @@ pub fn image_part(jpeg: &[u8]) -> Value {
     })
 }
 
+/// What publik's 402 says beyond its message and top-up link (docs/PUBLIK-INTEGRATION.md §9,
+/// ADR-0018): `inside_url` is the page **Get a plan** shows inside the app (`error.plan_embed_url`,
+/// else `error.embed_url`; its ticket lasts 30 minutes, so it is never stored), and `why` and
+/// `features` are the app's credit reason.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+pub struct CreditOffer {
+    pub inside_url: Option<String>,
+    pub why: Option<String>,
+    pub features: Vec<String>,
+}
+
+impl CreditOffer {
+    /// The action fields these add to a 402's `{"top_up_url": ...}`: only the ones present.
+    pub fn add_to(&self, action: &mut serde_json::Map<String, Value>) {
+        if let Some(url) = &self.inside_url {
+            action.insert("inside_url".into(), json!(url));
+        }
+        if let Some(why) = &self.why {
+            action.insert("why".into(), json!(why));
+        }
+        if !self.features.is_empty() {
+            action.insert("features".into(), json!(self.features));
+        }
+    }
+}
+
 /// Why an AI call produced no usable answer. Every variant's text is [`AiError::message`]; none
 /// carries a key.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -290,6 +316,9 @@ pub enum AiError {
     NeedsCredit {
         message: String,
         top_up_url: String,
+        /// What else a 402 carried (ADR-0018): the page to show inside the app, and why credit
+        /// may be needed. Empty for an error that has none.
+        offer: CreditOffer,
     },
     Disconnected,
     RateLimited {
@@ -388,8 +417,13 @@ impl From<AiError> for AppError {
     fn from(e: AiError) -> Self {
         let error = AppError::new(e.code(), e.message());
         match e {
-            AiError::NeedsCredit { top_up_url, .. } => {
-                error.with_action(json!({ "top_up_url": top_up_url }))
+            AiError::NeedsCredit {
+                top_up_url, offer, ..
+            } => {
+                let mut action = serde_json::Map::new();
+                action.insert("top_up_url".into(), json!(top_up_url));
+                offer.add_to(&mut action);
+                error.with_action(Value::Object(action))
             }
             _ => error,
         }
@@ -567,6 +601,7 @@ mod tests {
         let credit: AppError = AiError::NeedsCredit {
             message: "Add credit to keep going.".into(),
             top_up_url: "https://example.invalid/top-up".into(),
+            offer: Default::default(),
         }
         .into();
         assert_eq!(credit.code, ErrorCode::NeedsCredit);
@@ -574,6 +609,29 @@ mod tests {
         assert_eq!(
             credit.action,
             Some(json!({"top_up_url": "https://example.invalid/top-up"}))
+        );
+    }
+
+    #[test]
+    fn a_402_offer_adds_only_the_fields_it_has_to_the_action() {
+        let credit: AppError = AiError::NeedsCredit {
+            message: "Add credit to keep going.".into(),
+            top_up_url: "https://example.invalid/top-up".into(),
+            offer: CreditOffer {
+                inside_url: Some("https://publikhq.com/embed/plan/t".into()),
+                why: Some("Lessons are written by a model.".into()),
+                features: vec!["Fresh lessons".into(), "Stories".into()],
+            },
+        }
+        .into();
+        assert_eq!(
+            credit.action,
+            Some(json!({
+                "top_up_url": "https://example.invalid/top-up",
+                "inside_url": "https://publikhq.com/embed/plan/t",
+                "why": "Lessons are written by a model.",
+                "features": ["Fresh lessons", "Stories"],
+            }))
         );
     }
 

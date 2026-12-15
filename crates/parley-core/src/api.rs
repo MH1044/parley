@@ -81,7 +81,8 @@ pub const COMMANDS: &[&str] = &[
     // Module 21: Sign in with publik.
     "publik_sign_in_start",
     "publik_sign_in_check",
-    "publik_sign_in_skip",
+    // Get a plan inside the app (ADR-0018).
+    "publik_get_plan",
     // Module 16: quiet without voice or AI.
     "explain_notes",
     // Module 18: placement rework.
@@ -199,9 +200,9 @@ pub struct Launch {
     pub active_course: Option<String>,
     /// A notice to show as a banner, such as the settings notice.
     pub notice: Option<String>,
-    /// The first screen is **Sign in with publik** (module 21): the learner has not answered it
-    /// (`publik.sign_in_offered` is false) and, as the desktop app adds, the install is not signed
-    /// in.
+    /// The first screen is **Sign in with publik** (module 21; ADR-0018): true at every launch;
+    /// the desktop app clears it when the install is signed in (the credential on this computer
+    /// says so), so the gate shows until then and there is no way past it.
     pub sign_in: bool,
 }
 
@@ -211,13 +212,16 @@ pub const SIGN_IN_UNREACHABLE: &str = "publik is not reachable. Check your conne
 /// The message of a sign-in step in a build without a `pat_` app token (module 21).
 pub const SIGN_IN_NO_TOKEN: &str = "This build has no publik API app token.";
 
+/// The message of a sign-in step when publik gave no page to sign in on inside the app.
+pub const SIGN_IN_NO_PAGE: &str = "publik did not give a sign-in page. Try again later.";
+
 /// The message of a sign-in step publik answered with an error that has no `error.message`.
 pub fn sign_in_answered(code: u16) -> String {
     format!("publik answered {code}. Try again later.")
 }
 
 /// Result of `publik_sign_in_start` and `publik_sign_in_check` (module 21): `state` is `waiting`
-/// (the learner signs in in the browser; checks go on), `signed_in`, `unreachable` (publik did not
+/// (the sign-in page was shown inside the app and closed before the learner was signed in), `signed_in`, `unreachable` (publik did not
 /// answer; `message` says so) or `failed` (publik answered with an error, or the build has no app
 /// token; `message` says which).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -794,7 +798,7 @@ mod tests {
             [
                 "publik_sign_in_start",
                 "publik_sign_in_check",
-                "publik_sign_in_skip"
+                "publik_get_plan"
             ]
         );
         assert_eq!(

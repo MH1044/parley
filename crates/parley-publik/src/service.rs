@@ -25,7 +25,7 @@ use std::time::Duration;
 use parley_core::ai::{
     AiClient, AiError, AiStatus, ConnectionCheck, LocalModel, NO_TOKEN_MESSAGE, check_connection,
 };
-use parley_core::api::{SIGN_IN_NO_TOKEN, SignInStep, sign_in_answered};
+use parley_core::api::{SIGN_IN_NO_PAGE, SIGN_IN_NO_TOKEN, SignInStep, sign_in_answered};
 use parley_core::env::{HttpRequest, Rng};
 use parley_core::error::{AppError, ErrorCode};
 use parley_core::settings::AiSettings;
@@ -36,15 +36,23 @@ use crate::http::{self, is_loopback};
 use crate::keychain::Keychain;
 use crate::providers::{ProviderClient, trim_base};
 use crate::publik::{
-    Provider, PublikEnv, SETUP_UNREACHABLE, SetupError, device_label, has_app_token_in, origin_in,
-    provision_answer_in, read_credential_in, read_wallet_in, resolve_provider_in, signed_in_in,
-    start_telemetry_in, write_credential_in,
+    Provider, PublikEnv, SETUP_UNREACHABLE, SetupError, device_label, embed_url_for_sign_in,
+    has_app_token_in, inside_url_in, origin_in, provision_answer_in, read_credential_in,
+    read_wallet_in, resolve_provider_in, signed_in_in, start_telemetry_in, write_credential_in,
 };
 use crate::status::{CredentialView, StatusHandle};
 
 /// The credential field a credential made by signing in carries until the learner accepts the
 /// consent dialog.
 const AI_CONSENT: &str = "ai_consent";
+
+/// Where **Get a plan** goes (ADR-0018): a publik page inside the app, or, when publik gives none,
+/// the top-up link in the browser.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PlanPage {
+    Inside(String),
+    Browser(String),
+}
 
 /// How long a wallet refresh, a revoke or a probe may take.
 const QUICK_TIMEOUT: Duration = Duration::from_secs(15);
@@ -607,11 +615,12 @@ impl AiService {
         }
     }
 
-    /// **Sign in with publik** (module 21, scope 3): provisions this install when the credential
-    /// file has no key (the press is the learner's acceptance of `DISCLOSURE`), then reads
-    /// `GET /wallet` once. The URL to open in the browser comes with `waiting`: the wallet's
-    /// `claim_url`, else the credential's, else publik's wallet page. Never changes `ai.provider`.
-    /// One attempt per call, nothing retried (invariant I4).
+    /// **Sign in with publik** (module 21, scope 3; ADR-0018): provisions this install when the
+    /// credential file has no key (the press is the learner's acceptance of `DISCLOSURE`), then
+    /// reads `GET /wallet` once. The page to show inside the app comes with `waiting`: the
+    /// wallet's `embed_url`, else the credential's, else the claim page read as `/embed/claim/`;
+    /// publik giving none is a `failed` step. Never changes `ai.provider`. One attempt per call,
+    /// nothing retried (invariant I4).
     pub fn sign_in_start(&mut self, ai: &AiSettings) -> (SignInStep, Option<String>) {
         let credential = match read_credential_in(&self.publik) {
             Some(credential) => credential,
@@ -635,18 +644,45 @@ impl AiService {
         if step.state != "waiting" {
             return (step, None);
         }
-        let text = |v: &Value| {
-            v.as_str()
-                .map(str::trim)
-                .filter(|u| !u.is_empty())
-                .map(str::to_string)
-        };
-        let url = wallet
-            .as_ref()
-            .and_then(|w| text(&w["claim_url"]))
-            .or_else(|| text(&credential["claim_url"]))
-            .unwrap_or_else(|| format!("{}/wallet", origin_in(&self.publik)));
-        (step, Some(url))
+        match embed_url_for_sign_in(wallet.as_ref(), &credential) {
+            Some(url) => (step, Some(url)),
+            None => (SignInStep::failed(Some(SIGN_IN_NO_PAGE.into())), None),
+        }
+    }
+
+    /// **Get a plan** (ADR-0018): the page to show. Inside the app first: the 402's own page when
+    /// the interface passes it back (checked against publik's origin and the `/embed/plan/` and
+    /// `/embed/claim/` paths again, so only a publik page opens), else the page of a fresh
+    /// `GET /wallet` read now. Its ticket lasts 30 minutes, so nothing here is stored. Only when
+    /// publik gives no inside page is it the top-up link, for the browser.
+    pub fn plan_page(&mut self, from_402: Option<&str>) -> Result<PlanPage, AppError> {
+        let origin = origin_in(&self.publik);
+        let passed = from_402
+            .map(|u| json!({ "plan_embed_url": u, "embed_url": u }))
+            .and_then(|e| inside_url_in(&origin, &e));
+        if let Some(url) = passed {
+            return Ok(PlanPage::Inside(url));
+        }
+        if let Some(credential) = read_credential_in(&self.publik) {
+            let key = credential["key"].as_str().unwrap_or_default().to_string();
+            if let Ok((_, Some(wallet), _)) = read_wallet_in(&self.publik, &key) {
+                self.status.update(|s| s.apply_wallet(&wallet));
+                if let Some(url) = inside_url_in(&origin, &wallet) {
+                    return Ok(PlanPage::Inside(url));
+                }
+            }
+        }
+        self.link_url("top_up").map(PlanPage::Browser)
+    }
+
+    /// After a plan page closed: one `GET /wallet` with the install key, applied to the status
+    /// (the learner may now have a plan), and the status. A failure leaves it as it was.
+    pub fn after_plan(&mut self, ai: &AiSettings) -> AiStatus {
+        if let Some(credential) = read_credential_in(&self.publik) {
+            let key = credential["key"].as_str().unwrap_or_default().to_string();
+            let _ = self.wallet_step(&key);
+        }
+        self.status(ai, false)
     }
 
     /// One sign-in check: one `GET /wallet` (module 21, scope 3). Without a key there is nothing
@@ -784,7 +820,7 @@ mod tests {
         server.url("/api/v1")
     }
 
-    const ANONYMOUS_WALLET: &str = r#"{"balance_micros":0,"claim_state":"anonymous","claim_url":"https://example.invalid/wallet-claim"}"#;
+    const ANONYMOUS_WALLET: &str = r#"{"balance_micros":0,"claim_state":"anonymous","claim_url":"https://example.invalid/claim/wallet"}"#;
     const CLAIMED_WALLET: &str = r#"{"balance_micros":50000,"claim_state":"claimed"}"#;
 
     fn credential_on_disk(f: &Fixture) -> Value {
@@ -800,7 +836,11 @@ mod tests {
         assert!(f.service.status(&ai, false).needs_consent);
         let (step, url) = f.service.sign_in_start(&ai);
         assert_eq!(step, SignInStep::waiting());
-        assert_eq!(url.as_deref(), Some("https://example.invalid/wallet-claim"));
+        // The claim page read as the page inside the app, as the reference derives it.
+        assert_eq!(
+            url.as_deref(),
+            Some("https://example.invalid/embed/claim/wallet")
+        );
         let seen = server.requests();
         assert_eq!(seen.len(), 2);
         assert_eq!(
@@ -837,23 +877,122 @@ mod tests {
     }
 
     #[test]
-    fn a_wallet_without_a_claim_url_sends_the_credential_s() {
+    fn the_sign_in_page_is_the_wallet_s_embed_url_then_the_credential_s_then_the_claim_page() {
         let server = serve(vec![
             created(),
+            Reply::json(
+                200,
+                r#"{"claim_state":"anonymous","embed_url":"https://example.invalid/embed/claim/w","claim_url":"https://example.invalid/claim/c"}"#,
+            ),
+            Reply::json(
+                200,
+                r#"{"claim_state":"anonymous","claim_url":"https://example.invalid/claim/c2"}"#,
+            ),
             Reply::json(200, r#"{"claim_state":"anonymous"}"#),
             Reply::json(200, r#"{"claim_state":"anonymous"}"#),
         ]);
         let mut f = fixture(None, Some(base_of(&server)));
-        let (step, url) = f.service.sign_in_start(&AiSettings::default());
+        let ai = AiSettings::default();
+        let (step, url) = f.service.sign_in_start(&ai);
         assert_eq!(step, SignInStep::waiting());
+        assert_eq!(
+            url.as_deref(),
+            Some("https://example.invalid/embed/claim/w")
+        );
+        // No embed_url on the wallet: the claim page, read as the page inside the app.
+        let (_, url) = f.service.sign_in_start(&ai);
+        assert_eq!(
+            url.as_deref(),
+            Some("https://example.invalid/embed/claim/c2")
+        );
+        // Neither on the wallet: the credential's claim_url (CREATED's).
+        let (_, url) = f.service.sign_in_start(&ai);
         assert_eq!(url.as_deref(), Some("https://example.invalid/claim"));
-        // A credential with no claim_url either: publik's wallet page.
+        // The credential's embed_url, when it has one, comes before its claim page.
         let mut credential = credential_on_disk(&f);
-        credential["claim_url"] = Value::Null;
+        credential["embed_url"] = json!("https://example.invalid/embed/claim/cred");
         write_credential_in(&f.service.publik, &credential).unwrap();
-        let (_, url) = f.service.sign_in_start(&AiSettings::default());
-        assert_eq!(url, Some(format!("{}/wallet", server.url(""))));
-        assert_eq!(server.requests().len(), 3, "no second POST /installs");
+        let (_, url) = f.service.sign_in_start(&ai);
+        assert_eq!(
+            url.as_deref(),
+            Some("https://example.invalid/embed/claim/cred")
+        );
+        assert_eq!(server.requests().len(), 5, "no second POST /installs");
+    }
+
+    #[test]
+    fn no_page_to_sign_in_on_is_a_failed_step_and_never_the_browser() {
+        let server = serve(vec![Reply::json(200, r#"{"claim_state":"anonymous"}"#)]);
+        let mut f = fixture(None, Some(base_of(&server)));
+        let mut credential: Value = serde_json::from_str(CREATED).unwrap();
+        credential["claim_url"] = Value::Null;
+        credential["key"] = json!("pk_live_a");
+        credential["base_url"] = json!(base_of(&server));
+        write_credential_in(&f.service.publik, &credential).unwrap();
+        let (step, url) = f.service.sign_in_start(&AiSettings::default());
+        assert_eq!(step, SignInStep::failed(Some(SIGN_IN_NO_PAGE.into())));
+        assert_eq!(url, None);
+    }
+
+    #[test]
+    fn get_a_plan_shows_the_402_s_page_then_a_fresh_wallet_s_and_the_browser_only_without_one() {
+        // `{BASE}` is the fake's own origin, which the service takes for publik's.
+        let wallet = |extra: &str| {
+            Reply::json(
+                200,
+                &format!(r#"{{"claim_state":"claimed","balance_micros":0{extra}}}"#),
+            )
+        };
+        let server = serve(vec![
+            created(),
+            Reply::json(200, ANONYMOUS_WALLET),
+            wallet(
+                r#","plan_embed_url":"{BASE}/embed/plan/t9","embed_url":"{BASE}/embed/claim/t8""#,
+            ),
+            wallet(r#","embed_url":"{BASE}/embed/claim/t8""#),
+            wallet(
+                r#","embed_url":"https://elsewhere.example/embed/claim/x","top_up_url":"https://example.invalid/top""#,
+            ),
+            wallet(r#","embed_url":"{BASE}/embed/claim/t8""#),
+            wallet(r#","embed_url":"{BASE}/embed/claim/t8""#),
+        ]);
+        let origin = server.url("");
+        let mut f = fixture(None, Some(base_of(&server)));
+        f.service.sign_in_start(&AiSettings::default());
+        let before = server.requests().len();
+        // The 402's own page, publik's: no request at all.
+        let page = f
+            .service
+            .plan_page(Some(&format!("{origin}/embed/plan/t1")))
+            .unwrap();
+        assert_eq!(page, PlanPage::Inside(format!("{origin}/embed/plan/t1")));
+        let page = f
+            .service
+            .plan_page(Some(&format!("{origin}/embed/claim/t2")))
+            .unwrap();
+        assert_eq!(page, PlanPage::Inside(format!("{origin}/embed/claim/t2")));
+        assert_eq!(
+            server.requests().len(),
+            before,
+            "the 402's page needs no wallet read"
+        );
+        // A page that is not publik's, or is under another path, is not opened: the wallet decides.
+        let page = f
+            .service
+            .plan_page(Some("https://elsewhere.example/embed/plan/x"))
+            .unwrap();
+        assert_eq!(page, PlanPage::Inside(format!("{origin}/embed/plan/t9")));
+        let page = f
+            .service
+            .plan_page(Some(&format!("{origin}/wallet")))
+            .unwrap();
+        assert_eq!(page, PlanPage::Inside(format!("{origin}/embed/claim/t8")));
+        // The wallet gives a page that is not publik's, only the top-up link: the browser.
+        let page = f.service.plan_page(None).unwrap();
+        assert_eq!(
+            page,
+            PlanPage::Browser("https://example.invalid/top".into())
+        );
     }
 
     #[test]

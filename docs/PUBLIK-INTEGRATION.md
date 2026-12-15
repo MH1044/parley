@@ -30,12 +30,13 @@ this file and the contract seem to differ, the contract wins and this file gets 
   provider for chat, transcription and speech (listed first, and the provider `ai.provider = unset`
   resolves to through the contract's order), while the own key and the local model stay equally
   visible.
-- **Sign in with publik and usage counting** (publik's listing rule since November 2026; ADR-0016;
+- **Sign in with publik and usage counting** (publik's listing rule since November 2026; ADR-0016,
+  ADR-0018;
   `docs/modules/21-publik-sign-in.md`): every listed app opens with **Sign in with publik** and
   counts its signed-in users (`POST /api/v1/telemetry`), and a listing without both is held.
   publik's scan reads `publik.rs` for `/api/v1/installs`, `/api/v1/telemetry`, `app_opened` and
-  `APP_SLUG`. Parley offers the sign-in on the first screen of the first launch with **Use Parley
-  without signing in** beside it (§4), and counts use only while the install is signed in and
+  `APP_SLUG`. Parley shows the sign-in on the first screen of every launch until the install is
+  signed in, inside the app and with no way past it (§4; ADR-0018), and counts use only while the install is signed in and
   **Count my use for publik** is on (§10).
 - **The maintainer's one-time step: list, wire and prove**: the live Publik path needs the app
   token; until then module 06 is completed and tested against the fake server. Once module 06 is
@@ -115,22 +116,28 @@ Publik calls never retry.
 
 ## 4. First run and consent
 
-**Sign in with publik at the first launch** (module 21; ADR-0016). The first screen of the first
-launch, before onboarding, is **Sign in with publik**: a lead, `publik::DISCLOSURE` verbatim, the
-counting line ("While you are signed in, Parley tells publik when you open it and every 30 minutes
-while you use it, with no computer name. You can turn this off in Settings > AI."), and **Sign in
-with publik** with **Use Parley without signing in** beside it. The screen makes no network call
-until a button is pressed. **Use Parley without signing in** sends nothing and opens onboarding,
-also offline (invariant I3). **Sign in with publik** provisions this install when it has no key
-(the press is the learner's acceptance of `DISCLOSURE`; `device_name` only as below), reads
-`GET /wallet`, opens the wallet's `claim_url` in the browser from Rust, and checks `GET /wallet`
-every 3 seconds, at most 200 times, stopping at the first answer that is not "waiting"; a failed
-check shows **Retry** and is never retried by itself (I4). Either answer is remembered
-(`publik.sign_in_offered`), so the screen does not return, and Settings > AI keeps **Sign in with
-publik** for later. This screen is not the consent dialog: signing in chooses no AI provider,
-`ai.provider` stays as it was, and with `unset` the dialog below still appears at the first AI
-action (I12); **Continue with publik API** then uses the credential signing in made, with no second
-`POST /installs`. The exact strings are in `docs/modules/21-publik-sign-in.md`, Messages.
+**Sign in with publik, the gate** (module 21; ADR-0016, ADR-0018). The first screen of every launch,
+before onboarding, until the install is signed in, is **Sign in with publik**: a lead ("This app
+uses your publik account. Click Sign in with publik and sign in here. No browser opens."),
+`publik::DISCLOSURE` verbatim, the counting line ("While you are signed in, Parley tells publik
+when you open it and every 30 minutes while you use it, with no computer name. You can turn this
+off in Settings > AI."), and **Sign in with publik**. There is no way past it. The screen makes no
+network call until the button is pressed. **Sign in with publik** provisions this install when it
+has no key (the press is the learner's acceptance of `DISCLOSURE`; `device_name` only as below),
+reads `GET /wallet`, shows publik's sign-in page inside the app (the wallet's `embed_url`, else the
+credential's, else the claim page read as `/embed/claim/`, as the reference derives it) in a child
+window of the main window, and reads `GET /wallet` again when the window closes: it closes itself
+when a page under `/embed/done` has loaded, or the learner closes it. The window is incognito, opens
+no new window, may navigate only to web pages, holds no capability, and the system browser never
+opens. When publik does not answer, the screen says "publik is not reachable. Check your
+connection." with **Retry**; nothing is retried by itself (I4). Once the credential says the install
+is `claimed`, a launch makes no network call and opens the app, so lessons work offline (I3).
+`publik.sign_in_offered` is only a record of a sign-in; the gate does not read it. Settings > AI
+keeps **Sign in with publik** for a disconnected computer. The gate is not the consent dialog:
+signing in chooses no AI provider, `ai.provider` stays as it was, and with `unset` the dialog below
+still appears at the first AI action (I12); **Continue with publik API** then uses the credential
+signing in made, with no second `POST /installs`. The exact strings are in
+`docs/modules/21-publik-sign-in.md`, Messages.
 
 The consent dialog appears the first time the learner **triggers** an AI action: tapping "Set up
 AI" on the path card, "Check with AI" on a result sheet, "More detailed explanations: set up AI
@@ -173,7 +180,7 @@ card replaces the dialog body:
 - secondary buttons **Use my own key** and **Use a local model**, and **Continue**.
 
 **Continue** runs the action that opened the dialog. At $0.00 that action most likely returns 402
-(section 9): the learner sees the message and the one top-up link, and the lesson carries on
+(section 9): the learner sees the message and **Get a plan** (below), and the lesson carries on
 offline. As a guide for the docs (not UI copy), $0.05 covers roughly 3 fresh lessons
 (3 × $0.015 = $0.045), or about 300 answer checks (300 × $0.00015 = $0.045), or one conversation
 of about 8 turns with its summary ($0.037 + $0.0073 = $0.044) (section 8).
@@ -823,6 +830,17 @@ are the only other calls to publikhq.com). A 402 sets `needs_credit`: automatic 
 auto-judging, prefetched natural audio) stop until a success, a wallet refresh showing a positive
 balance, or a provider change; learner-triggered calls still go out once each.
 
+**402: Get a plan** (ADR-0018). A 402 shows its message, and above it, when the body has `error.why`
+and `error.features` (the app's credit reason), "Why you may need credit", the reason, "Credit powers
+these features:" and the list. Its one action is **Get a plan**, which shows publik's plan page inside
+the app, in the same child window as the sign-in: `error.plan_embed_url` (under `/embed/plan/`, once
+the install is signed in), else `error.embed_url` (under `/embed/claim/`), else the same fields of a
+fresh `GET /wallet` read at the press. The interface only hints the 402's page back to the core, which
+opens it only when it is a page of publik's under those paths; the page's ticket lasts 30 minutes, so
+it is never stored. When the window closes the wallet is read again and the status refreshed. Only
+when publik gives no inside page does **Get a plan** open `top_up_url` in the browser. **Use my own
+key** stays available in Settings > AI (see the line under the message).
+
 | Flow | 402 | 401 or 403 `install_revoked` | 429 | 503 | Offline |
 |---|---|---|---|---|---|
 | Lesson start (P1) | the lesson is built from templates; banner with `error.message`, the one `top_up_url` link, and "or use your own key or a local model in Settings" | templates; banner "publik API is disconnected." with **Reconnect** | templates; the message | templates; "publik API is busy; try again in a moment" | templates; "You're offline, so this lesson comes from the course pack." |
@@ -927,7 +945,7 @@ the self-test is always called contract test 18.
 - 402: show error.message plus error.top_up_url only
 - Never print or log a key
 - Self-test: PUBLIK_SELF_TEST=1 makes the built app print one `publik self-test:` line and exit
-- Sign in with publik: offered on the first screen of the first launch, with a way past it (ADR-0016); usage counting (`/api/v1/telemetry`) only while signed in, switchable
+- Sign in with publik: the first screen at every launch until signed in, inside the app and with no way past it (ADR-0018); usage counting (`/api/v1/telemetry`) only while signed in, switchable
 - Docs: https://publikhq.com/llms.txt, https://publikhq.com/developers, https://publikhq.com/skills/setup.md
 
 ### Parley's tiers

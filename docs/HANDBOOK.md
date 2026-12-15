@@ -33,196 +33,36 @@ npm --prefix app run build
 cargo run -p parley-app
 ```
 
-Everything below works with no network and no AI. Parley asks about AI only when you choose
-**Set up AI** (see *AI* below), never at launch or during onboarding. The first launch offers
-**Sign in with publik** once (see *First launch*), with **Use Parley without signing in** beside
-it; that screen is not the AI setup and sends nothing until you press a button.
+Everything below works with no network and no AI, once this computer has signed in with publik.
+Parley asks about AI only when you choose **Set up AI** (see *AI* below), never at launch or during
+onboarding. Every launch opens on **Sign in with publik** until this computer is signed in (see
+*First launch*), with no way past it; that screen is not the AI setup and sends nothing until you
+press its button.
 
 Only one copy of Parley runs at a time: starting it again, from a shortcut or another
 `cargo run`, brings the open window to the front (restored if it was minimised) instead of
 opening a second one.
 
-**First launch.** The first screen is *Sign in with publik*: "Sign in with your publik account to
-use publik API for Parley's AI features whenever you want them. Parley works without an account,
-also offline.", publik's own disclosure word for word, and "While you are signed in, Parley tells
+**First launch.** The first screen of every launch is *Sign in with publik*, until this computer is
+signed in: "This app uses your publik account. Click Sign in with publik and sign in here. No
+browser opens.", publik's own disclosure word for word, and "While you are signed in, Parley tells
 publik when you open it and every 30 minutes while you use it, with no computer name. You can turn
-this off in Settings > AI." Nothing is sent until you press a button. **Use Parley without signing
-in** goes straight on, also with no network. **Sign in with publik** sets this computer up with
-publik if it is not yet, opens publik's sign-in page in your browser and says "Waiting for you to
-sign in in your browser." while Parley checks every 3 seconds; once you have signed in, Parley
-goes on by itself. Pressing **Sign in with publik** again opens the page again. After 10 minutes
-without a sign-in it says "No sign-in after 10 minutes. Press Sign in with publik to try again.";
-with no connection, "publik is not reachable. Check your connection." with **Retry**; a build
-without publik's app token says "This build has no publik API app token." and offers only **Use
-Parley without signing in**. Either answer is remembered, so the screen does not come back (after
-**Delete everything** it does, unless this computer is still signed in), and *Settings > AI* keeps
-**Sign in with publik** for later. Signing in
+this off in Settings > AI." Nothing is sent until you press **Sign in with publik**, and there is no
+way past the screen. **Sign in with publik** sets this computer up with publik if it is not yet and
+shows publik's sign-in page in a window of its own on top of Parley (no browser opens); the window
+closes itself when publik is done, and if it is closed first the screen says "You are not signed in
+yet. Click Sign in with publik to try again." With no connection the screen says "publik is not
+reachable. Check your connection." with **Retry**; a build without publik's app token says "This
+build has no publik API app token." with **Retry**. Once this computer is signed in, Parley opens at
+once at every launch, with no network call, and lessons, reviews and stats work offline;
+*Settings > AI* keeps **Sign in with publik** for a computer that was disconnected. Signing in
 chooses no AI provider: the AI setup still comes the first time you use an AI feature. Esc does
 nothing on this screen.
 
-Then onboarding, one step at a time: *Welcome to Parley* ("Learn by speaking. No hearts, no ads,
-nothing to buy.", **Start**); *Choose a language* (Spanish, French or German, taught from
-English); *Course pack*, which offers the language's sentence pack with its size first
-("Download the Spanish course pack (246.8 MB)?"; **Download** shows a bar that fills as the pack
-arrives, with how far it is under it, such as "42% · 103.7 of 246.8 MB", then "Checking the
-download…" for the few seconds it takes to check and install it; the pack is installed only once
-all of it has arrived and matches its pinned size and checksum, so a download that stops
-partway installs nothing; for a language with no pack in `content/packs.lock.toml`, or after
-**Download** when the pack's address answers that there is no such file, it says "No course pack is published for Spanish yet. Parley works without it, with
-fewer example sentences." instead, and **Continue** goes on without it); *Daily goal* (10, 20, 30 or
-50 XP a day, 20 by default); and *Where to start*: **Take the placement test (about 5 minutes)**
-or **Start from the beginning**. The placement test asks 15 questions ("Question 4 of 15", with a
-progress bar), or fewer when the first few show you are starting from scratch. Each is about one
-skill's words, verbs or phrases, in turn: a word into English, a gap in one of the skill's
-sentences (with the sentence's English under it), a word into the language you are learning, and
-four words to match with their meanings (**I don't know** is always fine). No word is asked twice.
-Each new question puts the cursor in the answer box, whether you answered the last one with
-Enter, **Next** or **I don't know**, so you can type straight away. It ends with your score and
-where you start, such as "You got 7 of 15. You're around A1. You'll start at Unit 3: Food and
-drink.", and two buttons: **Start at Unit 3** and **Start at Unit 1** (just **Go to my path** when
-you start at Unit 1). Nothing is recorded until you choose. The units before your start count as
-tested out: the path marks their skills "Tested out", and their words come back in your reviews,
-so a wrong guess is caught.
-
-**The path.** While it opens, the path says "Opening your path…" with grey rows and no buttons
-yet. Then your streak ("🔥 3 days", with this week's days under it as dots, Monday to Sunday:
-filled for a day you practised, ringed for one a freeze kept, faint for days to come) and today's
-goal, a ring that fills with today's XP
-("12 of 20 XP today") and stops full once the goal is met ("20 of 20 · goal reached", however far
-past it the day goes; the extra XP still counts in Stats and the weekly record), your level
-("Level: A1 · 34% of the way to A2": the level of the first unit with a skill not yet practised,
-and the share of that level's skills practised, mastered or tested out), then a Next card
-that says what comes next ("Next: Clothes · lesson 2 of about 4", or "Next: the story of Unit 4 ·
-Around town") above **Continue** (the next lesson of the first skill you can learn; before a skill's first lesson it
-opens the skill's page, so you see its words before you are asked them; and when you have just
-finished a unit through its lessons, its written story first, until you have opened it),
-**Review (n)** with the number of
-cards due, **Stats** and **Settings**. Before any AI is set up, a card says "Parley works without
-AI. Set it up for fresh lessons, answer checks and conversations." with **Set up AI**; once a
-provider is chosen, a chip says which ("AI: publik API" with the balance line under it, "AI: your
-own key" or "AI: local model"). Below them every unit with its level ("Unit 1: Hello · A1") and its
-skills with their state: locked, available, learning, practised, or the Mastered badge. The skill
-Continue leads to says "You are here", and the path scrolls to it when it opens (at once, with no
-motion, when the system asks for reduced motion). A unit whose every skill is still locked is
-folded to "4 locked skills" with **Show the skills**. A skill opens its detail: what you will
-be able to do, its grammar note, its words, and **Start lesson (about 2 min)** (the minutes follow
-the lesson length in Settings); a locked skill says which skill to finish first.
-
-**Lessons.** "Exercise 3 of 12" at the top, then one of: *What does el día mean?* (four choices),
-*Translate into Spanish* or *Translate into English* (typed, or built from tiles), *Fill the gap* with an English hint (which names the word when the gap wants
-another form of it: "can (pouvoir)" for *peux*), and *Match the pairs*: the words numbered
-from 1 on the left, their meanings lettered from A on the right in a shuffled order where no
-meaning sits beside its own word; choose a word and a meaning, either way round, to make a pair. Both
-halves of a pair then show the word's number in the pair's own colour, and nothing on the screen
-moves; **Start over**, under the columns, undoes every pair. When the pairs are checked and one
-is wrong, the wrong pairs are outlined and crossed, and the result lists the right ones ("Here are
-the pairs:"). Every exercise you type an answer
-to (translations, gaps and listening) has **Type** and **Tiles** above the answer: with tiles,
-you build the answer from its words and a few others of the lesson, with the mouse or with 1 to 9
-(Backspace takes the last one back), and it is checked exactly as if you had typed it. Your
-choice is remembered for later lessons (Settings > Learning, *Answer with*). Under an answer in the
-language you are learning, a row of its accented letters (é è ê à ç … in French; á é í ó ú ñ ü ¿ ¡
-in Spanish; ä ö ü ß in German) types the letter where the cursor is. A sentence you have just translated
-one way is not asked the other way within the next three exercises, in lessons and in reviews,
-unless the session is too short to keep them apart. Exercise types take turns (a new word's gap,
-then the next word's translation), and no more than three of one type come in a row, unless the
-only exercises that could go in between would ask a word before you first meet it or bring a
-sentence's two directions closer than that: a first lesson of five new words starts with four
-"What does … mean?" questions before Match the pairs. A word the lesson does not introduce comes
-up at most twice in it (a new word keeps its three: its first meeting, Match the pairs and its
-gap or translation), and once every word of a skill has been met, its lessons also bring back the
-words you know least from earlier skills, taking turns with the skill's own. **Check**, in the bar at the foot of
-the window, shows the result above it: Correct, Almost, Typo, Not quite or Not checked, the
-reason, the correct answer and, for a sentence from the course pack, its Tatoeba author ("Sentence
-by … on Tatoeba"). A right answer gets a line that names what you did when Parley knows it ("You
-got it this time." after a miss earlier in the lesson, "Nice, that one was tricky.", "Right, and
-the article too.", "Right, accents and all.") or one of five plain ones ("Well done."); a wrong one
-says what the answer is ("La viande is meat.", "Meat is la viande.", "The missing word is
-viande.", "A correct answer: Je mange de la viande.") and "You'll see it again soon." when the word
-is coming back. "Almost: mind the accent: …", the article lines and "Typo: …" read as before. **Continue** then takes the place of **Check** in that bar, so with the mouse the
-button to press is in the same place on every exercise, however long the result. Not checked
-means a free translation Parley cannot decide offline: the sheet shows one correct answer from the
-course under yours, so you can compare (for *Nous n'avons pas de sucre.*, "A correct answer: We
-have no sugar."); **I was right** counts yours as right and asks "Accept this answer from now
-on?": **Yes, from now on** accepts it in later lessons too, **Just this time** only now; **Check
-with AI** asks the AI judge
-(see *Answer checks* below), and **Continue** (or Enter) leaves it unchecked. The keyboard does it
-all: Enter checks and continues, 1 to 4 choose an option, a number and a letter (3 then A, or A
-then 3) make a pair, Backspace or Esc lets go of a half-made pair, and Esc asks "Quit this
-lesson?"; **Keep going** (or Esc again) puts you back in your answer, ready to type. With
-nothing typed, Check (or Enter) gives the answer's first letter instead of a refusal: "Starts with
-G. Answer what you remember, or choose I don't know.", and a right answer after it counts as
-helped by a hint. **I don't know**, beside Check on every exercise but a speaking one, shows the
-answer as a wrong one, and the word comes back soon. Before a verb is first asked, a card above
-its first exercise shows its present forms: "Pouvoir – to be able to: je peux, tu peux, nous
-pouvons."; a near miss on a form then says "Almost: right verb, wrong form – peux".
-The line in the bar, beside the button, names the keys of the exercise shown. The summary shows
-the XP earned, how many of the checked answers were correct ("10 of 10 correct"; an answer that
-was almost right or a typo counts as correct, as it does for XP), how many were
-left unchecked ("2 not checked"; an unchecked answer is never counted as wrong, and a skipped
-listening or speaking exercise counts in neither) and the streak. A lesson that takes more than a
-second to start says "Getting your lesson…" on the path while it is put together. The lesson, review or story
-that first takes the day to the goal says so: "Goal reached: 20 of 20 XP.", with "3 days in a
-row." from the second day of a streak, and the lesson that earns a streak freeze says "Freeze
-earned – a missed day won't break your streak." A lesson that masters its skill shows the Mastered badge
-with "Skill mastered: Asking the way." and what you can now do ("You can now ask for directions
-and understand them."); the lesson that finishes a unit's last skill says "Unit 4 complete:
-Around town" and, when the unit has a written story, offers **Read the story** as its main button.
-A lesson with every answer right says "12 of 12 correct – perfect!", and one with no wrong
-answer shows the 5 XP it earned for that under its XP: "+5 perfect bonus". Under the moments,
-**Words you learned** lists the words the lesson taught ("la veste: jacket") and **Words to watch**
-the ones you got wrong, each once, with **Practise these now (about 1 min)**, a short session of
-both directions of each, offline, that counts as a review and ends with "Practice complete".
-When the skill's next lesson would master it if you got everything right, the lesson end says so:
-"1 more lesson to master Greetings."; when that is not certain, it says nothing. The
-lesson end's bar has **Next lesson** (focused, so Enter starts it: the path's next step, the skill's
-page first for a new skill, a finished unit's story first) and **Back to my path** (Esc). Reviews
-end the same way ("Review complete"). There is no limit on lessons.
-
-**Reviews.** **Review** takes up to 20 due cards. With nothing due it says when the next review
-is ("Nothing to review. Next review: tomorrow at 09:00."), or, before your first lesson, "Nothing
-to review yet. Finish a lesson to start your reviews."
-
-**Stats.** The streak and freezes, the last 30 days, this week's XP and your best earlier week,
-words known (vocabulary you have practised and would recall now with at least 90% likelihood; a
-word skipped by the placement test counts once a lesson or review has asked it), the share of reviews
-recalled in the last 30 days, your level from the placement test, under "What you can do" the
-can-do line of every skill you have practised, mastered or tested out ("I can say hello and
-goodbye and ask how someone is."), and every skill's state. Before
-your first lesson: "Finish a lesson to see your stats."
-
-**Settings.** *Learning*: the daily goal, how accents are graded (an accent slip is almost right,
-wrong, or ignored), typing or word bank, exercises per lesson, new words per lesson and the target
-recall (80% to 95%). **Remind me each day at** (off by default, 19:00) sends one desktop notification
-at that time when today's goal is not met yet ("A few minutes of French today? You're at 12 of 20
-XP."), at most once a day and never about your streak; Parley reminds you only while it is open or
-minimised. *AI*: your publik account and the three providers (see *AI* below). *Data*: **Export a backup** writes one JSON file (`parley.backup/1`, laid out
-in `docs/modules/04-app-shell-and-offline-course.md`), offered as `parley-backup-` and today's date
-in your Documents folder, with your settings and progress, never a
-key, a cache or a pack; **Restore a backup** replaces all your progress on this computer with a
-backup's, after a warning; **Clear caches**; and **Delete everything**, once you type `delete`,
-which starts Parley afresh: your progress, settings, packs, AI answers and the publik API status
-are deleted. Delete everything and Restore are all or nothing: if another program has your
-progress file open, nothing is deleted or replaced, and Parley says so under the button you
-pressed: "Parley could not delete your progress because another program is using it. Close it and
-try again." (or "Parley could not replace your progress …" for a restore). Two things stay,
-because they are not in the data folder: publik API's credential for
-this computer (it holds this computer's publik balance; **Disconnect** in Settings > AI forgets its
-key) and your own key in the operating system's keychain (**Remove my key** deletes it). *About*: the version, the folder your data is in, and the credits:
-example sentences from Tatoeba (CC BY 2.0 FR), word forms from Wiktionary (CC BY-SA 4.0).
-
-**Moving around.** Reviews, Stats and Settings have **Back to my path** at the top and at the
-foot, and Esc on them returns to the path. The mouse's back and forward buttons, and Alt+Left and
-Alt+Right, move through the screens you have visited, in order, as a browser does: opening a
-screen from the path drops whatever was ahead, and Parley is never left or reloaded. Switching
-between Settings' parts is not a step of its own. In a lesson or a story, and during the first
-steps and the placement test, back and forward do nothing; a lesson is left through Esc and "Quit
-this lesson?" ("Quit this review?" in a review), a story through its own buttons. Quitting keeps
-the answers already checked and their XP, 1 for each correct, almost or typo answer, and the path
-says so: "Lesson paused: +3 XP for 3 correct answers." The day gets the XP, but a lesson quit part
-way is not finished, so it counts for neither the streak nor the skill's lessons. Esc in a dialog closes it (Cancel, Keep going, Not
-now), and nothing leaves a screen while a dialog is open. In a text box, Alt+Left and Alt+Right
-stay with the text.
+When publik says there is no plan and no use left (a "402"), a message says so, with why you may
+need credit and which features it powers when publik says, and one action, **Get a plan**, which
+shows publik's plan page in the same kind of window (the browser opens only if publik gives no such
+page). **Use my own key** stays in Settings > AI.
 
 **AI.** **Set up AI** opens *Set up AI features*: what Parley sends through publik's servers
 (only what the AI feature you use needs; your progress, reviews and other recordings stay on this
@@ -230,7 +70,7 @@ computer), publik's own disclosure word for word, "Everything else in Parley wor
 and three equal choices. **Continue with publik API** sets this computer up with publik API (a key
 made for this install, no key to paste) and shows the first-run card: the balance line ("$0.00 ·
 link this computer for $0.05 of free use"), what a use costs, and **Sign in with publik**, which
-opens publik's page in your browser to link this computer, with the line on counting your use
+shows publik's page inside Parley to link this computer, with the line on counting your use
 under it (once linked, **Add a plan or pack**). If you signed in with publik on the first screen,
 **Continue with publik API** uses that same setup and asks publik for nothing new.
 **Use my own key** and **Use a local model** open Settings > AI. **Not now** closes the dialog and
@@ -239,7 +79,7 @@ unreachable right now. Use your own key for now.") and the other two choices sta
 
 *Settings > AI* starts with your publik account. Not signed in: "Not signed in." and **Sign in
 with publik**, which opens the same sign-in as the first screen in a dialog (with **Not now**,
-which closes it and stops the checks, in place of **Use Parley without signing in**). Signed in:
+which closes it). Signed in:
 "Signed in with publik." and the switch **Count my use for publik**, on by default ("Tells publik
 when you open Parley and every 30 minutes while you use it. No computer name is sent."); turned
 off, nothing more is counted from the next time on. Counting also stays off when the environment

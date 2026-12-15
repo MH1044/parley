@@ -2055,6 +2055,7 @@ fn t08_after_a_402_the_lesson_stops_judging_and_the_next_waits_for_credit() {
     let no_credit = || AiError::NeedsCredit {
         message: BALANCE.to_string(),
         top_up_url: TOP_UP.to_string(),
+        offer: Default::default(),
     };
     let client = Scripted::new()
         .fail(no_credit())
@@ -2789,6 +2790,7 @@ fn explain_errors_say_why() {
         .fail(AiError::NeedsCredit {
             message: BALANCE.into(),
             top_up_url: TOP_UP.into(),
+            offer: Default::default(),
         })
         .fail(AiError::Busy)
         .reply_costing(&p4("valid.json"), P4_CHARGE)

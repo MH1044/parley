@@ -53,8 +53,9 @@ at once. Given a fresh install and no network, when I finish onboarding, then th
 and the first skill's page, then its first exercise, opens within 90 seconds of first launch. Given
 a network, the course pack download shows its size first and verifies its SHA-256; a mismatch shows
 "The download was damaged. Try again." and keeps the app usable without the pack. The first screen,
-**Sign in with publik** (module 21), never stands in the way: **Use Parley without signing in**
-works with no network and no account, and the 90 seconds include it.
+**Sign in with publik** (module 21; ADR-0018), shown at every launch until this computer is signed
+in and with no way past it, needs publik and a publik account once; after that Parley opens offline,
+and the 90 seconds count from a signed-in launch.
 
 **F2 Placement test** (02, 04, 18). As a returning learner I take a 15-question adaptive test (it
 ends sooner for a complete beginner) that shows how far along it is ("Question 4 of 15") and asks
@@ -194,15 +195,15 @@ minimised, and never mentions the streak.
 
 ## 5. Screens and flows
 
-**First run.** (0) Sign in with publik (module 21; ADR-0016), shown once, before onboarding: "Sign
-in with your publik account to use publik API for Parley's AI features whenever you want them.
-Parley works without an account, also offline.", publik's disclosure, the counting line ("While you
-are signed in, Parley tells publik when you open it and every 30 minutes while you use it, with no
-computer name. You can turn this off in Settings > AI.") [Sign in with publik] [Use Parley without
-signing in]. Nothing is sent until a button is pressed; Sign in with publik opens publik's page in
-the browser and waits for the sign-in ("Waiting for you to sign in in your browser."); either
-answer is remembered, and Settings > AI keeps Sign in with publik for later. Signing in chooses no
-AI provider. (1) Welcome: "Learn by speaking. No hearts, no ads, nothing to buy." [Start]. (2)
+**First run.** (0) Sign in with publik (module 21; ADR-0018), at every launch until signed in, before
+onboarding: "This app uses your publik account. Click Sign in with publik and sign in here. No
+browser opens.", publik's disclosure, the counting line ("While you are signed in, Parley tells
+publik when you open it and every 30 minutes while you use it, with no computer name. You can turn
+this off in Settings > AI.") [Sign in with publik]. There is no way past it. Nothing is sent until
+the button is pressed; it shows publik's page in a window of its own inside Parley, never the
+browser; with no connection, "publik is not reachable. Check your connection." [Retry]. Once signed
+in, Parley opens with no network call, and Settings > AI keeps Sign in with publik for a
+disconnected computer. Signing in chooses no AI provider. (1) Welcome: "Learn by speaking. No hearts, no ads, nothing to buy." [Start]. (2)
 Choose a language: three cards, "Parley teaches from English". (3) Course pack: "Download the
 Spanish course pack (8.2 MB)?" [Download] [Skip for now]; offline: "You're offline. Parley works
 without the pack, with fewer example sentences." [Continue]. (4) Daily goal: 10, 20 (selected), 30,

@@ -324,8 +324,8 @@ Every command returns `Result<T, AppError>`; `AppError` serialises as
 | `media_import` / `media_transcribe` | `lang, path` / `media_id, confirmed` | `MediaPlan` / `()` (+ `media://progress`) | 12 |
 | `media_get` / `media_translate` / `media_save_sentence` | `media_id` / `media_id, n` / `media_id, n` | `Transcript` / `String` / `Item` | 12 |
 | `media_translate_all` | `media_id, confirmed` | `{translated}` (+ `media://progress`) | 12 |
-| `publik_sign_in_start` / `publik_sign_in_check` | | `SignInStep {state: waiting/signed_in/unreachable/failed, message?}` (start opens publik's sign-in page from Rust; on `signed_in` both answer the first-launch screen, start usage counting and emit `ai://status`) | 21 |
-| `publik_sign_in_skip` | | `()` (**Use Parley without signing in**; sends nothing) | 21 |
+| `publik_sign_in_start` / `publik_sign_in_check` | | `SignInStep {state: waiting/signed_in/unreachable/failed, message?}` (start shows publik's sign-in page inside the app, in a child window of the main one, never the browser, and reads the wallet again when it closes; on `signed_in` both record the sign-in, start usage counting and emit `ai://status`) | 21 |
+| `publik_get_plan` | `inside_url?` | `AiStatus` (**Get a plan** on a `402`: shows the plan page inside the app, the 402's own page when it is publik's, else the page of a wallet read now; the browser opens the top-up link only when publik gives no inside page; reads the wallet again when it closes) | 21 |
 | `explain_notes` | `session_id, exercise_id` | `ExplainNotes {answer, word?, skill_title, grammar_note?}` (**Explain** without AI, from the course; no call) | 16 |
 
 Result types are defined in `crates/parley-core/src/api.rs` and mirrored in `app/src/api/commands.ts`
@@ -353,8 +353,8 @@ Each has a test; the module that owns it names the test.
 2. **I2** No AI output is stored or shown before it passes its JSON Schema and validators; a failure
    stores nothing (streamed role-play text is provisional and withdrawn on failure).
 3. **I3** Offline core: placement, template lessons, cached lessons, reviews, exact and typo grading,
-   streaks and stats work with a network fake that fails every call, and so does the first launch,
-   through **Use Parley without signing in**.
+   streaks and stats work with a network fake that fails every call, once this install has signed in
+   with publik. The sign-in gate is the only screen that needs publik.
 4. **I4** No automatic retry on a Publik call; one user action makes at most one attempt per call.
 5. **I5** Identical AI input never spends twice: a cache hit makes no network call.
 6. **I6** The review log is append-only, and card state equals a replay of the log.
@@ -366,8 +366,8 @@ Each has a test; the module that owns it names the test.
 10. **I10** Every request body is under 4,000,000 bytes, base64 included.
 11. **I11** Every AI-generated exercise refers to an item the core supplied, in a skill of the syllabus.
 12. **I12** The AI consent screen appears at the first AI action, never at launch or in onboarding.
-    The first-launch sign-in screen is not a consent screen: it chooses no provider and sends nothing
-    until it is pressed.
+    The sign-in gate is not a consent screen: it chooses no provider and sends nothing until it is
+    pressed.
 13. **I13** Recordings, photos and media files never leave the machine except in the request the
     learner triggered, after consent.
 
@@ -388,9 +388,9 @@ base URL, or a localhost server (`/v1/models`, Ollama's `/api/tags`, `/v1/chat/c
 The built-app self-test (module 06) makes one `POST /installs` and one `GET /wallet` only when the
 desktop app is started with `PUBLIK_SELF_TEST` set, and then exits.
 (5) **Sign in with publik** (module 21), only after the learner presses it: `POST /installs` when
-this computer has no publik key, one `GET /wallet`, then one `GET /wallet` every 3 seconds for at
-most 10 minutes while the learner signs in in the browser, stopping at the first answer that is
-not "waiting" and when the screen is left; nothing is retried. (6) **Usage counting** (module 21)
+this computer has no publik key, one `GET /wallet`, then, while publik's sign-in page is shown
+inside the app, nothing; one `GET /wallet` when it closes; nothing is retried. **Get a plan** (on a
+`402`) reads one `GET /wallet` when the 402 gave no inside page, and one when the plan page closes. (6) **Usage counting** (module 21)
 while the install is signed in and counting is on: `POST /api/v1/telemetry` with `app_opened` at
 each launch and right after signing in, then `active_session` every 30 minutes, on a background
 thread with a 5-second limit, never retried; the body is `v`, `app`, `install_id` (the random ID
@@ -417,8 +417,9 @@ key in the `Authorization` header and no computer name.
 | 0013 Own-key keychain | Accepted | the learner's own key in the OS keychain through `keyring` (zbus on Linux), behind a small trait; the exit is the platform APIs | `keyring` 3 with the system D-Bus library; a key file in the data directory |
 | 0014 OS voices | Accepted | `tts` on Windows, macOS and Android, Speech Dispatcher's `spd-say` command on Linux, behind the `OsVoices` trait; the exit is the platform speech APIs | `tts` on Linux too (libspeechd and libclang at build time); the platform APIs now; a bundled synthesiser (GPL espeak-ng, large neural models) |
 | 0015 Speaking crates | Accepted | `cpal` capture on a thread that owns the stream, `rubato` to 16 kHz, `hound` WAV, local Whisper through `whisper-rs` behind the off-by-default feature `local-whisper`; the exits are a hand-written WAV header, our own windowed-sinc resampler, and whisper.cpp's C API through our own bindings (or provider transcription only) | provider transcription only (never offline or free); a pure Rust Whisper (larger trees, another model format); linear-interpolation resampling (aliasing); recording in the web view |
-| 0016 publik sign-in | Accepted | **Sign in with publik** as the first screen of the first launch, with **Use Parley without signing in** (also offline); no call until pressed; signing in chooses no AI provider; usage counting for signed-in installs only, switchable, no computer name; I3, I9 and I12 reworded | publik's gate as written (no offline launch, every launch contacts publik); the gate at the first AI action; the screen at every launch; counting off by default |
+| 0016 publik sign-in | Superseded in part by 0018 (the skip and the browser sign-in) | **Sign in with publik** as the first screen of the first launch, with **Use Parley without signing in** (also offline); no call until pressed; signing in chooses no AI provider; usage counting for signed-in installs only, switchable, no computer name; I3, I9 and I12 reworded | publik's gate as written (no offline launch, every launch contacts publik); the gate at the first AI action; the screen at every launch; counting off by default |
 | 0017 Reminders | Accepted | `tauri-plugin-notification` from Rust for the daily reminder, a once-a-minute check while Parley runs, the last date in `meta`; the exit is the platform notification calls behind the `Notifier` trait | the platform calls now (three code paths); web view notifications (a web view permission); scheduled system notifications now (need module 14's app identity, nothing on Linux); a login helper (a second process reading the learner's data) |
+| 0018 publik gate | Accepted | **Sign in with publik** at every launch until the install is signed in, with no way past it (no **Use Parley without signing in**); the sign-in and **Get a plan** (on a `402`) open publik's pages inside the app, in a child window, never the browser; "publik is not reachable. Check your connection." with **Retry**; I3 and I12 reworded | keeping the skip (publik holds the listing); the browser sign-in; the reference's native dialogs for the gate |
 
 ## 10. Platforms
 

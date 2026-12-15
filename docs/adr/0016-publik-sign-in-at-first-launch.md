@@ -1,6 +1,6 @@
 # ADR-0016: Sign in with publik at first launch, with a way past it
 
-- **Status:** Accepted
+- **Status:** Superseded in part by ADR-0018 (the skip and the browser sign-in)
 - **Date:** 2026-11-28
 
 ## Context

@@ -1,7 +1,8 @@
 //! The AI commands (docs/modules/06-publik-and-providers.md, Commands and events): provider choice,
 //! consent, the own key, the local model, the connection check, publik API's links, and the status;
 //! and Sign in with publik (docs/modules/21-publik-sign-in.md): `publik_sign_in_start` and
-//! `publik_sign_in_check`, with usage counting for a signed-in install.
+//! `publik_sign_in_check`, with usage counting for a signed-in install, and `publik_get_plan`
+//! (ADR-0018); publik's sign-in and plan pages open inside the app, never in the browser.
 //!
 //! Each command marshals into `parley_publik::service::AiService` and nothing more. The work runs
 //! on a blocking thread, never on the window's main thread or the async runtime, because most of it
@@ -15,7 +16,7 @@ use parley_core::ai::{AiStatus, ConnectionCheck, LocalModel};
 use parley_core::api::{AI_STATUS_EVENT, SignInStep};
 use parley_core::error::{AppError, ErrorCode};
 use parley_core::settings::AiSettings;
-use parley_publik::service::{AiService, OwnKeyInput};
+use parley_publik::service::{AiService, OwnKeyInput, PlanPage};
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::state::AppState;
@@ -257,24 +258,68 @@ fn after_signed_in(app: &AppHandle) -> Result<(), AppError> {
     Ok(())
 }
 
-/// **Sign in with publik** (module 21): provisions this install when it has no key, reads the
-/// wallet once, and while the learner signs in opens publik's sign-in page in the browser from
-/// Rust (the web view never opens a URL). Chooses no AI provider.
-#[tauri::command(rename_all = "snake_case")]
-pub async fn publik_sign_in_start(app: AppHandle) -> Result<SignInStep, AppError> {
-    let (step, url) = with_ai(app.clone(), true, |service, ai| {
-        Ok(service.sign_in_start(ai))
-    })
-    .await?;
-    if step.is_signed_in() {
-        run_blocking(app, after_signed_in).await?;
-    } else if let Some(url) = url {
-        open_in_browser(&url)?;
+/// **Sign in with publik** (module 21; ADR-0018): the steps of one press. Provisions this install
+/// when it has no key and reads the wallet once; while the learner is not signed in, `show` puts
+/// publik's sign-in page inside the app and returns when it ends (the page reached `/embed/done`,
+/// or the learner closed it); then the wallet is read again. `show` stands for the child window of
+/// [`crate::gate::show`]. No lock is held while it runs. Chooses no AI provider.
+pub fn sign_in_flow(
+    state: &AppState,
+    show: &dyn Fn(&str) -> &'static str,
+) -> Result<SignInStep, AppError> {
+    let ai = state.with(|p| p.settings_get().ai);
+    let (step, page) = state.with_ai(|service| service.sign_in_start(&ai));
+    match (step.state.as_str(), page) {
+        ("waiting", Some(url)) => {
+            show(&url);
+            Ok(state.with_ai(|service| service.sign_in_check()))
+        }
+        _ => Ok(step),
     }
-    Ok(step)
 }
 
-/// One sign-in check: one `GET /wallet`. The interface calls it every 3 seconds while it waits.
+/// **Get a plan** (ADR-0018): the steps of one press. `show` puts the plan page inside the app
+/// (the 402's own page when the interface passes it back, else the page of a wallet read now) and
+/// returns when it ends; `open` is the browser, used only when publik gives no inside page. Then
+/// the wallet is read again, and the status is returned.
+pub fn get_plan_flow(
+    state: &AppState,
+    inside_url: Option<&str>,
+    show: &dyn Fn(&str) -> &'static str,
+    open: &dyn Fn(&str) -> Result<(), AppError>,
+) -> Result<AiStatus, AppError> {
+    match state.with_ai(|service| service.plan_page(inside_url))? {
+        PlanPage::Inside(url) => {
+            show(&url);
+        }
+        PlanPage::Browser(url) => open(&url)?,
+    }
+    let ai = state.with(|p| p.settings_get().ai);
+    Ok(state.with_ai(|service| service.after_plan(&ai)))
+}
+
+/// **Sign in with publik** (module 21; ADR-0018): [`sign_in_flow`] with publik's page in a child
+/// window of the main window. The window waits on a blocking thread, so the main window stays
+/// alive, and the system browser never opens.
+#[tauri::command(rename_all = "snake_case")]
+pub async fn publik_sign_in_start(app: AppHandle) -> Result<SignInStep, AppError> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        let step = sign_in_flow(&state, &|url| crate::gate::show(&app, url))?;
+        if step.is_signed_in() {
+            after_signed_in(&app)?;
+        } else {
+            let ai = state.with(|p| p.settings_get().ai);
+            let status = state.with_ai(|service| service.status(&ai, false));
+            let _ = app.emit(AI_STATUS_EVENT, &status);
+        }
+        Ok(step)
+    })
+    .await
+    .map_err(|_| unfinished())?
+}
+
+/// One sign-in check: one `GET /wallet`.
 #[tauri::command(rename_all = "snake_case")]
 pub async fn publik_sign_in_check(app: AppHandle) -> Result<SignInStep, AppError> {
     let step = with_ai(app.clone(), false, |service, _| Ok(service.sign_in_check())).await?;
@@ -282,6 +327,33 @@ pub async fn publik_sign_in_check(app: AppHandle) -> Result<SignInStep, AppError
         run_blocking(app, after_signed_in).await?;
     }
     Ok(step)
+}
+
+/// **Get a plan** (ADR-0018), pressed on a 402: [`get_plan_flow`] with publik's plan page in the
+/// child window. It takes the 402's inside page when the interface has one (checked again against
+/// publik's origin in the core, so only a publik page opens); nothing else from the interface
+/// is opened. The browser opens only when publik gives no inside page.
+#[tauri::command(rename_all = "snake_case")]
+pub async fn publik_get_plan(
+    app: AppHandle,
+    inside_url: Option<String>,
+) -> Result<AiStatus, AppError> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        let status = get_plan_flow(
+            &state,
+            inside_url.as_deref(),
+            &|url| crate::gate::show(&app, url),
+            &open_in_browser,
+        )?;
+        if status.signed_in {
+            start_usage_counting(&app);
+        }
+        let _ = app.emit(AI_STATUS_EVENT, &status);
+        Ok(status)
+    })
+    .await
+    .map_err(|_| unfinished())?
 }
 
 /// Runs `f` on a blocking thread.

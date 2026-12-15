@@ -70,7 +70,8 @@ export const COMMANDS = [
   // Module 21: Sign in with publik.
   'publik_sign_in_start',
   'publik_sign_in_check',
-  'publik_sign_in_skip',
+  // Get a plan inside the app (ADR-0018).
+  'publik_get_plan',
   // Module 16: quiet without voice or AI.
   'explain_notes',
   // Module 18: placement rework.
@@ -676,8 +677,8 @@ export interface AiStatus {
 export type SignInState = 'waiting' | 'signed_in' | 'unreachable' | 'failed'
 
 /**
- * The result of `publik_sign_in_start` and `publik_sign_in_check`: `waiting` while the learner
- * signs in in the browser, `signed_in`, `unreachable` (publik did not answer) or `failed` (an error
+ * The result of `publik_sign_in_start` and `publik_sign_in_check`: `waiting` when publik's sign-in
+ * page, shown inside the app, was closed before the learner was signed in, `signed_in`, `unreachable` (publik did not answer) or `failed` (an error
  * answer, or a build without an app token), with the core's message for the last two.
  */
 export interface SignInStep {
@@ -1166,21 +1167,27 @@ export function speakingStatus(): Promise<SpeakingStatus> {
 
 /**
  * Sign in with publik: sets this computer up with publik when it has no key, reads the wallet once,
- * and while the learner signs in opens publik's sign-in page in the browser from the core (the web
- * view opens no URL). Chooses no AI provider.
+ * and shows publik's sign-in page inside the app, in a child window (the web view opens no URL
+ * and the browser never opens). The answer comes when that window has closed and the wallet has
+ * been read again. Chooses no AI provider.
  */
 export function publikSignInStart(): Promise<SignInStep> {
   return call<SignInStep>('publik_sign_in_start')
 }
 
-/** One sign-in check: one wallet read. Called every 3 seconds while the learner signs in. */
+/** One sign-in check: one wallet read. */
 export function publikSignInCheck(): Promise<SignInStep> {
   return call<SignInStep>('publik_sign_in_check')
 }
 
-/** Use Parley without signing in: the first-launch screen is answered. Sends nothing. */
-export function publikSignInSkip(): Promise<null> {
-  return call<null>('publik_sign_in_skip')
+/**
+ * Get a plan, pressed on a 402: shows publik's plan page inside the app and answers with the
+ * status once it has closed and the wallet has been read again. `insideUrl` is the page the 402
+ * named (`action.inside_url`); the core checks it is a publik page again, or reads a fresh one.
+ * The browser opens the top-up link only when publik gives no inside page.
+ */
+export function publikGetPlan(insideUrl: string | null): Promise<AiStatus> {
+  return call<AiStatus>('publik_get_plan', { inside_url: insideUrl })
 }
 
 // Events -----------------------------------------------------------------------------------------

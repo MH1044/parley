@@ -166,7 +166,7 @@ Run before each release on Windows, and on each other platform where it ships.
 - **Reviews**: due count matches the badge; empty state shows the next due time.
 - **Stats**: streak calendar after a missed day with a freeze; weekly record message.
 - **AI setup**: opens from each entry point, never at launch; three buttons equal; $0.00 first-run
-  card; the claim link opens the browser; 402 shows one link; Not now cancels the action.
+  card; its Sign in with publik shows publik's page inside the app; a 402 shows one action, Get a plan, with the reason when publik gives one; Not now cancels the action.
 - **Listening**: OS voice per language; a language with no voice shows the install help; slow mode;
   natural voice replays from cache offline.
 - **Speaking**: microphone permission denied path; too quiet; replay own take; Can't speak now.

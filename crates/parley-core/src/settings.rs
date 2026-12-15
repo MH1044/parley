@@ -181,11 +181,12 @@ impl Default for AiSettings {
 }
 
 /// Sign in with publik (docs/modules/21-publik-sign-in.md): whether the first-launch screen was
-/// answered, and the learner's switch **Count my use for publik**.
+/// recorded, and the learner's switch **Count my use for publik**.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct PublikSettings {
-    /// The learner answered the first-launch screen (signed in, or went on without signing in).
+    /// This computer signed in with publik once. Only a record: the gate reads the credential
+    /// (ADR-0018). Earlier versions also set it for **Use Parley without signing in**.
     pub sign_in_offered: bool,
     /// Usage counting for publik while the install is signed in; on by default.
     pub count_use: bool,

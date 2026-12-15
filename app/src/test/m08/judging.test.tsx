@@ -63,7 +63,8 @@ const DISCONNECTED = 'publik API is disconnected.'
 const NOT_SET_UP = 'AI features are not set up yet.'
 const BALANCE = 'Your publik balance is $0.00. Add a plan or pack to keep using AI features.'
 const OR_ELSE = 'or use your own key or a local model in Settings'
-const LINKS = ['Sign in with publik', 'Add a plan or pack']
+// A 402's one action is Get a plan, which shows publik's plan page inside the app (ADR-0018).
+const LINKS = ['Get a plan']
 
 /** The §6.5 example: the exercise, the answer, the verdict's corrected answer and reason. */
 const ANSWER = 'Me gustaría una café con leche'
@@ -275,6 +276,7 @@ function answerDefaults() {
   reply('ai_lesson_checks', () => ({ lessons: 0, valid: 0, planned: 0, message: null }))
   reply('ai_consent_decline', () => aiStatus)
   reply('ai_open_link', () => null)
+  reply('publik_get_plan', () => aiStatus)
   reply('ai_reconnect_publik', () => aiStatus)
   reply('lesson_start', () => lesson([COFFEE]))
   reply('exercise_submit', () => UNCHECKED)
@@ -617,7 +619,8 @@ describe('Not checked (acceptance tests 8 to 11)', () => {
     expect(within(result).getByRole('button', { name: I_WAS_RIGHT })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Continue' })).toBeInTheDocument()
     fireEvent.click(links[0])
-    await waitFor(() => expect(callsOf('ai_open_link')).toEqual([{ kind: 'top_up' }]))
+    await waitFor(() => expect(callsOf('publik_get_plan')).toEqual([{ inside_url: null }]))
+    expect(callsOf('ai_open_link'), 'the browser is not asked for').toHaveLength(0)
   })
 
   it('offline shows that free answers cannot be checked, and I was right', async () => {

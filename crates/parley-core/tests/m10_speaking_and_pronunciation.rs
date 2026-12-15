@@ -255,6 +255,7 @@ fn p6(name: &str) -> Result<TranscriptReply, AiError> {
             Some("needs_credit") => AiError::NeedsCredit {
                 message: text("message"),
                 top_up_url: text("top_up_url"),
+                offer: Default::default(),
             },
             Some("offline") => AiError::Offline,
             Some("timeout") => AiError::Timeout { provider: PUBLIK },
@@ -3127,6 +3128,7 @@ fn t23_speaking_error_maps_section_9s_speaking_row() {
     let credit = AiError::NeedsCredit {
         message: BALANCE.to_string(),
         top_up_url: TOP_UP.to_string(),
+        offer: Default::default(),
     };
     for use_local in [false, true] {
         assert_eq!(

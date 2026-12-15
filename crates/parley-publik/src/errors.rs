@@ -2,11 +2,11 @@
 //! status and body, or a request that got no answer, become the one [`AiError`] the learner sees.
 //! Stop, say one thing, offer one way out.
 
-use parley_core::ai::{AiError, NO_TOKEN_MESSAGE, ProviderKind};
+use parley_core::ai::{AiError, CreditOffer, NO_TOKEN_MESSAGE, ProviderKind};
 use parley_core::env::NetError;
 use serde_json::Value;
 
-use crate::publik::top_up_url_from_402;
+use crate::publik::{ORIGIN, credit_offer_in, top_up_url_from_402};
 
 /// The body's JSON, or `{}`.
 pub fn body_json(body: &[u8]) -> Value {
@@ -48,6 +48,8 @@ pub fn publik_error(code: u16, body: &[u8], fallback_top_up_url: Option<String>)
             AiError::NeedsCredit {
                 message,
                 top_up_url: top_up_url.or(fallback_top_up_url).unwrap_or_default(),
+                // Checked against publik's origin again where the page is opened (ADR-0018).
+                offer: credit_offer_in(ORIGIN, &json),
             }
         }
         _ if is_revoked(code, &json) => AiError::Disconnected,
@@ -100,9 +102,15 @@ pub fn redact_error(error: AiError, key: Option<&str>) -> AiError {
         AiError::NeedsCredit {
             message,
             top_up_url,
+            offer,
         } => AiError::NeedsCredit {
             message: redact(&message, key),
             top_up_url: redact(&top_up_url, key),
+            offer: CreditOffer {
+                inside_url: offer.inside_url.map(|u| redact(&u, key)),
+                why: offer.why.map(|w| redact(&w, key)),
+                features: offer.features.iter().map(|f| redact(f, key)).collect(),
+            },
         },
         AiError::RateLimited { message } => AiError::RateLimited {
             message: redact(&message, key),
@@ -148,7 +156,8 @@ mod tests {
             credit,
             AiError::NeedsCredit {
                 message: "Link this computer to keep going.".into(),
-                top_up_url: "https://example.invalid/claim".into()
+                top_up_url: "https://example.invalid/claim".into(),
+                offer: Default::default(),
             }
         );
         let bare = publik_error(402, b"", Some("https://example.invalid/w".into()));
@@ -156,7 +165,8 @@ mod tests {
             bare,
             AiError::NeedsCredit {
                 message: "Not enough publik API balance.".into(),
-                top_up_url: "https://example.invalid/w".into()
+                top_up_url: "https://example.invalid/w".into(),
+                offer: Default::default(),
             }
         );
         assert_eq!(
@@ -196,6 +206,38 @@ mod tests {
             .to_string(),
             "publik API 400: max_tokens is too large"
         );
+    }
+
+    #[test]
+    fn a_402_keeps_its_inside_page_and_its_credit_reason() {
+        // The plan page wins; a page that is not publik's, or is under another path, is dropped.
+        let body = br#"{"error":{"message":"No plan.","top_up_url":"https://publikhq.com/wallet/add",
+            "plan_embed_url":"https://publikhq.com/embed/plan/t1","embed_url":"https://publikhq.com/embed/claim/t2",
+            "why":"Lessons are written by a model.","features":["Fresh lessons","Stories"," "]}}"#;
+        let AiError::NeedsCredit { offer, .. } = publik_error(402, body, None) else {
+            panic!("a 402 needs credit")
+        };
+        assert_eq!(
+            offer,
+            CreditOffer {
+                inside_url: Some("https://publikhq.com/embed/plan/t1".into()),
+                why: Some("Lessons are written by a model.".into()),
+                features: vec!["Fresh lessons".into(), "Stories".into()],
+            }
+        );
+        let claim = br#"{"error":{"plan_embed_url":"https://elsewhere.example/embed/plan/x","embed_url":"https://publikhq.com/embed/claim/t2"}}"#;
+        let AiError::NeedsCredit { offer, .. } = publik_error(402, claim, None) else {
+            panic!("a 402 needs credit")
+        };
+        assert_eq!(
+            offer.inside_url.as_deref(),
+            Some("https://publikhq.com/embed/claim/t2")
+        );
+        let none = br#"{"error":{"embed_url":"https://publikhq.com/wallet"}}"#;
+        let AiError::NeedsCredit { offer, .. } = publik_error(402, none, None) else {
+            panic!("a 402 needs credit")
+        };
+        assert_eq!(offer, CreditOffer::default());
     }
 
     #[test]

@@ -325,10 +325,12 @@ checks it; it reaches the network (148 MB for `base`).
 
 ## AI providers
 
-The first launch opens with **Sign in with publik**, once, and **Use Parley without signing in**
-right beside it: going on without an account always works, also offline, and nothing is sent until
-you press a button. Signing in opens publik's page in your browser and waits for you there; it
-chooses no AI provider. While you are signed in, Parley tells publik when you open it and every
+Parley opens on **Sign in with publik** at every launch until this computer is signed in, as
+publik asks of every app it lists; there is no way past it, and nothing is sent until you press the
+button. Signing in shows publik's page inside Parley (no browser opens) and chooses no AI provider.
+Once signed in, Parley opens straight away and works offline. When publik says there is no plan
+left, **Get a plan** shows publik's plan page inside Parley too, and **Use my own key** stays in
+Settings > AI. While you are signed in, Parley tells publik when you open it and every
 30 minutes while you use it, with no computer name; **Count my use for publik** in Settings > AI
 turns that off, and so do `DO_NOT_TRACK` and `PUBLIK_TELEMETRY=0`. Settings > AI keeps **Sign in
 with publik** for later.

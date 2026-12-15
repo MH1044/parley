@@ -321,6 +321,7 @@ fn ai_error_messages_codes_and_actions_follow_the_spec_table() {
             AiError::NeedsCredit {
                 message: "Your publik balance is $0.00.".into(),
                 top_up_url: "https://publikhq.com/wallet/add-credit".into(),
+                offer: Default::default(),
             },
             "needs_credit",
             "Your publik balance is $0.00.",

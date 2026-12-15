@@ -16,11 +16,9 @@ const DISCLOSURE =
 /** The spec's Messages that live in en.json (the ones marked core come from Rust). */
 const MESSAGES = [
   'Sign in with publik',
-  "Sign in with your publik account to use publik API for Parley's AI features whenever you want them. Parley works without an account, also offline.",
+  'This app uses your publik account. Click Sign in with publik and sign in here. No browser opens.',
   'While you are signed in, Parley tells publik when you open it and every 30 minutes while you use it, with no computer name. You can turn this off in Settings > AI.',
-  'Use Parley without signing in',
-  'Waiting for you to sign in in your browser.',
-  'No sign-in after 10 minutes. Press Sign in with publik to try again.',
+  'You are not signed in yet. Click Sign in with publik to try again.',
   'Retry',
   'Not signed in.',
   'Signed in with publik.',
@@ -56,11 +54,26 @@ describe('Sign in with publik strings (Messages)', () => {
   })
 })
 
+describe('Strings that must be gone (ADR-0018)', () => {
+  it('has no Use Parley without signing in, and nothing about signing in in the browser', () => {
+    const values = Object.values(strings)
+    expect(values.filter((text) => text.includes('without signing in'))).toEqual([])
+    expect(values.filter((text) => text.includes('in your browser'))).toEqual([])
+  })
+
+  it('holds the 402 words of publik (Get a plan, why and features) word for word', () => {
+    const values = new Set(Object.values(strings))
+    for (const text of ['Get a plan', 'Why you may need credit', 'Credit powers these features:']) {
+      expect(values.has(text), text).toBe(true)
+    }
+  })
+})
+
 describe('Commands (acceptance test 20)', () => {
   // Later modules append their commands after these three.
   it('commands.ts lists the three sign-in commands as names 54 to 56', () => {
     expect(COMMANDS.length).toBeGreaterThanOrEqual(56)
-    expect(COMMANDS.slice(53, 56)).toEqual(['publik_sign_in_start', 'publik_sign_in_check', 'publik_sign_in_skip'])
+    expect(COMMANDS.slice(53, 56)).toEqual(['publik_sign_in_start', 'publik_sign_in_check', 'publik_get_plan'])
     expect(new Set(COMMANDS).size).toBe(COMMANDS.length)
   })
 })

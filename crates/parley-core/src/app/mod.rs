@@ -369,13 +369,14 @@ impl Parley {
             onboarded,
             active_course: self.settings.active_course.clone(),
             notice: self.settings_notice.then(|| SETTINGS_NOTICE.to_string()),
-            sign_in: !self.settings.publik.sign_in_offered,
+            sign_in: true,
         })
     }
 
-    /// The learner answered the first-launch screen (**Use Parley without signing in**, or signed
-    /// in): `publik.sign_in_offered` becomes true and is saved, so the screen does not return.
-    /// Sends nothing (module 21; invariant I3).
+    /// This computer signed in with publik: `publik.sign_in_offered` becomes true and is saved, as a
+    /// record. The gate does not read it (ADR-0018): `app_start` offers it at every launch, and the
+    /// desktop app clears it only for an install whose credential says it is signed in. Sends
+    /// nothing (module 21; invariant I3).
     pub fn publik_sign_in_offered(&mut self) -> Result<(), AppError> {
         if self.settings.publik.sign_in_offered {
             return Ok(());
@@ -1265,24 +1266,25 @@ mod tests {
     }
 
     #[test]
-    fn the_sign_in_screen_shows_until_answered_and_comes_back_after_delete_everything() {
+    fn the_sign_in_gate_is_offered_at_every_launch_whatever_was_recorded() {
+        // The core always offers the gate; the desktop app clears it for an install whose
+        // credential says it is signed in (ADR-0018). Nothing recorded here lets a launch past it.
         let dir = tempfile::tempdir().unwrap();
         let mut app = parley(dir.path());
         assert!(app.app_start().unwrap().sign_in);
         app.publik_sign_in_offered().unwrap();
-        assert!(!app.app_start().unwrap().sign_in);
         assert!(app.settings_get().publik.sign_in_offered);
         assert!(app.settings_get().publik.count_use);
-        // Remembered across launches.
+        assert!(app.app_start().unwrap().sign_in);
         drop(app);
         let mut app = parley(dir.path());
-        assert!(!app.app_start().unwrap().sign_in);
+        assert!(app.app_start().unwrap().sign_in);
         app.data_delete_all("delete").unwrap();
         assert!(app.app_start().unwrap().sign_in);
     }
 
     #[test]
-    fn a_restore_keeps_an_answered_sign_in_screen_answered() {
+    fn a_restore_keeps_the_record_of_a_sign_in_and_takes_the_switch_from_the_backup() {
         let dir = tempfile::tempdir().unwrap();
         let mut app = parley(dir.path());
         app.course_start("es").unwrap();
@@ -1295,13 +1297,16 @@ mod tests {
         let settings = app.settings_get();
         assert!(
             settings.publik.sign_in_offered,
-            "answered here, so it stays answered"
+            "signed in here, so it stays recorded"
         );
         assert!(
             !settings.publik.count_use,
             "the backup's switch is restored"
         );
-        assert!(!app.app_start().unwrap().sign_in);
+        assert!(
+            app.app_start().unwrap().sign_in,
+            "the gate is still offered"
+        );
     }
 
     #[test]

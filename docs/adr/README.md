@@ -20,8 +20,9 @@ reverse, each with what was rejected and why. `docs/ARCHITECTURE.md` §9 summari
 | [0013](0013-own-key-keychain.md) | The learner's own key in the OS keychain through keyring | Accepted |
 | [0014](0014-os-voices.md) | OS voices through tts, and Speech Dispatcher's spd-say on Linux | Accepted |
 | [0015](0015-speaking-crates.md) | Speaking through cpal, rubato, hound and whisper-rs | Accepted |
-| [0016](0016-publik-sign-in-at-first-launch.md) | Sign in with publik at first launch, with a way past it | Accepted |
+| [0016](0016-publik-sign-in-at-first-launch.md) | Sign in with publik at first launch, with a way past it | Superseded in part by 0018 (the skip and the browser sign-in) |
 | [0017](0017-reminders.md) | The daily reminder through tauri-plugin-notification | Accepted |
+| [0018](0018-publik-gate-current-rules.md) | The publik gate as publik's current rules ask: no way past it, inside the app | Accepted |
 
 ## Rules
 

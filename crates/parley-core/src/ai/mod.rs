@@ -31,9 +31,9 @@ pub use cache::{
 };
 pub use call::{Called, ConnectionCheck, RuleFailure, call, check_connection};
 pub use client::{
-    AiClient, AiError, AiStatus, AudioReply, ChatMessage, ChatReply, ChatRequest, LocalModel,
-    MAX_REQUEST_BYTES, NO_TOKEN_MESSAGE, ProviderKind, SpeechRequest, TranscribeRequest,
-    TranscriptReply, image_part,
+    AiClient, AiError, AiStatus, AudioReply, ChatMessage, ChatReply, ChatRequest, CreditOffer,
+    LocalModel, MAX_REQUEST_BYTES, NO_TOKEN_MESSAGE, ProviderKind, SpeechRequest,
+    TranscribeRequest, TranscriptReply, image_part,
 };
 pub use explain::{
     EXPLAIN_NOT_AVAILABLE, EXPLAIN_OFFLINE, EXPLAIN_PROMPT_ID, ExplainRequest, ExplainResponse,

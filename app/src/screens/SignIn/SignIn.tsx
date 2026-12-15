@@ -1,123 +1,72 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import {
-  errorMessage,
-  publikSignInCheck,
-  publikSignInSkip,
-  publikSignInStart,
-  type SignInStep,
-} from '../../api/commands'
+import { errorMessage, publikSignInStart, type SignInStep } from '../../api/commands'
 import { useEscape } from '../../navigation'
 import { t } from '../../strings'
 
-/** The wait between two sign-in checks. */
-const CHECK_EVERY_MS = 3_000
-
-/** The most checks one press of Sign in with publik makes: 10 minutes, one every 3 seconds. */
-const MAX_CHECKS = 200
-
-/** The note under the buttons. */
+/** The note under the button. */
 type Note =
   | { kind: 'none' }
   | { kind: 'waiting' }
-  | { kind: 'timeout' }
   | { kind: 'unreachable'; message: string }
   | { kind: 'failed'; message: string | null }
 
 interface BodyProps {
-  /** Signed in, or (on the first-launch screen) Use Parley without signing in was pressed. */
+  /** Signed in. */
   onDone: () => void
   /**
-   * The Settings dialog: Not now closes it, and there is no Use Parley without signing in.
-   * Without it the body is the first-launch screen's.
+   * The Settings dialog: Not now closes it. Without it the body is the gate's, which has no way
+   * past it (ADR-0018).
    */
   onNotNow?: () => void
 }
 
 /**
- * Sign in with publik (docs/modules/21-publik-sign-in.md): the lead, publik's disclosure verbatim,
- * the counting line and the two buttons. Nothing is sent until a button is pressed. Sign in with
- * publik asks the core to set this computer up and open publik's sign-in page in the browser (the
- * web view opens no URL), then checks every 3 seconds, at most 200 times, with one timer that stops
- * at the first answer that is not "waiting", when the button is pressed again (the checks start
- * over) and when the screen or dialog is left. A failed check is never retried by itself.
+ * Sign in with publik (docs/modules/21-publik-sign-in.md; ADR-0018): the lead, publik's disclosure
+ * verbatim, the counting line and the button. Nothing is sent until the button is pressed. Pressing
+ * it asks the core to set this computer up and to show publik's sign-in page inside the app, in a
+ * window of its own (the web view opens no URL and no browser opens). The answer comes when that
+ * window has closed: signed in opens the app; anything else shows its note and the button again.
+ * When publik cannot be reached the note says so and the button reads Retry.
  */
 function SignInBody({ onDone, onNotNow }: BodyProps) {
   const [note, setNote] = useState<Note>({ kind: 'none' })
   const [starting, setStarting] = useState(false)
-  const [leaving, setLeaving] = useState(false)
-  // The one timer of the checks.
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  // Bumped by every press, by every stop and when the body is left: an answer that arrives for an
-  // earlier run is dropped.
+  // Bumped when the body is left: an answer that arrives later is dropped.
   const run = useRef(0)
-  // The latest onDone, for answers that arrive after a later render.
+  // The latest onDone, for an answer that arrives after a later render.
   const done = useRef(onDone)
   useEffect(() => {
     done.current = onDone
   })
-
-  // Leaving the screen, or closing the dialog, stops the checks.
   useEffect(
     () => () => {
       run.current += 1
-      if (timer.current !== null) clearTimeout(timer.current)
-      timer.current = null
     },
     [],
   )
 
-  function stop() {
-    run.current += 1
-    if (timer.current !== null) clearTimeout(timer.current)
-    timer.current = null
-  }
-
-  /** What one answer of run `mine` does, after `checks` checks. */
-  function follow(step: SignInStep | null | undefined, mine: number, checks: number) {
+  /** What one answer of run `mine` does. */
+  function follow(step: SignInStep | null | undefined, mine: number) {
     if (mine !== run.current) return
     switch (step?.state) {
       case 'signed_in':
-        stop()
         done.current()
         return
       case 'waiting':
-        if (checks >= MAX_CHECKS) {
-          stop()
-          setNote({ kind: 'timeout' })
-          return
-        }
         setNote({ kind: 'waiting' })
-        timer.current = setTimeout(() => void check(mine, checks + 1), CHECK_EVERY_MS)
         return
       case 'unreachable':
-        stop()
         setNote({ kind: 'unreachable', message: step.message ?? '' })
         return
       default:
-        stop()
         setNote({ kind: 'failed', message: step?.message ?? null })
     }
   }
 
-  /** Check number `n` of run `mine`: one publik_sign_in_check. */
-  async function check(mine: number, n: number) {
-    timer.current = null
-    if (mine !== run.current) return
-    try {
-      follow(await publikSignInCheck(), mine, n)
-    } catch (reason) {
-      if (mine !== run.current) return
-      stop()
-      setNote({ kind: 'failed', message: errorMessage(reason) })
-    }
-  }
-
   async function signIn() {
-    stop()
     const mine = run.current
     setStarting(true)
-    // While waiting, the waiting note stays until the new answer.
-    if (note.kind !== 'waiting') setNote({ kind: 'none' })
+    setNote({ kind: 'none' })
     let step: SignInStep
     try {
       step = await publikSignInStart()
@@ -129,29 +78,13 @@ function SignInBody({ onDone, onNotNow }: BodyProps) {
     }
     if (mine !== run.current) return
     setStarting(false)
-    follow(step, mine, 0)
+    follow(step, mine)
   }
 
-  async function skip() {
-    stop()
-    setLeaving(true)
-    try {
-      await publikSignInSkip()
-    } catch {
-      // Not remembered this time, so the screen comes back at the next launch; Parley opens anyway.
-    }
-    done.current()
-  }
+  // Esc closes the dialog as Not now does; on the gate it does nothing.
+  useEscape(onNotNow ?? null)
 
-  function notNow() {
-    stop()
-    onNotNow?.()
-  }
-
-  // Esc closes the dialog as Not now does; on the first-launch screen it does nothing.
-  useEscape(onNotNow ? notNow : null)
-
-  const noToken = note.kind === 'failed' && note.message === t('sign_in.no_token')
+  const retry = note.kind === 'unreachable' || (note.kind === 'failed' && note.message !== null)
   const failure = note.kind === 'unreachable' || note.kind === 'failed' ? note.message : null
 
   return (
@@ -160,31 +93,19 @@ function SignInBody({ onDone, onNotNow }: BodyProps) {
       <p className="note">{t('ai.setup.disclosure')}</p>
       <p>{t('sign_in.counting')}</p>
       <div className="actions equal">
-        {!noToken && (
-          <button
-            type="button"
-            className="primary"
-            autoFocus={!onNotNow}
-            disabled={starting}
-            onClick={() => void signIn()}
-          >
-            {note.kind === 'unreachable' ? t('sign_in.retry') : t('sign_in.title')}
-          </button>
-        )}
-        {!onNotNow && (
-          <button type="button" disabled={leaving} onClick={() => void skip()}>
-            {t('sign_in.skip')}
-          </button>
-        )}
+        <button
+          type="button"
+          className="primary"
+          autoFocus={!onNotNow}
+          disabled={starting}
+          onClick={() => void signIn()}
+        >
+          {retry ? t('sign_in.retry') : t('sign_in.title')}
+        </button>
       </div>
       {note.kind === 'waiting' && (
         <p role="status" className="note">
           {t('sign_in.waiting')}
-        </p>
-      )}
-      {note.kind === 'timeout' && (
-        <p role="status" className="note">
-          {t('sign_in.timeout')}
         </p>
       )}
       {failure && (
@@ -193,7 +114,7 @@ function SignInBody({ onDone, onNotNow }: BodyProps) {
         </p>
       )}
       {onNotNow && (
-        <button type="button" className="link" onClick={notNow}>
+        <button type="button" className="link" onClick={onNotNow}>
           {t('sign_in.not_now')}
         </button>
       )}
@@ -202,15 +123,14 @@ function SignInBody({ onDone, onNotNow }: BodyProps) {
 }
 
 interface Props {
-  /** Signed in, or Use Parley without signing in: open onboarding, or the path. */
+  /** Signed in: open onboarding, or the path. */
   onDone: () => void
 }
 
 /**
- * The first screen of the first launch (module 21; ADR-0016), before onboarding or the path:
- * shown until the learner signs in or goes on without signing in. It is not a consent screen: it
- * chooses no AI provider and sends nothing until a button is pressed (invariant I12). Esc does
- * nothing here.
+ * The gate (module 21; ADR-0018), the first screen of every launch until the install is signed in,
+ * before onboarding or the path, with no way past it. It is not a consent screen: it chooses no AI
+ * provider and sends nothing until the button is pressed (invariant I12). Esc does nothing here.
  */
 export default function SignIn({ onDone }: Props) {
   const headingId = useId()
@@ -225,7 +145,7 @@ export default function SignIn({ onDone }: Props) {
 interface DialogProps {
   /** Signed in: the dialog closes. */
   onDone: () => void
-  /** Not now (or Esc): the dialog closes and any checks stop. */
+  /** Not now (or Esc): the dialog closes. */
   onClose: () => void
 }
 

@@ -22,8 +22,11 @@ filesystem, shell, dialog, notification or HTTP permission of its own
 with text the core writes, and nothing in it opens anything but Parley's own window;
 it sends intents to commands, and the core decides what happens. The web view never opens a URL it
 made up: the only links it can have opened are the claim, top-up and add-credit URLs the core
-holds, and publik's sign-in page, which the core opens itself when **Sign in with publik** is
-pressed.
+holds. publik's sign-in and plan pages (**Sign in with publik**, **Get a plan**) open inside the
+app, in a child window the core builds: incognito, no new windows, navigation limited to web pages,
+and no capability, so the page cannot call a command. The web view may name the plan page of a 402
+only as a hint; the core opens it only when it is a page of publik's under `/embed/plan/` or
+`/embed/claim/`, and otherwise reads one from the wallet.
 
 Out of scope: a compromised operating-system account, which can read any local file.
 
@@ -58,13 +61,13 @@ ever sent (invariant I10).
      timeout or a 5xx; publik API calls are never retried.
    - A local model server on `localhost` (`/v1/models`, Ollama's `/api/tags`,
      `/v1/chat/completions`), which never contacts publikhq.com.
-5. **Sign in with publik** (module 21; ADR-0016): nothing until the learner presses **Sign in with
-   publik**, on the first screen of the first launch or in Settings > AI. Then `POST /installs`
-   when this computer has no publik key yet (the press is the learner's acceptance of publik's
-   disclosure; the body is the one below), one `GET /wallet`, and, while the learner signs in in
-   the browser, one `GET /wallet` every 3 seconds for at most 10 minutes, stopping at the first
-   answer that is not "waiting" and when the screen is left. A failed check is never retried.
-   Signing in chooses no AI provider.
+5. **Sign in with publik** (module 21; ADR-0018): nothing until the learner presses **Sign in with
+   publik**, on the gate or in Settings > AI. Then `POST /installs` when this computer has no
+   publik key yet (the press is the learner's acceptance of publik's disclosure; the body is the
+   one below), one `GET /wallet`, publik's own sign-in page loaded in a window inside the app, and
+   one `GET /wallet` when that window closes. Nothing is retried. **Get a plan** (on a publik 402)
+   loads publik's plan page the same way, after a `GET /wallet` only when the 402 named no page,
+   and reads one `GET /wallet` when it closes. Signing in chooses no AI provider.
 6. **Usage counting** (module 21; ADR-0016), only while the install is signed in with publik:
    `POST /api/v1/telemetry` with `app_opened` at each launch and right after signing in, then
    `active_session` every 30 minutes while Parley runs, each on a background thread with a 5-second

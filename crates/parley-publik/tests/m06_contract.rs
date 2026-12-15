@@ -1486,6 +1486,7 @@ fn needs_credit_case(fixture: &str, claim_state: &str, message: &str, top_up_url
         [AiError::NeedsCredit {
             message: message.to_string(),
             top_up_url: top_up_url.to_string(),
+            offer: Default::default(),
         }],
         "{fixture}"
     );

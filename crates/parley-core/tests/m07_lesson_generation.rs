@@ -996,6 +996,7 @@ fn p1_errors_give_a_template_lesson_and_say_why() {
         Scripted::new(ProviderKind::Publik).fail(AiError::NeedsCredit {
             message: "Your publik balance is $0.00.".into(),
             top_up_url: "https://publikhq.com/claim/abc".into(),
+            offer: Default::default(),
         }),
     );
     let started = app

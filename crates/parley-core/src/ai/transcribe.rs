@@ -175,8 +175,15 @@ pub fn speaking_error(e: &AiError, use_local: bool) -> AppError {
         AiError::NeedsCredit {
             message,
             top_up_url,
-        } => cannot_check(ErrorCode::NeedsCredit, message)
-            .with_action(json!({ "top_up_url": top_up_url, "use_local": use_local })),
+            offer,
+        } => {
+            let mut action = serde_json::Map::new();
+            action.insert("top_up_url".into(), json!(top_up_url));
+            action.insert("use_local".into(), json!(use_local));
+            offer.add_to(&mut action);
+            cannot_check(ErrorCode::NeedsCredit, message)
+                .with_action(serde_json::Value::Object(action))
+        }
         AiError::Disconnected => cannot_check(ErrorCode::Disconnected, &e.message())
             .with_action(json!({ "use_local": use_local })),
         AiError::Offline => AppError::new(
@@ -307,6 +314,7 @@ mod tests {
             &AiError::NeedsCredit {
                 message: "Add credit to keep going.".into(),
                 top_up_url: "https://example.invalid/top-up".into(),
+                offer: Default::default(),
             },
             true,
         );

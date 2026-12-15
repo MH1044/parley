@@ -176,6 +176,7 @@ fn p5(name: &str) -> Result<AudioReply, AiError> {
             Some("needs_credit") => AiError::NeedsCredit {
                 message: text("message"),
                 top_up_url: text("top_up_url"),
+                offer: Default::default(),
             },
             Some("offline") => AiError::Offline,
             Some("timeout") => AiError::Timeout { provider: PUBLIK },

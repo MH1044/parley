@@ -888,6 +888,7 @@ mod tests {
         let credit = AiError::NeedsCredit {
             message: "Add credit to keep going.".into(),
             top_up_url: "https://example.invalid/top-up".into(),
+            offer: Default::default(),
         };
         let c = client(vec![Err(credit)]);
         let grade = app
