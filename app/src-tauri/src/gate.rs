@@ -39,7 +39,7 @@ pub fn show(app: &AppHandle, page_url: &str) -> &'static str {
     };
     let (tx, rx) = mpsc::channel();
     let done = tx.clone();
-    let built = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::External(url))
+    let builder = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::External(url))
         .title("Sign in with publik")
         .inner_size(480.0, 720.0)
         .incognito(true)
@@ -50,9 +50,17 @@ pub fn show(app: &AppHandle, page_url: &str) -> &'static str {
                 let _ = done.send(DONE);
                 let _ = window.close();
             }
-        })
-        .parent(&main)
-        .and_then(|builder| builder.build());
+        });
+    // A child of the main window on the desktop. Android and iOS have no child windows (one web
+    // view per activity), so there it is built on its own; an in-window sign-in for phones is
+    // later work (docs/modules/13-android.md).
+    #[cfg(desktop)]
+    let built = builder.parent(&main).and_then(|builder| builder.build());
+    #[cfg(mobile)]
+    let built = {
+        let _ = &main;
+        builder.build()
+    };
     let Ok(window) = built else { return CLOSED };
     window.on_window_event(move |event| {
         if let WindowEvent::Destroyed = event {

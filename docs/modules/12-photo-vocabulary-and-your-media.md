@@ -114,7 +114,7 @@ Decisions made during implementation (2026-12-15):
   timing". Both paths are tested.
 - **Confirmation.** A metered provider is publik API or the learner's own key, unless Settings > Speaking
   chose the local model. The own key's text says "your provider" for "publik API" and "publik-fast". The
-  estimate is /tmp/spec.pl.006 a minute for both. `media_transcribe` takes `confirmed` and `local`: `local` is
+  estimate is $0.006 a minute for both. `media_transcribe` takes `confirmed` and `local`: `local` is
   **Use the local model** and is never replaced by a provider, and the local model asks for no
   confirmation. `media_translate_all` with more than ten sentences and no `confirmed` is an
   `invalid_input` error whose message is the confirmation, and `media_get` carries the same text so the
