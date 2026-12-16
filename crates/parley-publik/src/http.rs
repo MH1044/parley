@@ -46,13 +46,15 @@ fn user_agent() -> String {
 /// A client through the system's proxy settings, or one that never uses a proxy, for a connection
 /// time limit. Each is built once, on first use, and never dropped (dropping a blocking client
 /// inside an async runtime panics); a clone shares it.
-fn client(direct: bool, connect: Duration) -> Result<Client, NetError> {
-    static CLIENTS: OnceLock<Mutex<HashMap<(bool, u128), Client>>> = OnceLock::new();
+fn client(direct: bool, connect: Duration, follow: bool) -> Result<Client, NetError> {
+    // Keyed by: no proxy, follows redirects, connection time limit in milliseconds.
+    type Key = (bool, bool, u128);
+    static CLIENTS: OnceLock<Mutex<HashMap<Key, Client>>> = OnceLock::new();
     let mut clients = CLIENTS
         .get_or_init(|| Mutex::new(HashMap::new()))
         .lock()
         .unwrap_or_else(PoisonError::into_inner);
-    if let Some(client) = clients.get(&(direct, connect.as_millis())) {
+    if let Some(client) = clients.get(&(direct, follow, connect.as_millis())) {
         return Ok(client.clone());
     }
     // ring is the one crypto provider in the build; installing it twice is harmless.
@@ -64,10 +66,13 @@ fn client(direct: bool, connect: Duration) -> Result<Client, NetError> {
     if direct {
         builder = builder.no_proxy();
     }
+    if !follow {
+        builder = builder.redirect(reqwest::redirect::Policy::none());
+    }
     let client = builder
         .build()
         .map_err(|e| NetError::Transport(e.without_url().to_string()))?;
-    clients.insert((direct, connect.as_millis()), client.clone());
+    clients.insert((direct, follow, connect.as_millis()), client.clone());
     Ok(client)
 }
 
@@ -109,6 +114,14 @@ fn on_plain_thread<T: Send>(f: impl FnOnce() -> T + Send) -> T {
 }
 
 fn start(req: &HttpRequest, timeout: Duration) -> Result<Response, NetError> {
+    start_following(req, timeout, true)
+}
+
+fn start_following(
+    req: &HttpRequest,
+    timeout: Duration,
+    follow: bool,
+) -> Result<Response, NetError> {
     if req.body.len() >= MAX_REQUEST_BYTES {
         return Err(NetError::Transport(
             "a request body of 4,000,000 bytes or more is never sent".into(),
@@ -116,7 +129,7 @@ fn start(req: &HttpRequest, timeout: Duration) -> Result<Response, NetError> {
     }
     let method = reqwest::Method::from_bytes(req.method.as_bytes())
         .map_err(|_| NetError::Transport(format!("unknown method {}", req.method)))?;
-    let client = client(is_loopback(&req.url), connect_timeout(timeout))?;
+    let client = client(is_loopback(&req.url), connect_timeout(timeout), follow)?;
     let mut builder = client.request(method, &req.url).timeout(timeout);
     for (name, value) in &req.headers {
         builder = builder.header(name.as_str(), value.as_str());
@@ -140,8 +153,12 @@ fn headers_of(response: &Response) -> Vec<(String, String)> {
         .collect()
 }
 
-fn blocking_send(req: &HttpRequest, timeout: Duration) -> Result<HttpResponse, NetError> {
-    let response = start(req, timeout)?;
+fn blocking_send(
+    req: &HttpRequest,
+    timeout: Duration,
+    follow: bool,
+) -> Result<HttpResponse, NetError> {
+    let response = start_following(req, timeout, follow)?;
     let status = response.status().as_u16();
     let headers = headers_of(&response);
     let body = response
@@ -157,7 +174,12 @@ fn blocking_send(req: &HttpRequest, timeout: Duration) -> Result<HttpResponse, N
 
 /// Sends one request and reads the whole response, giving up after `timeout`.
 pub fn send(req: &HttpRequest, timeout: Duration) -> Result<HttpResponse, NetError> {
-    on_plain_thread(|| blocking_send(req, timeout))
+    on_plain_thread(|| blocking_send(req, timeout, true))
+}
+
+/// Like [`send`], but a redirect is returned as it is, not followed.
+pub fn send_once(req: &HttpRequest, timeout: Duration) -> Result<HttpResponse, NetError> {
+    on_plain_thread(|| blocking_send(req, timeout, false))
 }
 
 /// The value of a header (names are lowercase).
@@ -323,6 +345,11 @@ impl Default for HttpNet {
 impl Net for HttpNet {
     fn send(&self, req: HttpRequest) -> Result<HttpResponse, NetError> {
         send(&req, self.timeout)
+    }
+
+    fn send_once(&self, req: HttpRequest) -> Result<HttpResponse, NetError> {
+        // A one-request check never waits as long as a download.
+        send_once(&req, self.timeout.min(Duration::from_secs(15)))
     }
 }
 

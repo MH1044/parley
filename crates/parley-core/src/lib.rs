@@ -39,3 +39,4 @@ pub mod settings;
 pub mod speech;
 pub mod srs;
 pub mod store;
+pub mod update;

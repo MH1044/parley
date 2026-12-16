@@ -140,6 +140,7 @@ pub fn run() {
             commands::media::media_translate_all,
             commands::media::media_save_sentence,
             commands::media::media_play,
+            commands::app::update_check,
         ])
         .build(tauri::generate_context!())
         .expect("Parley could not open its window");

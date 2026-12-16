@@ -104,6 +104,7 @@ export const COMMANDS = [
   'media_translate_all',
   'media_save_sentence',
   'media_play',
+  'update_check',
 ] as const
 
 export type Command = (typeof COMMANDS)[number]
@@ -169,6 +170,13 @@ export interface Launch {
 export interface AppInfo {
   version: string
   data_dir: string
+  /** Units a native speaker has not reviewed yet, for the About page (module 14). */
+  unreviewed?: string[]
+}
+
+/** The newer version's number, or null when there is none to offer. */
+export interface UpdateStatus {
+  available: string | null
 }
 
 export interface CacheCleared {
@@ -730,7 +738,7 @@ export interface OwnKeyInput {
 }
 
 /** The links of publik API the core holds; the interface names one, never a URL. */
-export type AiLink = 'claim' | 'top_up' | 'add_credit'
+export type AiLink = 'claim' | 'top_up' | 'add_credit' | 'releases'
 
 /** One voice of `voices_list`: an installed OS voice, or the natural voice the settings name. */
 export interface Voice {
@@ -1106,7 +1114,12 @@ export function aiReconnectPublik(): Promise<AiStatus> {
   return call<AiStatus>('ai_reconnect_publik')
 }
 
-/** Opens the claim, top-up or add-credit link in the browser. */
+/** One request for the newest release; offline, up to date and the setting off all answer null. */
+export function updateCheck(): Promise<UpdateStatus> {
+  return call<UpdateStatus>('update_check')
+}
+
+/** Opens the claim, top-up or add-credit link, or the releases page, in the browser. */
 export function aiOpenLink(kind: AiLink): Promise<null> {
   return call<null>('ai_open_link', { kind })
 }

@@ -1,6 +1,6 @@
 # CI (docs/TESTING.md §8): the full check on Windows and Linux for every push to main and every
 # pull request, the launch smoke (e2e), local Whisper (whisper, module 10) and the Android debug
-# build (android, module 13). A later module adds the macos job.
+# build (android, module 13), and the macOS check with a bundle build (macos, module 14).
 
 name: CI
 
@@ -284,3 +284,83 @@ jobs:
           export NDK_HOME="${ANDROID_NDK_HOME:-$ANDROID_NDK_LATEST_HOME}"
           cargo tauri android build --debug --apk --target aarch64
           find src-tauri/gen/android -name '*.apk' -print
+
+  # macOS (module 14): the full check and a disk-image bundle build. The bundle is a debug build,
+  # which proves the bundler, the icon and the configuration without the release profile's
+  # whole-program link (the Release workflow builds the real one).
+  macos:
+    name: macos (macos-latest)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Rust toolchain from rust-toolchain.toml
+        run: |
+          rustup toolchain install
+          rustup show active-toolchain
+          cargo --version
+          cargo fmt --version
+          cargo clippy --version
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: cargo-deny
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deny@0.20.2
+
+      - name: verify
+        run: scripts/verify
+
+      - name: Tauri command line
+        run: cargo install tauri-cli --version "^2" --locked
+
+      - name: disk image (debug build)
+        working-directory: app
+        run: cargo tauri build --debug --bundles dmg
+
+      - name: the disk image exists
+        run: find target/debug/bundle/dmg -name '*.dmg' -print | grep .
+
+  # Local Whisper builds whisper.cpp from source, which has so far been proven on Linux only; the
+  # release builds it on Windows and macOS too. This job compiles it there ahead of a release. It
+  # reports without failing the run until it has been seen green.
+  whisper-build:
+    name: whisper build (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    continue-on-error: true
+    env:
+      GGML_NATIVE: "OFF"
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: bindgen needs libclang on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Add-Content -Path $env:GITHUB_ENV -Value 'LIBCLANG_PATH=C:\Program Files\LLVM\bin'
+
+      - name: cmake on macOS
+        if: runner.os == 'macOS'
+        run: command -v cmake > /dev/null || brew install cmake
+
+      - name: Rust toolchain from rust-toolchain.toml
+        run: |
+          rustup toolchain install
+          rustup show active-toolchain
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: whisper-build
+
+      - name: compile parley-audio with local Whisper
+        run: cargo check -p parley-audio --features local-whisper

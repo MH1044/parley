@@ -206,6 +206,12 @@ pub async fn ai_reconnect_publik(app: AppHandle) -> Result<AiStatus, AppError> {
 /// web view needs no opener permission.
 #[tauri::command(rename_all = "snake_case")]
 pub async fn ai_open_link(app: AppHandle, kind: String) -> Result<(), AppError> {
+    // The releases page (module 14) is the repository's own, not a publik link.
+    if kind == "releases" {
+        return open_in_browser(&parley_core::update::releases_url(env!(
+            "CARGO_PKG_REPOSITORY"
+        )));
+    }
     let url = with_ai(app, false, move |service, ai| {
         service.status(ai, false);
         service.link_url(&kind)

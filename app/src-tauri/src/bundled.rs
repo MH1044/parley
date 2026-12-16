@@ -47,3 +47,13 @@ pub fn courses() -> BTreeMap<Lang, CourseFiles> {
         ),
     ])
 }
+
+/// The text of each language's `review.yaml`, for the About page's list of units still awaiting
+/// native-speaker review.
+pub fn review_files() -> [&'static str; 3] {
+    [
+        include_str!("../../../content/es/review.yaml"),
+        include_str!("../../../content/fr/review.yaml"),
+        include_str!("../../../content/de/review.yaml"),
+    ]
+}

@@ -116,6 +116,8 @@ pub const COMMANDS: &[&str] = &[
     "media_translate_all",
     "media_save_sentence",
     "media_play",
+    // Module 14: the update check.
+    "update_check",
 ];
 
 /// The event every AI command that changes the status emits it on, with the [`crate::ai::AiStatus`].
@@ -146,6 +148,10 @@ pub struct AppInfo {
     pub version: String,
     /// The app data directory, shown on the About page so a learner can find their data.
     pub data_dir: String,
+    /// The units the review files mark `unreviewed`, for the About page (module 14). The core
+    /// leaves it empty; the app fills it from the bundled review files.
+    #[serde(default)]
+    pub unreviewed: Vec<String>,
 }
 
 /// The running version and the data directory the app was given.
@@ -153,7 +159,23 @@ pub fn app_info(data_dir: &Path) -> AppInfo {
     AppInfo {
         version: VERSION.to_string(),
         data_dir: data_dir.display().to_string(),
+        unreviewed: Vec::new(),
     }
+}
+
+/// The units that the given `review.yaml` texts mark `unreviewed`, file by file in the order
+/// given. A file that does not parse names nothing.
+pub fn unreviewed_units(review_files: &[&str]) -> Vec<String> {
+    review_files
+        .iter()
+        .filter_map(|text| crate::content::review::parse_review("review.yaml", text).ok())
+        .flat_map(|file| {
+            file.units
+                .into_iter()
+                .filter(|unit| unit.status == crate::content::review::ReviewStatus::Unreviewed)
+                .map(|unit| unit.unit)
+        })
+        .collect()
 }
 
 /// A size in decimal megabytes to one decimal place, rounded half up in integer arithmetic:
@@ -787,7 +809,7 @@ mod tests {
             serde_json::to_string(&status).unwrap(),
             r#"{"lang":"es","state":"not_published","version":null,"bytes":null,"size":null}"#
         );
-        assert_eq!(COMMANDS.len(), 80);
+        assert_eq!(COMMANDS.len(), 81);
         assert_eq!(COMMANDS[0], "app_start");
         assert_eq!(COMMANDS[22], "backup_import");
         assert_eq!(COMMANDS[23], "ai_status");
@@ -852,7 +874,8 @@ mod tests {
                 "media_translate",
                 "media_translate_all",
                 "media_save_sentence",
-                "media_play"
+                "media_play",
+                "update_check"
             ]
         );
         assert_eq!(

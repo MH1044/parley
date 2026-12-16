@@ -297,6 +297,13 @@ impl std::error::Error for NetError {}
 /// `parley-publik` crate.
 pub trait Net {
     fn send(&self, req: HttpRequest) -> Result<HttpResponse, NetError>;
+
+    /// Sends the request and returns the first answer, a redirect included, without following it
+    /// (the update check reads a `Location` header). The default is [`Net::send`], for a network
+    /// that never redirects.
+    fn send_once(&self, req: HttpRequest) -> Result<HttpResponse, NetError> {
+        self.send(req)
+    }
 }
 
 /// A network that fails every call with [`NetError::Disabled`].

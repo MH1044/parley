@@ -1,6 +1,10 @@
-# Release (RELEASING.md): runs on a version tag and refuses to go further without the release
-# notes in docs/releases/<version>.md. The packaging module adds the verify, build, draft, upload
-# and publish jobs after the gate.
+# Release (RELEASING.md): runs on a version tag. The order is the notes gate, the full check, the
+# build matrix (the installers), a draft release carrying docs/releases/<version>.md, the uploads,
+# and the publish step, which needs every build job to be green. A red job leaves a draft nobody
+# sees; the fix is the next commit and a new tag.
+#
+# A manual run (workflow_dispatch) with a version builds everything and stops before the draft, so
+# the installers can be tried without a tag.
 
 name: Release
 
@@ -10,12 +14,18 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version to check, for example 0.1.0'
+        description: 'Version to build, for example 0.3.0 (no release is made)'
         required: true
         type: string
 
 permissions:
   contents: read
+
+env:
+  # whisper.cpp is built for any processor of the architecture, not tuned to the build machine's
+  # own (a tuned build stops with an illegal instruction on an older processor).
+  GGML_NATIVE: 'OFF'
+  VERSION: ${{ inputs.version || github.ref_name }}
 
 jobs:
   notes:
@@ -25,9 +35,278 @@ jobs:
       - uses: actions/checkout@v5
 
       - name: Refuse a release without docs/releases/<version>.md
-        env:
-          VERSION: ${{ inputs.version || github.ref_name }}
         run: sh scripts/check-release-notes "$VERSION"
 
-      - name: Build and publish
-        run: echo "The installers, the draft release and the upload are added by the packaging module (docs/modules/14-packaging-and-release.md)."
+      - name: Refuse a tag that is not the version in Cargo.toml
+        run: |
+          want="${VERSION#v}"
+          have=$(awk '/^\[workspace\.package\]/ { in_pkg = 1; next } /^\[/ { in_pkg = 0 }
+            in_pkg && $1 == "version" { gsub(/"/, "", $3); print $3; exit }' Cargo.toml)
+          if [ "$want" != "$have" ]; then
+            echo "The tag names $want but Cargo.toml has $have; bump the version first (RELEASING.md)." >&2
+            exit 1
+          fi
+
+  verify:
+    name: verify
+    needs: notes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Linux prerequisites for Tauri and audio
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev \
+            libssl-dev libayatana-appindicator3-dev librsvg2-dev libasound2-dev
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Rust toolchain from rust-toolchain.toml
+        run: |
+          rustup toolchain install
+          rustup show active-toolchain
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: cargo-deny
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deny@0.20.2
+
+      - name: verify
+        run: scripts/verify
+
+  # The installers. Every build runs the release profile (LTO, one codegen unit) with local
+  # Whisper (module 10), so a shipped app has offline speaking checks.
+  build:
+    name: build (${{ matrix.name }})
+    needs: verify
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - name: windows-x64
+            os: windows-latest
+            bundles: nsis
+          - name: macos-x64
+            os: macos-15-intel
+            bundles: dmg
+          - name: macos-arm64
+            os: macos-latest
+            bundles: dmg
+          - name: linux-x64
+            # The oldest Ubuntu image, so the AppImage runs on older distributions too.
+            os: ubuntu-22.04
+            bundles: appimage,deb
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Linux prerequisites for Tauri, audio and whisper.cpp
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev \
+            libssl-dev libayatana-appindicator3-dev librsvg2-dev libasound2-dev cmake libclang-dev
+
+      - name: macOS prerequisites for whisper.cpp
+        if: runner.os == 'macOS'
+        run: command -v cmake > /dev/null || brew install cmake
+
+      # bindgen needs libclang; the Windows runner ships LLVM.
+      - name: Windows prerequisites for whisper.cpp
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Add-Content -Path $env:GITHUB_ENV -Value 'LIBCLANG_PATH=C:\Program Files\LLVM\bin'
+          cmake --version
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Rust toolchain from rust-toolchain.toml
+        run: |
+          rustup toolchain install
+          rustup show active-toolchain
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: release-${{ matrix.name }}
+
+      - name: front end
+        run: |
+          npm ci --prefix app
+          npm --prefix app run build
+
+      - name: Tauri command line
+        run: cargo install tauri-cli --version "^2" --locked
+
+      - name: installers
+        working-directory: app
+        run: cargo tauri build --features local-whisper --bundles ${{ matrix.bundles }}
+
+      - name: list the installers
+        shell: bash
+        run: find target/release/bundle -type f \( -name '*-setup.exe' -o -name '*.dmg' -o -name '*.AppImage' -o -name '*.deb' \) -print
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installers-${{ matrix.name }}
+          if-no-files-found: error
+          path: |
+            target/release/bundle/nsis/*-setup.exe
+            target/release/bundle/dmg/*.dmg
+            target/release/bundle/appimage/*.AppImage
+            target/release/bundle/deb/*.deb
+
+  # A signed APK, only when the signing secrets exist; without them the job does nothing and the
+  # release notes say "Android: build from source for now." (module 13 builds the debug APK in CI).
+  android:
+    name: android APK (when signed)
+    needs: verify
+    runs-on: ubuntu-latest
+    env:
+      HAS_SIGNING_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_ALIAS != '' }}
+      KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+    steps:
+      - name: No signing key
+        if: env.HAS_SIGNING_KEY != 'true'
+        run: echo "The Android signing secrets are not set; no APK is built."
+
+      - uses: actions/checkout@v5
+        if: env.HAS_SIGNING_KEY == 'true'
+
+      - uses: actions/setup-java@v5
+        if: env.HAS_SIGNING_KEY == 'true'
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: actions/setup-node@v5
+        if: env.HAS_SIGNING_KEY == 'true'
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Rust toolchain from rust-toolchain.toml, with the Android target
+        if: env.HAS_SIGNING_KEY == 'true'
+        run: |
+          rustup toolchain install
+          rustup target add aarch64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+        if: env.HAS_SIGNING_KEY == 'true'
+        with:
+          key: release-android
+
+      - name: front end and Tauri command line
+        if: env.HAS_SIGNING_KEY == 'true'
+        run: |
+          npm ci --prefix app
+          npm --prefix app run build
+          cargo install tauri-cli --version "^2" --locked
+
+      - name: release APK
+        if: env.HAS_SIGNING_KEY == 'true'
+        working-directory: app
+        run: |
+          export NDK_HOME="${ANDROID_NDK_HOME:-$ANDROID_NDK_LATEST_HOME}"
+          cargo tauri android init --ci
+          python3 ../scripts/android/patch-manifest.py src-tauri/gen/android/app/src/main/AndroidManifest.xml
+          cargo tauri android build --apk --target aarch64
+
+      - name: align and sign the APK
+        if: env.HAS_SIGNING_KEY == 'true'
+        run: |
+          unsigned=$(find app/src-tauri/gen/android -name '*-unsigned.apk' | head -n 1)
+          test -n "$unsigned"
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          mkdir -p apk
+          "$tools/zipalign" -p -f 4 "$unsigned" "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/release.keystore" \
+            --ks-pass env:KEYSTORE_PASSWORD --ks-key-alias "$KEY_ALIAS" \
+            --out "apk/parley-${VERSION#v}-android-arm64.apk" "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" verify "apk/parley-${VERSION#v}-android-arm64.apk"
+          rm -f "$RUNNER_TEMP/release.keystore"
+
+      - uses: actions/upload-artifact@v4
+        if: env.HAS_SIGNING_KEY == 'true'
+        with:
+          name: installers-android
+          if-no-files-found: error
+          path: apk/*.apk
+
+  draft:
+    name: draft release
+    needs: [notes, verify, build, android]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: installers
+          pattern: installers-*
+
+      - name: The notes, with the Android line when there is no APK
+        run: |
+          cp "docs/releases/${VERSION#v}.md" notes.md
+          if ! find installers -name '*.apk' | grep -q .; then
+            printf '\n%s\n' 'Android: build from source for now.' >> notes.md
+          fi
+
+      - name: Create the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$VERSION" --draft --verify-tag --title "Parley ${VERSION#v}" --notes-file notes.md
+
+  upload:
+    name: upload installers
+    needs: [build, android, draft]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: installers
+          pattern: installers-*
+
+      - name: Upload to the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          find installers -type f -print
+          find installers -type f | xargs gh release upload "$VERSION" --clobber
+
+  # Every build job must be green; a job that failed or was skipped leaves the draft unpublished.
+  publish:
+    name: publish
+    needs: [notes, verify, build, android, draft, upload]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release edit "$VERSION" --draft=false --latest

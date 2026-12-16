@@ -955,4 +955,27 @@ so it is for you and the CI job that tests local Whisper, never for tests.
 
 ## Coming next
 
-In the order of `docs/ROADMAP.md`: the Android build, then packaging and release.
+## Packaging, releases and the update check
+
+A tag `v<major>.<minor>.<patch>` runs the Release workflow: the notes gate, `scripts/verify`, the
+installers (a Windows `-setup.exe`, a `.dmg` for Intel and for Apple silicon, a Linux `.AppImage`
+and `.deb`, each with local Whisper), a draft release carrying `docs/releases/<version>.md`, the
+uploads, and the publish step, which needs every build job green. A signed Android APK is built
+only when the keystore secrets are set; otherwise the release notes end with "Android: build from
+source for now." A tag `packs-<YYYY-MM-DD>` runs the Packs workflow, which builds the three
+sentence packs, checks each SHA-256 against `content/packs.lock.toml` and publishes them as a
+release that is never marked latest. `RELEASING.md` has the steps and what testers see with an
+unsigned installer; `docs/LISTING.md` is what publik's listing says.
+
+**Update check.** Settings > About says "Parley {version} is available." with **Open the releases
+page** when a newer release exists. The app makes one `GET` of the repository's `releases/latest`
+without following the redirect and reads the tag from `Location`; the request carries
+`User-Agent: Parley/<version>` and nothing else. Only tags of the form `v1.2.3` count, so a
+`packs-` release or a pre-release is never offered. A development build and a learner who switched
+**Check for a newer version when Parley starts** off send nothing. About also lists the units of
+`review.yaml` still marked `unreviewed`.
+
+## Coming next
+
+In the order of `docs/ROADMAP.md`: the smaller course packs and signing, which finish packaging and
+release.

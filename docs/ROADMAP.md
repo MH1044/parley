@@ -23,7 +23,7 @@
 | 11 | conversation-roleplay | Scenarios, streamed turns, corrections, goals, turn cap, cost line, summary to reviews | load-bearing (money path) | 06, 09, 10, 16 | Done (2026-12-15) |
 | 12 | photo-vocabulary-and-your-media | Photo to vocabulary; media import, chunked transcription, transcript, translate, save | load-bearing (privacy, batch cost) | 06, 10, 16 | Done (2026-12-15) |
 | 13 | android | Tauri mobile build, reqwest transport, Android voices and microphone, word bank default | load-bearing (credential storage) | 12 | In progress |
-| 14 | packaging-and-release | Installers, tagged releases, update check, macOS job, listing prepared, packs published | process | 13 | Planned |
+| 14 | packaging-and-release | Installers, tagged releases, update check, macOS job, listing prepared, packs published | process | 13 | In progress (2026-12-15): installers, release and packs workflows, macOS job, update check, listing and About list done; smaller packs and signing remain |
 
 The order puts the offline course first: modules 01 to 04 give a complete app that teaches, grades
 and schedules with no provider at all, which is exactly what a fresh install at $0.00 has, and it

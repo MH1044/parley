@@ -1,10 +1,10 @@
 //! App-level commands: `app_start`, `app_info`, `file_pick`, `data_delete_all` and `cache_clear`;
-//! `session_skip` is with the audio commands, and `update_check` follows in
-//! a later module.
+//! `session_skip` is with the audio commands, and `update_check` is the last one here.
 
 use parley_core::api::{AppInfo, CacheCleared, Launch};
 use parley_core::app::nothing_was_deleted;
 use parley_core::error::{AppError, ErrorCode};
+use parley_core::update::UpdateStatus;
 use tauri::{Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
@@ -44,7 +44,29 @@ pub fn launch(state: &AppState) -> Result<(Launch, bool), AppError> {
 
 #[tauri::command(rename_all = "snake_case")]
 pub fn app_info(state: State<'_, AppState>) -> AppInfo {
-    state.with(|p| p.app_info())
+    let mut info = state.with(|p| p.app_info());
+    info.unreviewed = parley_core::api::unreviewed_units(&crate::bundled::review_files());
+    info
+}
+
+/// The update check (module 14): one request for the repository's latest release, not followed,
+/// when `update_check` is on and this is not a development build; a newer version is named, and
+/// anything else (up to date, offline, the setting off) answers `available: null`. The request is
+/// made on a blocking thread, outside the core's lock.
+#[tauri::command(rename_all = "snake_case")]
+pub async fn update_check(state: State<'_, AppState>) -> Result<UpdateStatus, AppError> {
+    let enabled = state.with(|p| p.settings_get().update_check);
+    tauri::async_runtime::spawn_blocking(move || {
+        parley_core::update::update_status(
+            &parley_publik::http::HttpNet::new(),
+            enabled,
+            cfg!(debug_assertions),
+            parley_core::api::VERSION,
+            env!("CARGO_PKG_REPOSITORY"),
+        )
+    })
+    .await
+    .map_err(|_| AppError::new(ErrorCode::Storage, "Parley could not check for updates."))
 }
 
 /// The native file dialog for a backup or a course pack, opened from Rust so the web view needs no

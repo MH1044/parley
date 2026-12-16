@@ -49,6 +49,14 @@ AI adds fresh lessons, judging of free translations, explanations, natural voice
 role-play, photo vocabulary and learning from your own audio and video, through publik API, your
 own key or a local model, and every AI answer is checked before you see it.
 
+## Download
+
+Tagged releases at https://github.com/MH1044/parley/releases carry a Windows installer
+(`-setup.exe`), a macOS disk image for Intel and one for Apple silicon, and a Linux AppImage and
+`.deb`. They are not signed yet: `RELEASING.md` says what Windows SmartScreen and macOS Gatekeeper
+show and how to get past them. Parley tells you in Settings > About when a newer release exists
+(one request to GitHub, switchable); Android is built from source for now.
+
 ## Build from source
 
 You need:
@@ -415,6 +423,7 @@ one `publik self-test:` line and exits, without opening a window.
 - `docs/ROADMAP.md` and `docs/modules/`: the modules, in order, with their specifications.
 - `docs/adr/`: decision records.
 - `docs/HANDBOOK.md`: the user guide, grown with the app.
+- `docs/LISTING.md`: the publik listing.
 - `CONTRIBUTING.md`, `SECURITY.md`, `RELEASING.md`, `THIRD_PARTY.md`.
 
 ## Licence

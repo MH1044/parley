@@ -78,7 +78,47 @@ with **Open the releases page**; "Android: build from source for now." (release 
 ## Design notes
 
 - Unsigned installers are expected until a certificate exists (`RELEASING.md` says what testers see).
-- Decisions are filled in here during implementation.
+- Decisions (2026-12-15):
+  - **Release state.** 0.2.0 was released by hand (a single unsigned Windows exe, notes in
+    `docs/releases/0.2.0.md`), so the examples that say 0.9.0 and the `docs/releases/0.9.0.md` item
+    are read as "the next release": its notes are written at tagging, as `RELEASING.md` step 1
+    says, and the notes gate is tested against 0.2.0. No tag is pushed by this module.
+  - **Bundling tool.** `cargo tauri build` (tauri-cli 2, installed on the runner) from `app/`,
+    with `--features local-whisper` and `--bundles nsis`, `dmg` or `appimage,deb` per matrix
+    entry. Windows builds on `windows-latest`, macOS Intel on `macos-15-intel`, Apple silicon on
+    `macos-latest`, Linux on `ubuntu-22.04` so the AppImage runs on older distributions. The
+    macOS icon is `icon.icns`, written by `scripts/make-icns.py` from the 1024 px icon.
+  - **NSIS** installs per user (`installMode: currentUser`), so it needs no administrator prompt.
+  - **Workflow order.** Jobs `notes`, `verify`, `build` (matrix), `android`, `draft`, `upload`,
+    `publish`. `publish` needs all of them and runs only on a tag; a manual run with a version
+    stops after the build jobs. The notes job also refuses a tag that differs from the version
+    in `Cargo.toml`.
+  - **Android APK.** Built unsigned with `cargo tauri android build --apk`, then aligned and signed
+    with the SDK's `zipalign` and `apksigner` from the secrets `ANDROID_KEYSTORE_BASE64`,
+    `ANDROID_KEYSTORE_PASSWORD` and `ANDROID_KEY_ALIAS`; with any of them unset every step but the
+    first is skipped and the draft's notes get the line "Android: build from source for now."
+  - **Update check.** `Net` gained `send_once`, which returns the first answer without following a
+    redirect (default: `send`); `HttpNet` implements it with a client whose redirect policy is
+    none and a 15 second limit. `update_status` is the whole command: nothing is sent in a
+    development build (`debug_assertions`) or with `update_check` off, and a failed or odd answer
+    is `available: null`, never an error and never retried. The version is `major.minor.patch`
+    with plain numbers; a tag with a suffix or not starting with `v` is ignored, which is how a
+    `packs-` release or a pre-release is skipped (GitHub's latest page skips pre-releases
+    itself). The About page runs it on opening, has the switch for `update_check`, and its
+    **Open the releases page** button uses `ai_open_link` with the kind `releases`, whose URL is
+    the repository's from `Cargo.toml`, not one the web view supplies.
+  - **About lists unreviewed units** through `AppInfo.unreviewed`, filled by the shell from the
+    bundled `review.yaml` files with `api::unreviewed_units`.
+  - **Usage reports** were built by module 21 (ADR-0016, ADR-0018: `POST /api/v1/telemetry` for a
+    signed-in install, switchable); this module does not change them, so acceptance tests 13 and
+    14 are module 21's, and test 15 checks the lines they already put in `SECURITY.md` and
+    ARCHITECTURE §8.
+  - **Packs workflow** rebuilds the packs from the Tatoeba and kaikki.org downloads with the lock's
+    date as `--built-at` and fails when a SHA-256 differs from the lock, so a pack's sources must
+    be unchanged since it was pinned; the release is created with `--latest=false`.
+  - **macOS CI** runs `scripts/verify` and a debug `.dmg` build (the release profile's whole-program
+    link is left to the Release workflow). A `whisper build` job compiles local Whisper on
+    Windows and macOS and does not fail the run until it has been seen green.
 
 ## Acceptance tests
 
@@ -122,4 +162,27 @@ YAML files; the release run itself is the evidence for the bundles.
 
 ## Status
 
-Planned
+In progress (2026-12-15). Done: the bundle configuration and icons; the Release workflow (notes
+gate, verify, build matrix for the Windows NSIS installer, two macOS disk images, the Linux
+AppImage and `.deb`, optional signed APK, draft, uploads, publish); the Packs workflow; the macOS
+CI job; the update check, its setting and About page; the About list of unreviewed units;
+`docs/LISTING.md`; `RELEASING.md`; `THIRD_PARTY.md`; tests 1, 2, 4 to 7, 9, 10, 11 and 15 in
+`crates/parley-core/tests/m14_packaging_and_release.rs`.
+
+Left:
+
+- **Smaller packs (test 12 is written and ignored).** Each pack must come to at most 60 MB:
+  `sentence_lemmas` (2.5 to 9.1 million rows) and the whole forms table are most of the file, so
+  this needs a new pack format version (forms only for lemmas the sentences and syllabus use, a
+  more compact lemma index, a compressed download), module 01's reader and `pack info` kept
+  consistent, then rebuilt packs published on a new `packs-<date>` tag and `content/packs.lock.toml`
+  re-pinned. It needs the 3 GB of Wiktionary extracts, much more memory than this machine has, and
+  a published release. The pinned `packs-2026-11-05` packs still work.
+- **First run of the workflows.** The installers (test 3) and the macOS job (test 8) are evidenced
+  only by a tagged run (or a manual Release run with a version), which needs the maintainer; the
+  Windows and macOS builds of local Whisper have never been built before and may need a fix on
+  that first run.
+- **`docs/releases/0.9.0.md`** is replaced by the notes of whichever version is tagged next.
+- Maintainer only: a Windows code-signing certificate, an Apple developer account for signing and
+  notarisation (ADR-0010), the Android upload key as repository secrets, pushing the release
+  tag, publishing the packs release, and the publik setup run (`docs/PUBLIK-INTEGRATION.md` §2).

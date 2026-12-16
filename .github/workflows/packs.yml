@@ -1,0 +1,93 @@
+# Course packs (RELEASING.md, step 6): on a packs-<YYYY-MM-DD> tag, builds the three sentence packs
+# from Tatoeba and the Wiktionary extracts with `parley pack build`, checks each file's SHA-256
+# against content/packs.lock.toml, and publishes them as the assets of a release of that tag.
+# content/packs.lock.toml points its URLs at that release, so the lock is committed before the tag.
+#
+# The release is never marked "latest": the update check reads the latest release and offers only
+# v<major>.<minor>.<patch> tags, so a packs release must not stand in for an app release.
+
+name: Packs
+
+on:
+  push:
+    tags: ['packs-*']
+
+permissions:
+  contents: read
+
+jobs:
+  packs:
+    name: build and publish packs
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Rust toolchain from rust-toolchain.toml
+        run: |
+          rustup toolchain install
+          rustup show active-toolchain
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: The tag names a date the lock pins
+        run: |
+          date="${TAG#packs-}"
+          for lang in es fr de; do
+            version=$(awk -v lang="$lang" '$0 == "[" lang "]" { in_lang = 1; next } /^\[/ { in_lang = 0 }
+              in_lang && $1 == "version" { gsub(/"/, "", $3); print $3 }' content/packs.lock.toml)
+            if [ "$version" != "$date" ]; then
+              echo "content/packs.lock.toml pins $lang at $version, but the tag is $TAG." >&2
+              exit 1
+            fi
+          done
+
+      - name: Tatoeba and Wiktionary extracts
+        run: |
+          mkdir -p data-cache/tatoeba data-cache/wiktextract data-cache/packs
+          base=https://downloads.tatoeba.org/exports/per_language
+          for file in eng/eng_sentences_detailed.tsv spa/spa_sentences_detailed.tsv \
+            fra/fra_sentences_detailed.tsv deu/deu_sentences_detailed.tsv \
+            spa/spa-eng_links.tsv fra/fra-eng_links.tsv deu/deu-eng_links.tsv; do
+            curl -fsSL "$base/$file.bz2" | bunzip2 > "data-cache/tatoeba/$(basename "$file")"
+          done
+          for language in Spanish French German; do
+            curl -fsSL "https://kaikki.org/dictionary/$language/kaikki.org-dictionary-$language.jsonl" \
+              -o "data-cache/wiktextract/kaikki.org-dictionary-$language.jsonl"
+          done
+
+      - name: Build the packs
+        run: |
+          date="${TAG#packs-}"
+          for pair in es:Spanish:spa fr:French:fra de:German:deu; do
+            lang="${pair%%:*}"; rest="${pair#*:}"; language="${rest%%:*}"
+            cargo run -q --release -p parley-cli -- pack build --lang "$lang" \
+              --tatoeba-dir data-cache/tatoeba \
+              --wiktextract "data-cache/wiktextract/kaikki.org-dictionary-$language.jsonl" \
+              --syllabus "content/$lang/syllabus.yaml" --exclude "content/$lang/exclude.txt" \
+              --built-at "$date" --out "data-cache/packs/$lang-$date.sqlite3"
+          done
+
+      - name: Check each pack against the lock
+        run: |
+          date="${TAG#packs-}"
+          for lang in es fr de; do
+            want=$(awk -v lang="$lang" '$0 == "[" lang "]" { in_lang = 1; next } /^\[/ { in_lang = 0 }
+              in_lang && $1 == "sha256" { gsub(/"/, "", $3); print $3 }' content/packs.lock.toml)
+            have=$(sha256sum "data-cache/packs/$lang-$date.sqlite3" | cut -d' ' -f1)
+            if [ "$want" != "$have" ]; then
+              echo "The $lang pack is $have; content/packs.lock.toml pins $want." >&2
+              exit 1
+            fi
+          done
+
+      - name: Publish the packs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" data-cache/packs/*.sqlite3 --latest=false \
+            --title "Course packs ${TAG#packs-}" \
+            --notes "Sentence packs for Spanish, French and German, built from Tatoeba (CC BY 2.0 FR) and Wiktionary. Parley downloads them from here and checks each against the SHA-256 it pins; there is nothing to install by hand."

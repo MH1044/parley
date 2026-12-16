@@ -68,6 +68,8 @@ get a row here when a module adds them.
 | actions/checkout, actions/setup-node | MIT | Continuous integration |
 | Swatinem/rust-cache | MIT | Caching Cargo builds in continuous integration |
 | taiki-e/install-action | Apache-2.0 OR MIT | Installing cargo-deny in continuous integration |
+| tauri-cli 2 (`cargo tauri`) | Apache-2.0 OR MIT | Building the installers (Windows NSIS, macOS disk image, Linux AppImage and .deb) and the Android APK in the release and CI workflows; installed on the runner, never shipped |
+| actions/upload-artifact, actions/download-artifact, actions/setup-java, the `gh` command line | MIT; the command line is MIT | Moving the installers between the build jobs and the draft release, and publishing it |
 | tauri-driver | Apache-2.0 OR MIT | The launch smoke in continuous integration: a W3C WebDriver server in front of the platform's driver |
 | WebKitWebDriver (Ubuntu's webkitgtk-webdriver from 26.04, webkit2gtk-driver before), Microsoft Edge WebDriver, Xvfb | the platform's own terms | The platform WebDriver tauri-driver talks to, and a virtual display on Linux; installed on the runner by the e2e job, never shipped or linked |
 | py-fsrs 6.3.2, run with uv | py-fsrs MIT; uv MIT OR Apache-2.0 | Recording the FSRS reference values in `tests/cases/02-srs-and-learner-model/fsrs_reference.json` with `scripts/reference/fsrs_reference.py`, run once, never in the build |
