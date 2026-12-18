@@ -97,7 +97,7 @@ Planning level: which types and commands change, made exact when the module star
   items), appended to `COMMANDS` and `commands.ts`.
 - Pure functions (in `game::progress`), each with unit tests: `lessons_about(items, introduced,
   new_per_lesson, finished) -> u32`, `minutes_for(exercises) -> u32`, `goal_crossed(daily_xp,
-  session_xp, goal) -> bool`, `xp_goal_line(goal) -> &'static str` key, and
+  session_xp, goal) -> bool`, and
   `one_more_to_master(store, request, now) -> Result<bool, StoreError>`, `request` the next
   lesson's `ComposeRequest` from the settings (Design notes); module 02 gains
   `srs::mastered_if_right(store, skill, planned, now)`, the mastery rule with the planned cards
@@ -313,7 +313,11 @@ Daily goal choices (acceptance tests 4, 5 and 16).
 - **Progress bar.** The bar is a `progressbar` named "Exercise {i} of {n}" (the name module 04's
   tests and screen readers already use) with `aria-valuenow` {i}; its text is kept for screen
   readers only, since the header already says the place.
-- **The XP line.** `game::progress::xp_goal_line(goal)` gives the string key of the line for a
-  goal (a goal the step does not offer takes the line of the nearest one below it); the interface
-  shows the first sentence always and that line under the choices.
+- **The XP line.** The Daily goal step picks the line for a goal in the interface (a goal the step
+  does not offer takes the line of the nearest one below it) and shows the first sentence always
+  and that line under the choices. (2026-12-18: the unused Rust copy of this choice was removed,
+  so the mapping lives in one place.)
 
+2026-12-18: Close and Esc on **Notes** put the focus in the answer box (acceptance test 5), also
+when the Notes button had it, and return it to the previous element only when no answer box is
+shown.

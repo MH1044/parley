@@ -114,6 +114,17 @@ describe('Notes (acceptance test 5)', () => {
     expect(box).toBeInTheDocument()
   })
 
+  it('Close puts the focus in the answer box even when the Notes button had it', async () => {
+    render(<Lesson started={started('lesson', 'Greetings') as never} lang="es" onExit={() => {}} />)
+    const button = await screen.findByRole('button', { name: 'Notes' })
+    button.focus()
+    fireEvent.click(button)
+    await screen.findByRole('dialog', { name: 'Greetings' })
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByRole('textbox')))
+  })
+
   it('in a review it opens the page of the shown exercise\'s skill', async () => {
     render(<Lesson started={started('review') as never} lang="es" onExit={() => {}} />)
     fireEvent.click(await screen.findByRole('button', { name: 'Notes' }))

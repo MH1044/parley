@@ -541,17 +541,21 @@ export default function Lesson({
     }
   }
 
-  /** Close (or Esc): the dialog closes and the focus goes back, to the answer box if it can. */
+  /**
+   * Close (or Esc): the dialog closes and the focus goes to the answer box, where the learner
+   * was working (module 15, acceptance test 5), or back to what had it when there is no box.
+   */
   function closeNotes() {
     setNotes(null)
     const was = beforeNotes.current
     beforeNotes.current = null
     requestAnimationFrame(() => {
-      if (was && was.isConnected && !(was as HTMLButtonElement).disabled && was !== document.body) {
-        was.focus()
+      const box = document.querySelector<HTMLInputElement>('main input[type="text"]:not([disabled])')
+      if (box) {
+        box.focus()
         return
       }
-      document.querySelector<HTMLInputElement>('main input[type="text"]:not([disabled])')?.focus()
+      if (was && was.isConnected && !(was as HTMLButtonElement).disabled && was !== document.body) was.focus()
     })
   }
 
