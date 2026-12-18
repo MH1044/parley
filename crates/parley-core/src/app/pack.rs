@@ -588,6 +588,9 @@ mod tests {
         assert!(is_excluded_sentence(Lang::Fr, "Il est en train de manger."));
         assert!(!is_excluded_sentence(Lang::Fr, "Je prends à droite."));
         assert!(!is_excluded_sentence(Lang::Es, "Je pris à droite."));
+        // German: a gap under "to be" in a sentence built on heiß and mir, neither taught yet.
+        assert!(is_excluded_sentence(Lang::De, "Mir ist heiß."));
+        assert!(!is_excluded_sentence(Lang::De, "Im Sommer ist es heiß."));
     }
 
     /// A tiny pack: the tables of `parley.pack/1` with one sentence by `fixture_a`.
