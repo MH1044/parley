@@ -13,6 +13,7 @@ import { reducedMotion } from '../motion'
 import AiMark from './AiMark'
 import { aiLabel } from './aiLabel'
 import AiBanner from './AiBanner'
+import { changedText, diffAnswers, type Segment } from './answerDiff'
 
 const VERDICT_KEYS: Record<Verdict, StringKey> = {
   correct: 'result.correct',
@@ -68,6 +69,25 @@ interface Props {
   modelAnswer?: string | null
   /** The right pairs of a match the pairs answered wrong, shown under the verdict. */
   pairs?: [string, string][] | null
+  /** What the learner typed, to set against the correct answer where they differ (module 20). */
+  given?: string | null
+}
+
+/** A sentence with the parts that differ in a mark: underlined and bold, not only coloured. */
+function Marked({ segments }: { segments: Segment[] }) {
+  return (
+    <>
+      {segments.map((s, i) =>
+        s.changed ? (
+          <mark key={i} className="diff">
+            {s.text}
+          </mark>
+        ) : (
+          <span key={i}>{s.text}</span>
+        ),
+      )}
+    </>
+  )
 }
 
 /**
@@ -131,6 +151,7 @@ export default function ResultSheet({
   answerPlay,
   modelAnswer,
   pairs,
+  given,
 }: Props) {
   if (checking || !grade) {
     return (
@@ -157,6 +178,13 @@ export default function ResultSheet({
   const wrongLine =
     grade.verdict === 'wrong' && feedback && !grade.message ? wrongAnswerLine(feedback) : null
 
+  // The learner's answer against the correct one, with the differences marked (module 20).
+  const diff =
+    given && grade.corrected && ['almost', 'typo', 'wrong'].includes(grade.verdict)
+      ? diffAnswers(given, grade.corrected)
+      : null
+  const showDiff = diff !== null && diff.differs
+
   return (
     <section
       aria-label={t('result.region')}
@@ -180,6 +208,22 @@ export default function ResultSheet({
       {wrongLine && <p className="wrong-line">{wrongLine}</p>}
       {grade.corrected && !wrongLine && (
         <p className="corrected">{t('result.corrected', { corrected: grade.corrected })}</p>
+      )}
+      {showDiff && diff && (
+        <div className="answer-diff">
+          <p className="diff-given">
+            {t('result.diff_given')} <Marked segments={diff.given} />
+          </p>
+          <p className="diff-correct">
+            {t('result.diff_correct')} <Marked segments={diff.correct} />
+          </p>
+          <p className="visually-hidden">
+            {t('result.diff_summary', {
+              given: changedText(diff.given) || t('result.diff_nothing'),
+              correct: changedText(diff.correct) || t('result.diff_nothing'),
+            })}
+          </p>
+        </div>
       )}
       {grade.expected && (
         <p className="also-correct">{t('result.also_correct', { expected: grade.expected })}</p>

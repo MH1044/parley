@@ -100,3 +100,48 @@ describe('The result line', () => {
     expect(within(result).getByText("You'll see it again soon.")).toBeInTheDocument()
   })
 })
+
+describe('Where the answer differs', () => {
+  function withGiven(given: string, fields: Partial<Grade>) {
+    render(<ResultSheet grade={grade(fields)} given={given} onIWasRight={() => {}} />)
+    return screen.getByRole('region', { name: 'Result' })
+  }
+
+  it('marks the missing letter and says so for a screen reader', () => {
+    const result = withGiven('Je peu parler', {
+      verdict: 'almost',
+      rating: 2,
+      corrected: 'Je peux parler',
+    })
+    expect(within(result).getByText('You wrote:')).toBeInTheDocument()
+    const marks = result.querySelectorAll('mark')
+    expect(Array.from(marks).map((m) => m.textContent)).toEqual(['x'])
+    expect(
+      within(result).getByText(
+        'Differences. In your answer: nothing. In the correct answer: “x”.',
+      ),
+    ).toHaveClass('visually-hidden')
+  })
+
+  it('marks a whole wrong word on both sides', () => {
+    const result = withGiven('I eat cheese', { verdict: 'wrong', rating: 1, corrected: 'I eat bread' })
+    expect(Array.from(result.querySelectorAll('mark')).map((m) => m.textContent)).toEqual(['cheese', 'bread'])
+  })
+
+  it('shows nothing extra when the answer is the same, right, or not given', () => {
+    let result = withGiven('Je peux', { verdict: 'almost', rating: 2, corrected: 'Je peux' })
+    expect(result.querySelector('.answer-diff')).toBeNull()
+    cleanup()
+    result = withGiven('Je peu', { verdict: 'correct', corrected: 'Je peux' })
+    expect(result.querySelector('.answer-diff')).toBeNull()
+    cleanup()
+    result = sheet(grade({ verdict: 'wrong', rating: 1, corrected: 'Je peux' }))
+    expect(result.querySelector('.answer-diff')).toBeNull()
+  })
+
+  it('is static: no animation class on the difference lines', () => {
+    const result = withGiven('cafe', { verdict: 'wrong', rating: 1, corrected: 'café' })
+    expect(result.querySelector('.answer-diff')?.className).toBe('answer-diff')
+    expect(result.querySelector('mark')).toHaveClass('diff')
+  })
+})

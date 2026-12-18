@@ -208,6 +208,12 @@ export default function Lesson({
   // The tiles of the exercise shown, when it has a typed answer (module 17).
   const tiles = useMemo(() => (exercise ? tilesFor(exercise, exercises) : null), [exercise, exercises])
 
+  // What the learner typed, for the result sheet to set against the correct answer (module 20).
+  const givenText =
+    exercise && grade && exercise.type !== 'pick_meaning' && exercise.type !== 'match_pairs'
+      ? (answerOf(exercise, draft, wordBank, tiles) as { text?: string } | null)?.text ?? null
+      : null
+
   /** Type or Tiles: used from now on, and saved for the next lessons. */
   function answerWith(useTiles: boolean) {
     chosenInput.current = true
@@ -983,6 +989,7 @@ export default function Lesson({
           onStatus={(status) => setClaimState(status.claim_state)}
           modelAnswer={exercise ? firstAccepted(exercise) : null}
           pairs={exercise?.type === 'match_pairs' ? exercise.pairs : null}
+          given={givenText}
           answerPlay={
             exercise && grade && answerInTarget(exercise) ? (
               <PlayButton

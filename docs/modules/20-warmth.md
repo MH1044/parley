@@ -253,3 +253,8 @@ Learning shows **Remind me each day at** with a time field (disabled while off) 
 reminds you only while it is open or minimised." Still open from Scope 1 and 2: a speaking take
 and an AI judge's verdict get no praise line, and a word's `listen_type` gives "A correct answer:
 …" where the Design notes say `meaning`.
+
+After a test round (2026-12-18): a typed answer that was almost right or wrong shows "You wrote:" and
+"Correct:" with the parts that differ marked (letters inside a near-miss word, whole words
+otherwise; bold and wavy underline as well as tint, and a hidden line naming the differences for a
+screen reader). The comparison is `app/src/components/answerDiff.ts`; case and accents count.

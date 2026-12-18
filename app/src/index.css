@@ -1111,3 +1111,24 @@ button.match.pair-wrong {
     width: 100%;
   }
 }
+
+/* The result sheet marks where the answer differs: bold and underlined as well as tinted, so
+   the colour is not the only cue (module 20). */
+.answer-diff {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.answer-diff p {
+  margin: 0;
+}
+
+.answer-diff mark.diff {
+  background: transparent;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-style: wavy;
+  text-underline-offset: 0.2em;
+}
