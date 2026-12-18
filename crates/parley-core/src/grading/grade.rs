@@ -12,7 +12,9 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-use super::normalise::{accent_equal, display_words, english_expanded, normalise, words};
+use super::normalise::{
+    accent_equal, display_words, english_expanded, english_reordered, normalise, words,
+};
 use super::typo::typo_match;
 use crate::content::{Forms, Gender, ItemKind, Lang, nfc};
 use crate::error::AppError;
@@ -486,6 +488,14 @@ pub fn grade(ctx: &GradeCtx, ex: &Exercise, answer: &Answer) -> Grade {
         {
             return correct(kind);
         }
+        // One adverb of frequency or time in another place ("I also eat bread", "I eat bread
+        // also"); never in the course language, and never when a negation is present.
+        if candidates
+            .iter()
+            .any(|c| english_reordered(&expanded, &english_expanded(&c.norm)))
+        {
+            return correct(kind);
+        }
     }
 
     // 2. Article.
@@ -938,6 +948,46 @@ mod tests {
 
     /// English answers match with their contractions written out, either way round; a
     /// contraction is not an accent or a typo, so the verdict is correct.
+    /// A movable adverb in another place is correct in English; nothing else is let through, and
+    /// a French answer is never reordered.
+    #[test]
+    fn english_adverb_swaps_are_correct() {
+        let forms = forms();
+        let ctx = ctx(&forms, Lang::Fr, AccentLeniency::Lenient);
+        for (accepted, answer) in [
+            ("I also eat bread.", "I eat bread also"),
+            ("We often go to the park.", "We go to the park often."),
+            ("Today it is hot.", "It is hot today."),
+            ("I am happy today.", "Today I am happy."),
+        ] {
+            let grade = grade(&ctx, &to_en(&[accepted]), &text(answer));
+            assert_eq!(grade.verdict, Verdict::Correct, "{answer} for {accepted}");
+        }
+        for (accepted, answer, why) in [
+            (
+                "The dog bites the man.",
+                "The man bites the dog.",
+                "subject and object",
+            ),
+            ("It is too big.", "It is big too.", "too is not movable"),
+            ("I do not often eat.", "I often do not eat.", "a negation"),
+            ("Today is Monday.", "Is Monday today.", "inversion"),
+        ] {
+            let grade = grade(&ctx, &to_en(&[accepted]), &text(answer));
+            assert_ne!(grade.verdict, Verdict::Correct, "{why}: {answer}");
+        }
+        let french = grade(
+            &ctx,
+            &to_target(&["Je mange aussi du pain."]),
+            &text("je mange du pain aussi"),
+        );
+        assert_ne!(
+            french.verdict,
+            Verdict::Correct,
+            "answers in French are untouched"
+        );
+    }
+
     #[test]
     fn english_contractions_are_correct() {
         let forms = forms();

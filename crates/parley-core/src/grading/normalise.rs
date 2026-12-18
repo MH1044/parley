@@ -131,6 +131,75 @@ pub(crate) fn english_expanded(norm: &str) -> String {
     out.join(" ").replace("can not", "cannot")
 }
 
+/// Adverbs that keep their meaning wherever they stand in a short clause: how often (`also`,
+/// `often`, `always`, `usually`, `sometimes`) and when (`today`, `tonight`, `tomorrow`,
+/// `yesterday`). Left out on purpose: `too` ("too big" is not "big too"), `really`, `still`,
+/// `only`, `just` and `even` (they change what they modify when moved), `now` ("now is the time"
+/// inverts), and `here` and `there` ("here is the bank" is not "is the bank here").
+const MOVABLE: [&str; 9] = [
+    "also",
+    "often",
+    "always",
+    "usually",
+    "sometimes",
+    "today",
+    "tonight",
+    "tomorrow",
+    "yesterday",
+];
+
+/// Words that, straight after an adverb at the start, make the clause a question or an inversion;
+/// moving the adverb past them would change the sentence's kind.
+const INVERTING: [&str; 21] = [
+    "is", "are", "am", "was", "were", "do", "does", "did", "can", "cannot", "could", "will",
+    "would", "shall", "should", "have", "has", "had", "may", "might", "must",
+];
+
+/// Whether two English answers (as [`english_expanded`] gives them) are the same words with one
+/// movable adverb of [`MOVABLE`] in another place: "i also eat bread" and "i eat bread also",
+/// "today we eat fish" and "we eat fish today". Conservative: the adverb occurs once on each side,
+/// nothing else moves, neither side has a negation (`not`, `never`, `no`, `cannot`), where the
+/// adverb's place decides what is denied, and an adverb at the start is not followed by a word that
+/// inverts the clause.
+pub(crate) fn english_reordered(a: &str, b: &str) -> bool {
+    let a: Vec<&str> = words(a);
+    let b: Vec<&str> = words(b);
+    if a.len() != b.len() || a.len() < 3 || a == b {
+        return false;
+    }
+    let negated = |ws: &[&str]| {
+        ws.iter()
+            .any(|w| matches!(*w, "not" | "never" | "no" | "cannot"))
+    };
+    if negated(&a) || negated(&b) {
+        return false;
+    }
+    for adverb in MOVABLE {
+        let pos = |ws: &[&str]| -> Option<usize> {
+            let mut found = ws.iter().enumerate().filter(|(_, w)| **w == adverb);
+            let first = found.next()?.0;
+            found.next().is_none().then_some(first)
+        };
+        let (Some(i), Some(j)) = (pos(&a), pos(&b)) else {
+            continue;
+        };
+        let rest = |ws: &[&str], at: usize| -> Vec<String> {
+            ws.iter()
+                .enumerate()
+                .filter(|(k, _)| *k != at)
+                .map(|(_, w)| w.to_string())
+                .collect()
+        };
+        if rest(&a, i) != rest(&b, j) {
+            return false;
+        }
+        let inverts =
+            |ws: &[&str], at: usize| at == 0 && ws.get(1).is_some_and(|w| INVERTING.contains(w));
+        return !inverts(&a, i) && !inverts(&b, j);
+    }
+    false
+}
+
 /// The words of a normal form; none for the empty text.
 pub(crate) fn words(norm: &str) -> Vec<&str> {
     if norm.is_empty() {
@@ -202,6 +271,32 @@ mod tests {
             "a possessive stays"
         );
         assert_eq!(english_expanded("hello"), "hello");
+    }
+
+    #[test]
+    fn one_movable_adverb_may_change_place() {
+        for (a, b) in [
+            ("i also eat bread", "i eat bread also"),
+            ("i often eat bread", "i eat bread often"),
+            ("today we eat fish", "we eat fish today"),
+            ("we usually eat at home", "usually we eat at home"),
+        ] {
+            assert!(english_reordered(a, b), "{a} / {b}");
+            assert!(english_reordered(b, a), "{b} / {a}");
+        }
+        for (a, b) in [
+            ("i eat bread", "i eat bread"),
+            ("i eat the dog", "the dog eat i"),
+            ("the dog bites the man", "the man bites the dog"),
+            ("it is too big", "it is big too"),
+            ("i do not often eat", "i often do not eat"),
+            ("is the bank here today", "today is the bank here"),
+            ("today is monday", "is monday today"),
+            ("i also eat and i eat also", "i eat also and i also eat"),
+            ("here is the bank", "is the bank here"),
+        ] {
+            assert!(!english_reordered(a, b), "{a} / {b}");
+        }
     }
 
     #[test]

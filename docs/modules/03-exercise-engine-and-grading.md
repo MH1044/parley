@@ -605,3 +605,14 @@ café con leche.`, and whose forms table has `pero`, `día`, `quiero`; and the c
 ## Status
 
 Done (2026-11-03)
+
+After a test round (2026-12-18): an answer into English is also correct when it is an accepted
+answer with one adverb in another place ("I also eat bread" and "I eat bread also", "Today we eat
+fish" and "We eat fish today"). Only `also`, `often`, `always`, `usually`, `sometimes`, `today`,
+`tonight`, `tomorrow` and `yesterday` move, once on each side, with nothing else changed. Not moved,
+on purpose: `too`, `really`, `still`, `only`, `just`, `even`, `now`, `here` and `there` (moving them
+changes the meaning or turns a statement into a question); no answer with `not`, `never`, `no` or
+`cannot`, where the adverb's place decides what is denied; an adverb at the start followed by an
+auxiliary (`Today is Monday`, `Is Monday today`) is not swapped. The verdict is correct, like a
+contraction. Answers in the course language are never reordered. Tests: unit tests in
+`grading/normalise.rs` and `grading/grade.rs`.
