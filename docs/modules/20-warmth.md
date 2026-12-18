@@ -229,9 +229,7 @@ with the sound player replaced by a recorder.
 ## Status
 
 Done (2026-12-07): Scope 1 and 2, praise that names what was done and kinder wrong answers (2026-12-05).
-Set by the runner on every graded answer of a lesson, review or practice; a speaking take and an
-AI judge's verdict get no line yet, and `listen_type` of a word gives "A correct answer: …" (the
-runner does not know the word's meaning) where the Design notes say `meaning`. Scope 3 to 5,
+Set by the runner on every graded answer of a lesson, review or practice. Scope 3 to 5,
 the answer sounds, the **Answer sounds** switch and the motion (2026-12-07). Made exact: each note
 rises from 0 (the tick over 2 ms, the wrong tone over 10 ms, each chime note over 5 ms) and falls
 linearly to 0 on its last sample, and its phase starts so the triangle is at its top as the
@@ -250,11 +248,17 @@ course, today's XP and the goal, and on a due reminder writes today's date to `m
 `commands::reminder` runs the check once a minute behind a `Notifier` trait, which the desktop
 test replaces. `reminder.time` is refused unless it is `HH:MM` from 00:00 to 23:59. Settings >
 Learning shows **Remind me each day at** with a time field (disabled while off) and "Parley
-reminds you only while it is open or minimised." Still open from Scope 1 and 2: a speaking take
-and an AI judge's verdict get no praise line, and a word's `listen_type` gives "A correct answer:
-…" where the Design notes say `meaning`.
+reminds you only while it is open or minimised." Scope 1 and 2 are
+complete as of 2026-12-18 (below).
 
 After a test round (2026-12-18): a typed answer that was almost right or wrong shows "You wrote:" and
 "Correct:" with the parts that differ marked (letters inside a near-miss word, whole words
 otherwise; bold and wavy underline as well as tint, and a hidden line naming the differences for a
 screen reader). The comparison is `app/src/components/answerDiff.ts`; case and accents count.
+
+Made complete (2026-12-18): a right speaking take and a right AI-judge verdict get a praise line
+(`came_back`, `tricky`, otherwise plain), and a wrong one the kinder line with "You'll see it again
+soon."; an almost verdict keeps its own message alone, as for typed answers. A take or a judged
+free answer is never praised for its article or accents, since neither was checked letter by
+letter. A missed `listen_type` of a word now says "{Target} is {meaning}." with the word's first
+meaning from the store, as the Design notes ask.

@@ -431,7 +431,14 @@ impl LessonRun {
             store.review(&ex.item_id, ex.facet, rating, now, &context, &settings.srs)?;
             graded.rating = Some(rating);
         }
-        graded.feedback = self.feedback(index, &graded, &sub.answer, noun, before.as_ref(), now);
+        graded.feedback = self.feedback(
+            store,
+            index,
+            &graded,
+            Some((&sub.answer, noun)),
+            before.as_ref(),
+            now,
+        );
         self.answered[index] = Some(Answered {
             answer: sub.answer.clone(),
             response_ms: sub.response_ms,
@@ -447,13 +454,15 @@ impl LessonRun {
     /// one half (`tricky`); a productive answer with the noun's article, exact (`article`); an
     /// exact answer with a marked letter (`accents`); otherwise a plain line. Wrong: what the
     /// answer is, by exercise type, and "again soon" when the card was reviewed Again. Almost,
-    /// typo and unchecked answers keep module 03's message alone.
+    /// typo and unchecked answers keep module 03's message alone. `typed` is the typed answer and
+    /// whether it is a noun, `None` for a speaking take or a judge's verdict, which are never
+    /// praised for an article or accents.
     fn feedback(
         &mut self,
+        store: &Store,
         index: usize,
         graded: &Grade,
-        answer: &Answer,
-        noun: bool,
+        typed: Option<(&Answer, bool)>,
         before: Option<&srs::Card>,
         now: i64,
     ) -> Option<Feedback> {
@@ -476,13 +485,16 @@ impl LessonRun {
                     card.lapses >= 2 || (card.reps > 0 && srs::retrievability(card, now) < 0.5)
                 });
                 let exact = graded.message.is_none();
-                let marked = matches!(answer, Answer::Text(text)
+                let marked = matches!(typed, Some((Answer::Text(text), _))
                     if text.chars().any(|c| c.is_alphabetic() && !c.is_ascii()));
                 let kind = if came_back {
                     FeedbackKind::CameBack
                 } else if tricky {
                     FeedbackKind::Tricky
-                } else if noun && exact && ex.facet == Facet::Productive {
+                } else if typed.is_some_and(|(_, noun)| noun)
+                    && exact
+                    && ex.facet == Facet::Productive
+                {
                     FeedbackKind::Article
                 } else if exact && marked {
                     FeedbackKind::Accents
@@ -516,6 +528,14 @@ impl LessonRun {
                         FeedbackKind::Meaning,
                         Some(sentence_start(prompt_target)),
                         accepted.first().cloned(),
+                    ),
+                    Body::ListenType { text, .. } if vocab => feedback(
+                        FeedbackKind::Meaning,
+                        Some(sentence_start(text)),
+                        store
+                            .item(&ex.item_id)
+                            .ok()
+                            .and_then(|item| item.en.first().cloned()),
                     ),
                     Body::TranslateToTarget {
                         prompt_en, target, ..
@@ -563,6 +583,7 @@ impl LessonRun {
         let mut graded = speak_grade(text, scored);
         let rating = speak_rating(scored.score, scored.pass);
         let now = clock.now_ms();
+        let before = store.card(&ex.item_id, Facet::Productive)?;
         if store.introduce(&ex.item_id, now)? {
             self.introduced.push(ex.item_id.clone());
         }
@@ -578,6 +599,7 @@ impl LessonRun {
             )?;
         }
         graded.rating = Some(rating);
+        graded.feedback = self.feedback(store, index, &graded, None, before.as_ref(), now);
         self.answered[index] = Some(Answered {
             answer: Answer::Text(heard.to_string()),
             response_ms: None,
@@ -677,34 +699,34 @@ impl LessonRun {
     ) -> Result<Grade, RunError> {
         let index = self.index_of(exercise_id)?;
         let ex = &self.exercises[index];
+        let now = clock.now_ms();
         let answered = unchecked(&mut self.answered[index])?;
         let Some(verdict) = grade.verdict.srs() else {
             return Ok(answered.grade.clone());
         };
+        let used_hint = answered.used_hint;
+        let response_ms = answered.response_ms;
+        let before = store.card(&ex.item_id, ex.facet)?;
         let rating = rating_for(&Outcome {
             verdict,
-            used_hint: answered.used_hint,
+            used_hint,
             exercise_type: ex.kind().as_str().to_string(),
-            response_ms: answered.response_ms,
+            response_ms,
             learner_override: false,
         });
         let context = ReviewContext {
             exercise_type: ex.kind().as_str().to_string(),
             verdict,
-            response_ms: answered.response_ms,
+            response_ms,
             session_id: self.session_id.clone(),
         };
-        store.review(
-            &ex.item_id,
-            ex.facet,
-            rating,
-            clock.now_ms(),
-            &context,
-            &settings.srs,
-        )?;
+        store.review(&ex.item_id, ex.facet, rating, now, &context, &settings.srs)?;
         grade.rating = Some(rating);
-        answered.grade = grade.clone();
-        answered.judge_tags = tags;
+        grade.feedback = self.feedback(store, index, &grade, None, before.as_ref(), now);
+        if let Some(answered) = self.answered[index].as_mut() {
+            answered.grade = grade.clone();
+            answered.judge_tags = tags;
+        }
         Ok(grade)
     }
 
@@ -1548,6 +1570,143 @@ mod tests {
             almost.feedback, None,
             "almost keeps module 03's message alone"
         );
+    }
+
+    /// A word's `listen_type` missed names the word's meaning (module 20), which the store knows.
+    #[test]
+    fn a_missed_listen_type_of_a_word_says_its_meaning() {
+        let mut store = started();
+        let forms = example_forms();
+        let settings = RunSettings::default();
+        let clock = day(1);
+        let mut listening = lesson(1);
+        listening.exercises[0].body = Body::ListenType {
+            text: "el día".into(),
+            accepted: vec!["el día".into()],
+        };
+        listening.exercises[0].facet = Facet::Productive;
+        let mut run = LessonRun::start_lesson(&mut store, &listening, "s1", &clock).unwrap();
+        let wrong = run
+            .submit(
+                &mut store,
+                &forms,
+                &settings,
+                &submit("e1", text("la noche")),
+                &clock,
+            )
+            .unwrap();
+        let line = wrong.feedback.unwrap();
+        assert_eq!(line.kind, FeedbackKind::Meaning);
+        assert_eq!(line.target.as_deref(), Some("El día"));
+        assert_eq!(line.meaning.as_deref(), Some("day"));
+        assert!(line.again_soon);
+    }
+
+    /// A speaking take gets the lines of any other answer (module 20): a right take is praised,
+    /// an almost take keeps its message alone, a wrong one gets the kinder line.
+    #[test]
+    fn a_speaking_take_gets_its_line() {
+        let mut store = started();
+        let settings = RunSettings::default();
+        let clock = day(1);
+        let mut with_speak = lesson(1);
+        with_speak.exercises.push(exercise(
+            "e4",
+            "e:2",
+            Body::Speak {
+                text: "Buenos días.".into(),
+                prompt_en: "Good morning.".into(),
+            },
+        ));
+        let mut run = LessonRun::start_lesson(&mut store, &with_speak, "s1", &clock).unwrap();
+        let numbers = crate::content::Numbers::default();
+        let full = crate::speech::score(Lang::Es, "Buenos días.", "buenos días", &numbers, 0.8);
+        let (grade, _) = run
+            .spoken(&mut store, &settings, "e4", "buenos días", &full, &clock)
+            .unwrap();
+        assert_eq!(grade.verdict, Verdict::Correct);
+        let line = grade.feedback.unwrap();
+        assert!(
+            matches!(line.kind, FeedbackKind::Plain | FeedbackKind::Tricky),
+            "a take is never graded for its accents: {line:?}"
+        );
+        assert!(line.variant < 5 && !line.again_soon);
+
+        let mut run = LessonRun::start_lesson(&mut store, &with_speak, "s2", &clock).unwrap();
+        let none = crate::speech::score(Lang::Es, "Buenos días.", "gracias", &numbers, 0.8);
+        let (wrong, _) = run
+            .spoken(&mut store, &settings, "e4", "gracias", &none, &clock)
+            .unwrap();
+        assert_eq!(wrong.verdict, Verdict::Wrong);
+        let line = wrong.feedback.unwrap();
+        assert_eq!(line.kind, FeedbackKind::Answer);
+        assert_eq!(line.target.as_deref(), Some("Buenos días."));
+    }
+
+    /// An AI judge's verdict gets the lines of any other answer (module 20): right is praised,
+    /// almost keeps the judge's message alone, wrong gets the kinder line.
+    #[test]
+    fn a_judged_answer_gets_its_line() {
+        let mut store = started();
+        let forms = example_forms();
+        let settings = RunSettings::default();
+        let clock = day(1);
+        let verdict = |verdict, corrected: Option<&str>| Grade {
+            verdict,
+            tags: Vec::new(),
+            message: None,
+            corrected: corrected.map(String::from),
+            words: Vec::new(),
+            rating: None,
+            explanation: None,
+            expected: None,
+            judge_error: None,
+            feedback: None,
+        };
+        let mut run = LessonRun::start_lesson(&mut store, &lesson(1), "s1", &clock).unwrap();
+        for id in ["e2", "e3"] {
+            let first = run
+                .submit(
+                    &mut store,
+                    &forms,
+                    &settings,
+                    &submit(id, text("Muy buenas mañanas")),
+                    &clock,
+                )
+                .unwrap();
+            assert_eq!(first.verdict, Verdict::Unchecked, "{id}");
+        }
+        let right = run
+            .judged(
+                &mut store,
+                &settings,
+                "e2",
+                verdict(Verdict::Correct, None),
+                Vec::new(),
+                &clock,
+            )
+            .unwrap();
+        let line = right.feedback.unwrap();
+        assert!(matches!(
+            line.kind,
+            FeedbackKind::Plain | FeedbackKind::Tricky
+        ));
+        let stored = run.state("e2").unwrap().answered.unwrap().1.clone();
+        assert_eq!(stored.feedback, Some(line), "the sheet and the run agree");
+        let wrong = run
+            .judged(
+                &mut store,
+                &settings,
+                "e3",
+                verdict(Verdict::Wrong, Some("Buenos días.")),
+                Vec::new(),
+                &clock,
+            )
+            .unwrap();
+        let line = wrong.feedback.unwrap();
+        assert_eq!(line.kind, FeedbackKind::Answer);
+        assert_eq!(line.target.as_deref(), Some("Buenos días."));
+        assert!(line.again_soon);
     }
 
     #[test]
