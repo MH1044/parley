@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useLayoutEffect } from 'react'
 import type { LessonSummary, WordLine } from '../../api/commands'
 import MasteredBadge from '../../components/MasteredBadge'
 import StreakBadge from '../../components/StreakBadge'
@@ -56,8 +56,9 @@ export default function Summary({
   const perfect =
     summary.total > 0 && summary.unchecked === 0 && summary.checked === summary.total && summary.correct === summary.checked
 
-  // Esc is Back to my path, unless a dialog has it.
-  useEffect(() => {
+  // Esc is Back to my path, unless a dialog has it. Attached at commit, so an Esc pressed as the
+  // summary appears is never missed.
+  useLayoutEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (event.key !== 'Escape' || event.defaultPrevented || dialogOpen()) return
       event.preventDefault()

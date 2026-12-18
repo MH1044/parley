@@ -91,8 +91,9 @@ and **Stay**.
     (a drop guard), for `open` and for `clip`. Tests use a fake copier.
   - The Gradle project is not committed: CI generates it (`tauri android init --ci`) and
     `scripts/android/patch-manifest.py` adds INTERNET, RECORD_AUDIO, a non-required microphone
-    feature and `allowBackup="false"`. Minimum SDK 24 is set in `tauri.conf.json`
-    (`bundle.android.minSdkVersion`).
+    feature and `allowBackup="false"`. Minimum SDK 26 (Android 8.0) is set in `tauri.conf.json`
+    (`bundle.android.minSdkVersion`): Tauri 2 needs 24, but cpal's only Android backend is AAudio,
+    whose `libaaudio.so` first ships in API 26, so a build for 24 cannot link the microphone.
   - `parley_app` is a `staticlib`, `cdylib` and `rlib`, and `run` is the mobile entry point.
 
 ## Acceptance tests
