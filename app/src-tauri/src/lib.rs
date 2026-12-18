@@ -76,7 +76,7 @@ pub fn run() {
             commands::reminder::start(app.handle().clone());
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![
+        .invoke_handler(after_setup(tauri::generate_handler![
             commands::app::app_start,
             commands::app::app_info,
             commands::app::file_pick,
@@ -158,7 +158,7 @@ pub fn run() {
             commands::media::media_save_sentence,
             commands::media::media_play,
             commands::app::update_check,
-        ])
+        ]))
         .build(tauri::generate_context!())
         .expect("Parley could not open its window");
     app.run(|handle, event| {
@@ -168,6 +168,30 @@ pub fn run() {
             state.with(|p| p.on_exit());
         }
     });
+}
+
+/// The command handler, which on a phone first waits for the app state. On Android the web view
+/// starts with the activity, not after `setup`, so its first commands can arrive while `setup` is
+/// still building the state (seconds in a debug build); they wait for it, at most 30 seconds,
+/// instead of failing. On the desktop the window opens after `setup`, so nothing waits.
+fn after_setup(
+    handler: impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static,
+) -> impl Fn(tauri::ipc::Invoke) -> bool + Send + Sync + 'static {
+    move |invoke| {
+        #[cfg(mobile)]
+        {
+            let app = invoke.message.webview_ref().app_handle().clone();
+            let mut waited = std::time::Duration::ZERO;
+            let step = std::time::Duration::from_millis(50);
+            while app.try_state::<state::AppState>().is_none()
+                && waited < std::time::Duration::from_secs(30)
+            {
+                std::thread::sleep(step);
+                waited += step;
+            }
+        }
+        handler(invoke)
+    }
 }
 
 /// What a second launch does in the copy already running: its window comes to the front,

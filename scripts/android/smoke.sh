@@ -42,7 +42,7 @@ while [ "$i" -lt 30 ]; do
 done
 
 adb logcat -d > "$out/logcat.txt"
-if grep -E "FATAL EXCEPTION|panicked at" "$out/logcat.txt"; then
+if grep -A3 -E "FATAL EXCEPTION|panicked at" "$out/logcat.txt"; then
   echo "The app crashed; see the log above." >&2
   exit 1
 fi
