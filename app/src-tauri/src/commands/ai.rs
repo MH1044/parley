@@ -311,15 +311,21 @@ pub fn get_plan_flow(
 pub async fn publik_sign_in_start(app: AppHandle) -> Result<SignInStep, AppError> {
     tauri::async_runtime::spawn_blocking(move || {
         let state = app.state::<AppState>();
-        let step = sign_in_flow(&state, &|url| crate::gate::show(&app, url))?;
-        if step.is_signed_in() {
-            after_signed_in(&app)?;
-        } else {
-            let ai = state.with(|p| p.settings_get().ai);
-            let status = state.with_ai(|service| service.status(&ai, false));
-            let _ = app.emit(AI_STATUS_EVENT, &status);
-        }
-        Ok(step)
+        let step = sign_in_flow(&state, &|url| crate::gate::show(&app, url));
+        // On Android the page showed in the main web view: back to the app once the wallet has
+        // been read, so the app's page starts again knowing whether the install is signed in.
+        let step = step.and_then(|step| {
+            if step.is_signed_in() {
+                after_signed_in(&app)?;
+            } else {
+                let ai = state.with(|p| p.settings_get().ai);
+                let status = state.with_ai(|service| service.status(&ai, false));
+                let _ = app.emit(AI_STATUS_EVENT, &status);
+            }
+            Ok(step)
+        });
+        crate::gate::return_to_app(&app);
+        step
     })
     .await
     .map_err(|_| unfinished())?
@@ -351,7 +357,9 @@ pub async fn publik_get_plan(
             inside_url.as_deref(),
             &|url| crate::gate::show(&app, url),
             &open_in_browser,
-        )?;
+        );
+        crate::gate::return_to_app(&app);
+        let status = status?;
         if status.signed_in {
             start_usage_counting(&app);
         }

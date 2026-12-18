@@ -256,7 +256,7 @@ jobs:
       - name: Rust toolchain from rust-toolchain.toml, with the Android target
         run: |
           rustup toolchain install
-          rustup target add aarch64-linux-android
+          rustup target add aarch64-linux-android x86_64-linux-android
           rustup show active-toolchain
 
       - uses: Swatinem/rust-cache@v2
@@ -278,12 +278,41 @@ jobs:
           cargo tauri android init --ci
           python3 ../scripts/android/patch-manifest.py src-tauri/gen/android/app/src/main/AndroidManifest.xml
 
+      # Phones (aarch64) and the emulator below (x86_64), in one universal APK.
       - name: debug APK
         working-directory: app
         run: |
           export NDK_HOME="${ANDROID_NDK_HOME:-$ANDROID_NDK_LATEST_HOME}"
-          cargo tauri android build --debug --apk --target aarch64
+          cargo tauri android build --debug --apk --target aarch64 --target x86_64
           find src-tauri/gen/android -name '*.apk' -print
+          apk=$(find src-tauri/gen/android -name '*universal-debug.apk' | head -n 1)
+          test -n "$apk"
+          echo "APK=$PWD/$apk" >> "$GITHUB_ENV"
+
+      # The launch smoke on an emulator: the manifest's permissions, the first screen drawn by the
+      # web view, and no crash (scripts/android/smoke.sh).
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: launch smoke on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: sh scripts/android/smoke.sh "$APK"
+
+      - name: smoke logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-smoke
+          path: ${{ runner.temp }}/android-smoke
+          if-no-files-found: ignore
 
   # macOS (module 14): the full check and a disk-image bundle build. The bundle is a debug build,
   # which proves the bundler, the icon and the configuration without the release profile's

@@ -10,6 +10,7 @@
 pub mod bundled;
 pub mod commands;
 pub mod env;
+pub mod files;
 pub mod gate;
 pub mod state;
 
@@ -35,15 +36,24 @@ pub fn run() {
     let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
         show_main_window(app);
     }));
+    // Android: the app's own plugin (the microphone prompt, clearing publik's sign-in cookies) and
+    // the fs plugin, whose Rust side reads the picker's `content://` files; the web view is
+    // granted none of its commands.
+    #[cfg(target_os = "android")]
+    let builder = builder
+        .plugin(tauri_plugin_parley_android::init())
+        .plugin(tauri_plugin_fs::init());
     let app = builder
         .plugin(tauri_plugin_dialog::init())
+        // Watches the main web view while publik's page shows in it (Android; empty elsewhere).
+        .plugin(gate::plugin())
         // The daily reminder's notification (module 20), sent from Rust only.
         .plugin(tauri_plugin_notification::init())
         .setup(|app| {
             let data_dir = app.path().app_data_dir()?;
             // A directory that cannot be created shows the data-file screen at app_start.
             let _ = std::fs::create_dir_all(&data_dir);
-            let state = state::AppState::new(data_dir);
+            let state = state::AppState::new(data_dir.clone());
             let handle = app.handle().clone();
             let ended: Arc<dyn Fn() + Send + Sync> = Arc::new(move || {
                 // A window that cannot hear the event only keeps its Stop button longer.
@@ -52,6 +62,13 @@ pub fn run() {
             state.with(|p| {
                 p.set_audio(state::desktop_audio(ended));
                 p.set_speaking(state::desktop_speaking());
+                // Android's picker gives `content://` addresses, copied for each read (files).
+                #[cfg(target_os = "android")]
+                p.set_media_opener(Arc::new(parley_audio::ContentMedia::new(
+                    Box::new(files::android::Copier(app.handle().clone())),
+                    data_dir.join("cache"),
+                )));
+                #[cfg(not(target_os = "android"))]
                 p.set_media_opener(Arc::new(parley_audio::FileMedia));
             });
             app.manage(state);

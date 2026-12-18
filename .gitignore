@@ -100,3 +100,6 @@ models/whisper/
 # Generated fixtures are small and bit-reproducible, so they are committed:
 # re-include them below the *.wav rule above
 !tests/fixtures/**/*.wav
+
+# The Tauri Android library a plugin build links into its Kotlin project (generated).
+/app/src-tauri/android-plugin/android/.tauri/

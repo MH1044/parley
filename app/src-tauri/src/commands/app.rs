@@ -126,9 +126,11 @@ pub async fn file_pick(app: tauri::AppHandle, kind: String) -> Result<Option<Str
             ));
         }
     };
-    Ok(picked
-        .and_then(|path| path.into_path().ok())
-        .map(|path| path.display().to_string()))
+    // On Android the picker gives `content://` addresses (crate::files).
+    match picked {
+        Some(picked) => crate::files::picked_path(&app, &kind, picked),
+        None => Ok(None),
+    }
 }
 
 /// Deletes the learner's data, then forgets the AI status (`publik-status.json` and what is held in

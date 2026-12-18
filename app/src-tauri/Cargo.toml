@@ -44,6 +44,12 @@ tauri-plugin-notification = { workspace = true }
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-single-instance = { workspace = true }
 
+# Android only: the app's own plugin (the microphone prompt, clearing publik's sign-in cookies)
+# and the fs plugin's reader of the picker's `content://` files.
+[target.'cfg(target_os = "android")'.dependencies]
+tauri-plugin-fs = { workspace = true }
+tauri-plugin-parley-android = { workspace = true }
+
 # The built-app self-test attaches to the console that started a release build (which has no
 # console of its own on Windows) before it prints its line.
 [target.'cfg(windows)'.dependencies]

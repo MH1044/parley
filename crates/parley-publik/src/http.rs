@@ -63,6 +63,12 @@ fn client(direct: bool, connect: Duration, follow: bool) -> Result<Client, NetEr
         .connect_timeout(connect)
         .timeout(None)
         .user_agent(user_agent());
+    // Android checks certificates against Mozilla's roots bundled in the app: the operating
+    // system's store is reached there only through a Kotlin component (docs/modules/13-android.md).
+    #[cfg(target_os = "android")]
+    {
+        builder = builder.tls_certs_only(bundled_roots());
+    }
     if direct {
         builder = builder.no_proxy();
     }
@@ -74,6 +80,15 @@ fn client(direct: bool, connect: Duration, follow: bool) -> Result<Client, NetEr
         .map_err(|e| NetError::Transport(e.without_url().to_string()))?;
     clients.insert((direct, follow, connect.as_millis()), client.clone());
     Ok(client)
+}
+
+/// Mozilla's root certificates, bundled in the app: the only roots Android's TLS trusts.
+#[cfg(any(test, target_os = "android"))]
+fn bundled_roots() -> Vec<reqwest::Certificate> {
+    webpki_root_certs::TLS_SERVER_ROOT_CERTS
+        .iter()
+        .filter_map(|der| reqwest::Certificate::from_der(der.as_ref()).ok())
+        .collect()
 }
 
 /// The URL's host is this computer.
@@ -543,6 +558,18 @@ mod tests {
             headers: vec![],
             body: vec![],
         }
+    }
+
+    #[test]
+    fn the_bundled_roots_all_load_and_make_a_client() {
+        let roots = bundled_roots();
+        assert_eq!(roots.len(), webpki_root_certs::TLS_SERVER_ROOT_CERTS.len());
+        assert!(roots.len() > 100, "{} roots", roots.len());
+        let _ = rustls::crypto::ring::default_provider().install_default();
+        Client::builder()
+            .tls_certs_only(roots)
+            .build()
+            .expect("a client that trusts only the bundled roots");
     }
 
     #[test]

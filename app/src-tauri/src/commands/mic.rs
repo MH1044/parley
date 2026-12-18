@@ -12,8 +12,39 @@ use tauri::{AppHandle, Emitter, State};
 use crate::state::AppState;
 
 /// Starts a take of at most `max_s` seconds (15 for an exercise, 30 for a role-play turn).
+#[cfg(not(target_os = "android"))]
 #[tauri::command(rename_all = "snake_case")]
 pub fn mic_start(app: AppHandle, state: State<'_, AppState>, max_s: u32) -> Result<(), AppError> {
+    start(app, &state, max_s)
+}
+
+/// Starts a take of at most `max_s` seconds, once Android's microphone prompt has been answered
+/// (asked at the first take, docs/modules/13-android.md). A refusal is the microphone message,
+/// which names **Can't speak now**. The prompt is answered on Android's main thread, so the
+/// command waits for it on a worker thread.
+#[cfg(target_os = "android")]
+#[tauri::command(rename_all = "snake_case")]
+pub async fn mic_start(app: AppHandle, max_s: u32) -> Result<(), AppError> {
+    use parley_core::audio::{Platform, mic_permission_message};
+    use parley_core::error::ErrorCode;
+    use tauri::Manager;
+    tauri::async_runtime::spawn_blocking(move || {
+        let allowed = tauri_plugin_parley_android::android(&app)
+            .is_some_and(|android| android.microphone_allowed());
+        if !allowed {
+            return Err(AppError::new(
+                ErrorCode::MicPermission,
+                mic_permission_message(Platform::Android),
+            ));
+        }
+        let state = app.state::<AppState>();
+        start(app.clone(), &state, max_s)
+    })
+    .await
+    .map_err(|_| crate::commands::ai::unfinished())?
+}
+
+fn start(app: AppHandle, state: &AppState, max_s: u32) -> Result<(), AppError> {
     let level = app.clone();
     let limit = app;
     state.with(|p| {

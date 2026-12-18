@@ -37,7 +37,8 @@ test proves that AI requests go only to the chosen provider (invariant I9); apar
 requests, publikhq.com is contacted only after the learner presses **Sign in with publik**, and for
 usage counting while the install is signed in and counting is on. At version 0.1.0 the
 course pack download and the AI calls exist; the others arrive with the module named. Every request
-goes through one transport (reqwest with rustls, the operating system's certificate store); a
+goes through one transport (reqwest with rustls, the operating system's certificate store on the
+desktop and Mozilla's root certificates bundled in the app on Android); a
 request to `localhost` never goes through a proxy, and no request body of 4,000,000 bytes or more is
 ever sent (invariant I10).
 
@@ -106,8 +107,12 @@ disclosure version and the API dialect.
   credential is `publik/apps/parley.json` under the same folder, also mode 0600. Other apps cannot
   read that folder, the manifest turns off cloud backup of it, and neither file is in a Parley
   backup, `settings.json`, a log or anything the interface receives. The microphone is Android's
-  runtime permission; a `content://` file the picker returns is copied to `cache/`, decoded and
-  deleted at once.
+  runtime permission, asked for at the first take; a `content://` audio or video file the picker
+  returns is copied to `cache/`, decoded and deleted at once, and a picked backup, course pack or
+  photo is copied to `cache/picked/`, where the next pick replaces it.
+- On Android publik's sign-in and plan pages load in the app's own web view (Android allows one).
+  Their origin is not the app's, so they can call no command; while they show, the web view only
+  goes to web pages; and once they end, every cookie of the web view is removed.
 - The app token in `crates/parley-publik/publik-app-token.txt` is public by design: it can only
   mint keys capped to this app.
 - Keys never appear in error messages, the status object, events, or anything the interface

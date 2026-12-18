@@ -95,6 +95,31 @@ and **Stay**.
     (`bundle.android.minSdkVersion`): Tauri 2 needs 24, but cpal's only Android backend is AAudio,
     whose `libaaudio.so` first ships in API 26, so a build for 24 cannot link the microphone.
   - `parley_app` is a `staticlib`, `cdylib` and `rlib`, and `run` is the mobile entry point.
+- Decisions (2026-12-18):
+  - The app's own Tauri plugin, `app/src-tauri/android-plugin` (`tauri-plugin-parley-android`),
+    carries the Kotlin the activity must run: the `RECORD_AUDIO` prompt, through the plugin base
+    class's `checkPermissions` and `requestPermissions` under the alias `microphone`, and
+    `clearCookies`. Its calls block until the activity answers on Android's main thread, so they
+    are made from worker threads only. On Android `mic_start` is async: it asks (once answered,
+    Android does not ask again) and a refusal is the microphone message above, before any capture.
+  - `content://` files go through `tauri-plugin-fs`'s Rust side (already in the tree under
+    `tauri-plugin-dialog`), which opens them with the activity's content resolver; the web view is
+    granted none of its commands. `file_pick` (`files.rs`) keeps the address for `media`
+    (`ContentMedia` copies per read), keeps it for the two saves (`backup_export` and
+    `course_pack_export` write to `cache/picked/saving.json` and copy it there), and copies a
+    backup, course pack or photo to `cache/picked/<kind>.<ext>` at once, replacing the previous one.
+  - TLS on Android trusts Mozilla's root certificates bundled through `webpki-root-certs`
+    (maintainer's choice): no Kotlin or Gradle plumbing, at the cost of not honouring roots a user
+    or company installed on the phone; the roots are updated with each release. The desktop keeps
+    the operating system's store.
+  - publik's sign-in and plan pages (ADR-0018) load in the main web view on Android, as Android
+    allows one web view: `gate::show` navigates there and waits; a finished load under
+    `/embed/done` is done, a finished load of the app's own origin (the learner pressed Back) is
+    closed. While the page shows, the web view only navigates to web pages. The command reads the
+    wallet, then `gate::return_to_app` removes the web view's cookies (the desktop window is
+    incognito) and navigates back to the app's first page, which starts again knowing whether the
+    install is signed in. The page's origin is not the app's, so it can call no command.
+  - The emulator smoke runs on x86_64 with API 34; phones get the aarch64 library of the same APK.
 
 ## Acceptance tests
 
@@ -122,28 +147,18 @@ job; a manual checklist on an emulator or device.
 
 ## Status
 
-In progress (2026-12-15). Done and tested on this machine: `Platform::Android` and its messages,
+In progress (2026-12-18). Done and tested on this machine: `Platform::Android` and its messages,
 the word bank default, no local Whisper and its notice, the app-private credential and own-key
 files, the device label, the `content://` copy-and-delete, the narrow layout with the bottom
-navigation, the back-button question, the mobile capability, the manifest patch script and the CI
-`android` job (acceptance tests 2 to 10).
+navigation, the back-button question, the mobile capability and the manifest patch script
+(acceptance tests 2 to 10); the in-window outcome of publik's page, the picked-copy names and the
+bundled root store (unit tests in `gate.rs`, `files.rs` and `parley-publik`'s `http.rs`).
+Acceptance 1 passes in CI: the `android` job builds a universal debug APK (aarch64 and x86_64) and
+runs the launch smoke on an emulator (`scripts/android/smoke.sh`: the manifest asks for the
+microphone and the network, the first screen appears, no crash).
 
 Left, and why:
 
-- Acceptance 1 and 11 (the debug APK builds in CI; the manual emulator run). This machine has the
-  Android SDK platform 35 and build tools, and JDK 17, but no NDK, no emulator and no Tauri CLI, and
-  `tauri android init` needs the NDK, so no Android build or run was possible here. The CI job is
-  written but has not been seen to pass; its first run may need small fixes (NDK path variable,
-  Gradle).
-- The runtime `RECORD_AUDIO` request on the first speaking exercise. The permission is declared and
-  a refusal reaches the learner as the message above, but the Kotlin side that shows Android's
-  prompt before the first take (a small Tauri plugin, or a `MainActivity` hook) needs the generated
-  project to write and test.
-- The `ContentCopier` that reads a `content://` address through the activity's content resolver
-  (the Rust side and its tests are done; the Android implementation needs JNI and a device).
-- TLS on Android: reqwest verifies certificates with `rustls-platform-verifier`, which on Android
-  needs its Kotlin component added to Gradle and one `init` call at start-up (its README), or a
-  switch of root store. To be decided and tested with the first emulator run.
-- Opening publik's sign-in page in a second window (`gate.rs`) is a desktop feature; Android
-  allows one web view, so the sign-in gate's page needs an in-window version on Android. The gate
-  is skippable, so Android still starts.
+- Acceptance 11, the manual emulator or device run: the microphone prompt at the first take, a
+  conversation turn, a photo and a media file from the picker, a backup saved to a chosen place,
+  and the full publik sign-in in the app's web view. They need a person at the screen.

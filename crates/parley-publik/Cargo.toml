@@ -25,3 +25,9 @@ sha2 = { workspace = true }
 tempfile = { workspace = true }
 # A runtime to call the transport from, as the desktop app's async commands do.
 tokio = { version = "1", default-features = false, features = ["rt"] }
+# The Android root store is checked on the desktop too.
+webpki-root-certs = { workspace = true }
+
+# Android checks TLS against the bundled Mozilla roots (docs/modules/13-android.md).
+[target.'cfg(target_os = "android")'.dependencies]
+webpki-root-certs = { workspace = true }

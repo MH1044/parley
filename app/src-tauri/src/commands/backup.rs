@@ -10,10 +10,14 @@ use crate::state::AppState;
 
 #[tauri::command(rename_all = "snake_case")]
 pub fn backup_export(
+    app: tauri::AppHandle,
     state: State<'_, AppState>,
     dest_path: String,
 ) -> Result<ExportSummary, AppError> {
-    state.with(|p| p.backup_export(Path::new(&dest_path)))
+    // A place chosen on Android is a `content://` address, written through a copy (crate::files).
+    crate::files::write_to(&app, &dest_path, |dest| {
+        state.with(|p| p.backup_export(dest))
+    })
 }
 
 #[tauri::command(rename_all = "snake_case")]

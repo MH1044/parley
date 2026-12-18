@@ -6,6 +6,7 @@ members = [
   "crates/parley-audio",
   "crates/parley-cli",
   "app/src-tauri",
+  "app/src-tauri/android-plugin",
 ]
 
 # One version for every crate and the app; RELEASING.md lists the other two places it appears.
@@ -43,6 +44,12 @@ whatlang = "0.18"
 rust-stemmers = "1.2"
 tauri = { version = "2", features = [] }
 tauri-build = { version = "2", features = [] }
+# Builds the Kotlin side of the app's own Android plugin (app/src-tauri/android-plugin).
+tauri-plugin = { version = "2", features = ["build"] }
+tauri-plugin-parley-android = { path = "app/src-tauri/android-plugin" }
+# Opens a `content://` file the Android picker returns, through the activity's content resolver;
+# already in the tree under tauri-plugin-dialog. Its commands are not granted to the web view.
+tauri-plugin-fs = "2"
 # The native file picker for backups, called from Rust only, so the web view needs no dialog
 # permission.
 tauri-plugin-dialog = "2"
@@ -61,6 +68,9 @@ tauri-plugin-notification = "2.8"
 reqwest = { version = "0.13", default-features = false, features = ["blocking", "rustls-no-provider"] }
 # TLS. The ring provider builds with the C compiler alone (no CMake or NASM) on every platform the
 # app ships for; its licence is Apache-2.0 AND ISC.
+# The root certificates the Android build checks TLS against (Mozilla's list, bundled), since the
+# operating system's store needs a Kotlin component there; desktop builds use the OS store.
+webpki-root-certs = "1"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 # The learner's own key in the OS keychain (Windows Credential Manager, macOS Keychain, the Secret
 # Service on Linux over zbus, so no system D-Bus library is needed).

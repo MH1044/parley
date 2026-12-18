@@ -272,11 +272,15 @@ pub fn lesson_finish(
 
 #[tauri::command(rename_all = "snake_case")]
 pub fn course_pack_export(
+    app: tauri::AppHandle,
     state: State<'_, AppState>,
     lang: String,
     dest_path: String,
 ) -> Result<CoursePackSummary, AppError> {
-    state.with(|p| p.course_pack_export(&lang, &PathBuf::from(dest_path)))
+    // A place chosen on Android is a `content://` address, written through a copy (crate::files).
+    crate::files::write_to(&app, &dest_path, |dest| {
+        state.with(|p| p.course_pack_export(&lang, dest))
+    })
 }
 
 #[tauri::command(rename_all = "snake_case")]
