@@ -8,7 +8,7 @@ function_words: [le, la, les, "l'", un, une, des, du, de, "d'", au, aux, à, et,
   vous, ils, elles, me, "m'", te, "t'", se, "s'", moi, toi, lui, ce, "c'", ça, "qu'", que, qui,
   quoi, quel, quelle, quels, quelles, où, comment, combien, pourquoi, mon, ma, mes, ton, ta,
   tes, son, sa, ses, notre, votre, nos, vos, leur, leurs, cet, cette, ces, oui, non, si, "y"]
-names: [Marie, Paul, Camille, Hugo, Lyon, Paris, France]
+names: [Marie, Paul, Camille, Hugo, Julie, Lyon, Paris, France]
 units:
   - id: fr.a1.u01
     title: Hello
@@ -38,9 +38,9 @@ units:
           - {lemma: s'il vous plaît, pos: expr, en: [please], rank: null}
         examples:
           - {id: 1, target: "Bonjour, ça va ?", en: ["Hello, how are you?", "Hi, how is it going?"]}
-          - {id: 2, target: "Salut, Marie !", en: ["Hi, Marie!"]}
+          - {id: 2, target: "Salut, Camille !", en: ["Hi, Camille!"]}
           - {id: 3, target: "Ça va bien, merci. Et toi ?", en: ["I am fine, thank you. And you?", "Fine, thanks. And you?", "I am well, thank you. And you?", "Very well, thank you. And you?"]}
-          - {id: 4, target: "Bonsoir, Paul.", en: ["Good evening, Paul."]}
+          - {id: 4, target: "Bonsoir, Hugo.", en: ["Good evening, Hugo."]}
           - {id: 5, target: "Au revoir et merci !", en: ["Goodbye and thank you!"]}
           - {id: 6, target: "Très bien, merci.", en: ["Very well, thank you.", "Very good, thanks."]}
           - {id: 7, target: "Comment allez-vous ?", en: ["How are you?"]}
@@ -75,7 +75,7 @@ units:
           - {id: 1, target: "Je m'appelle Marie.", en: ["My name is Marie.", "I am called Marie."]}
           - {id: 2, target: "Comment tu t'appelles ?", en: ["What is your name? (to a friend)", "What is your name?", "What are you called?"]}
           - {id: 3, target: "Comment vous appelez-vous ?", en: ["What is your name? (polite)", "What is your name?"]}
-          - {id: 4, target: "Il s'appelle Paul.", en: ["His name is Paul.", "He is called Paul."]}
+          - {id: 4, target: "Il s'appelle Hugo.", en: ["His name is Hugo.", "He is called Hugo."]}
           - {id: 5, target: "Enchantée, monsieur.", en: ["Pleased to meet you, sir."]}
           - {id: 6, target: "Pardon, madame. Vous vous appelez comment ?", en: ["Excuse me, madam. What is your name?"]}
           - {id: 7, target: "Et ton nom ?", en: ["And your name?", "And what is your name?"]}
@@ -109,11 +109,11 @@ units:
         examples:
           - {id: 1, target: "Je suis de Lyon.", en: ["I am from Lyon."]}
           - {id: 2, target: "Tu es d'où ?", en: ["Where are you from?"]}
-          - {id: 3, target: "Marie est de Paris.", en: ["Marie is from Paris."]}
+          - {id: 3, target: "Camille est de Lyon.", en: ["Camille is from Lyon."]}
           - {id: 4, target: "J'habite à Lyon.", en: ["I live in Lyon."]}
           - {id: 5, target: "Je parle français et un peu anglais.", en: ["I speak French and a little English."]}
           - {id: 6, target: "Vous parlez anglais ?", en: ["Do you speak English?"]}
-          - {id: 7, target: "Paul parle aussi l'allemand.", en: ["Paul also speaks German.", "Paul speaks German too."]}
+          - {id: 7, target: "Hugo parle aussi l'allemand.", en: ["Hugo also speaks German.", "Hugo speaks German too."]}
           - {id: 8, target: "Vous êtes de Paris ?", en: ["Are you from Paris?"]}
           - {id: 9, target: "Elle parle espagnol.", en: ["She speaks Spanish."]}
           - {id: 10, target: "Nous sommes de France.", en: ["We are from France."]}
@@ -152,7 +152,7 @@ units:
           - {id: 1, target: "J'ai vingt ans.", en: ["I am twenty years old.", "I am twenty."]}
           - {id: 2, target: "Tu as quel âge ?", en: ["How old are you?"]}
           - {id: 3, target: "Quel âge avez-vous ?", en: ["How old are you?"]}
-          - {id: 4, target: "Marie a trente-deux ans.", en: ["Marie is thirty-two years old.", "Marie is thirty-two."]}
+          - {id: 4, target: "Camille a trente-deux ans.", en: ["Camille is thirty-two years old.", "Camille is thirty-two."]}
           - {id: 5, target: "Un, deux, trois, quatre, cinq.", en: ["One, two, three, four, five."]}
           - {id: 6, target: "Six, sept, huit, neuf et dix.", en: ["Six, seven, eight, nine and ten."]}
           - {id: 7, target: "C'est quoi, ton numéro de téléphone ?", en: ["What is your phone number?"]}
@@ -1100,7 +1100,7 @@ units:
           - {lemma: répondre, pos: verb, en: [to answer, to reply], rank: 507}
           - {lemma: soirée, pos: noun, gender: f, en: [evening, party], rank: 1599}
         examples:
-          - {id: 1, target: "Hier, j'ai rencontré Marie.", en: ["Yesterday I met Marie.", "I met Marie yesterday."]}
+          - {id: 1, target: "Hier, j'ai rencontré Camille.", en: ["Yesterday I met Camille.", "I met Camille yesterday."]}
           - {id: 2, target: "Nous avons travaillé hier.", en: ["We worked yesterday."]}
           - {id: 3, target: "J'ai étudié hier soir.", en: ["I studied last night.", "I studied yesterday evening."]}
           - {id: 4, target: "Je lui ai téléphoné hier.", en: ["I phoned him yesterday.", "I called her yesterday."]}
@@ -1907,7 +1907,7 @@ units:
         examples:
           - {id: 1, target: "Il est plus grand que moi.", en: ["He is taller than me.", "He's taller than I am."]}
           - {id: 2, target: "Elle est plus jeune que moi.", en: ["She is younger than me.", "She's younger than I am."]}
-          - {id: 3, target: "Paul est aussi grand que Marie, mais plus jeune.", en: ["Paul is as tall as Marie, but younger."]}
+          - {id: 3, target: "Hugo est aussi grand que Camille, mais plus jeune.", en: ["Hugo is as tall as Camille, but younger."]}
           - {id: 4, target: "Le livre était meilleur que le film.", en: ["The book was better than the film.", "The book was better than the movie."]}
           - {id: 5, target: "C'est encore pire !", en: ["It's even worse!", "This is even worse!"]}
           - {id: 6, target: "Mangez autant que vous voulez.", en: ["Eat as much as you like.", "Eat as much as you want."]}

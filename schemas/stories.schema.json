@@ -21,6 +21,18 @@
         }
       }
     },
+    "locals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "about_en"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "about_en": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
     "glosses": {
       "type": "object",
       "additionalProperties": {

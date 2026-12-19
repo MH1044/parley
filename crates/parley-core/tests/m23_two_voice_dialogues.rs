@@ -274,6 +274,7 @@ fn errors_of(dialogues: &Dialogues) -> Vec<String> {
         file: "dialogues.yaml",
         forms: &forms,
         numbers: &numbers,
+        stories: None,
     };
     validate_dialogues(dialogues, &syllabus, &ctx).errors
 }
@@ -443,6 +444,7 @@ fn t02_the_shipped_dialogues_are_valid_and_complete() {
             file: "dialogues.yaml",
             forms: &forms,
             numbers: &numbers,
+            stories: None,
         };
         let report = validate_dialogues(&dialogues, &syllabus, &ctx);
         assert_eq!(report.errors, Vec::<String>::new(), "{lang}");

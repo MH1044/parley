@@ -39,9 +39,9 @@ units:
         examples:
           - {id: 1, target: "Hola, ¿qué tal?", en: ["Hi, how are you?", "Hello, how are you?"]}
           - {id: 2, target: "Buenos días.", en: ["Good morning."]}
-          - {id: 3, target: "Buenas noches, Ana.", en: ["Good night, Ana.", "Good evening, Ana."]}
+          - {id: 3, target: "Buenas noches, Lucía.", en: ["Good night, Lucía.", "Good evening, Lucía."]}
           - {id: 4, target: "Adiós, gracias.", en: ["Goodbye, thank you.", "Bye, thanks."]}
-          - {id: 5, target: "Buenas tardes, Luis.", en: ["Good afternoon, Luis.", "Good evening, Luis."]}
+          - {id: 5, target: "Buenas tardes, Pablo.", en: ["Good afternoon, Pablo.", "Good evening, Pablo."]}
           - {id: 6, target: "Muy bien, gracias. ¿Y tú?", en: ["Very well, thank you. And you?", "Fine, thanks. And you?"]}
           - {id: 7, target: "Hola, buenos días.", en: ["Hello, good morning."]}
       - id: es.a1.u01.s02
@@ -98,11 +98,11 @@ units:
         examples:
           - {id: 1, target: "Soy de Madrid.", en: ["I am from Madrid."]}
           - {id: 2, target: "¿De dónde eres?", en: ["Where are you from?"]}
-          - {id: 3, target: "Ana es de Sevilla.", en: ["Ana is from Seville."]}
+          - {id: 3, target: "Lucía es de Sevilla.", en: ["Lucía is from Seville."]}
           - {id: 4, target: "Hablo español y francés.", en: ["I speak Spanish and French."]}
           - {id: 5, target: "¿Hablas inglés?", en: ["Do you speak English?"]}
           - {id: 6, target: "¿Es usted de aquí?", en: ["Are you from here?"]}
-          - {id: 7, target: "Luis también habla alemán.", en: ["Luis also speaks German.", "Luis speaks German too."]}
+          - {id: 7, target: "Pablo también habla alemán.", en: ["Pablo also speaks German.", "Pablo speaks German too."]}
           - {id: 8, target: "Somos de España.", en: ["We are from Spain."]}
       - id: es.a1.u01.s04
         kind: grammar
@@ -135,7 +135,7 @@ units:
           - {id: 2, target: "¿Cuántos años tienes?", en: ["How old are you?"]}
           - {id: 3, target: "¿Cuál es tu número de teléfono?", en: ["What is your phone number?"]}
           - {id: 4, target: "Uno, dos, tres, cuatro, cinco.", en: ["One, two, three, four, five."]}
-          - {id: 5, target: "Ana tiene treinta y dos años.", en: ["Ana is thirty-two years old.", "Ana is thirty-two."]}
+          - {id: 5, target: "Lucía tiene treinta y dos años.", en: ["Lucía is thirty-two years old.", "Lucía is thirty-two."]}
           - {id: 6, target: "¿Cuántos años tiene usted?", en: ["How old are you?"]}
           - {id: 7, target: "Seis, siete, ocho, nueve y diez.", en: ["Six, seven, eight, nine and ten."]}
   - id: es.a1.u02
@@ -164,13 +164,13 @@ units:
           - {lemma: amigo, pos: noun, gender: m, en: [friend], rank: 185}
         examples:
           - {id: 1, target: "Tengo una hermana.", en: ["I have a sister.", "I have one sister."]}
-          - {id: 2, target: "Mi madre se llama Carmen.", en: ["My mother's name is Carmen.", "My mother is called Carmen."]}
+          - {id: 2, target: "Mi madre se llama Ana.", en: ["My mother's name is Ana.", "My mother is called Ana."]}
           - {id: 3, target: "¿Tienes hermanos?", en: ["Do you have brothers or sisters?", "Do you have any siblings?"]}
           - {id: 4, target: "Mi padre es de Sevilla.", en: ["My father is from Seville."]}
           - {id: 5, target: "Mi familia es de Madrid.", en: ["My family is from Madrid."]}
           - {id: 6, target: "Tengo dos hijos y una hija.", en: ["I have two sons and a daughter."]}
-          - {id: 7, target: "Pablo es mi hermano.", en: ["Pablo is my brother."]}
-          - {id: 8, target: "Luis es mi amigo.", en: ["Luis is my friend."]}
+          - {id: 7, target: "Juan es mi hermano.", en: ["Juan is my brother."]}
+          - {id: 8, target: "Pablo es mi amigo.", en: ["Pablo is my friend."]}
       - id: es.a1.u02.s02
         kind: function
         title: At the café
@@ -262,7 +262,7 @@ units:
           - {id: 2, target: "No me gusta el fútbol.", en: ["I do not like football.", "I don't like soccer."]}
           - {id: 3, target: "¿Te gusta la música?", en: ["Do you like music?"]}
           - {id: 4, target: "Me gustan los libros.", en: ["I like books."]}
-          - {id: 5, target: "A Luis le gusta mucho el cine.", en: ["Luis likes the cinema a lot.", "Luis really likes the movies."]}
+          - {id: 5, target: "A Pablo le gusta mucho el cine.", en: ["Pablo likes the cinema a lot.", "Pablo really likes the movies."]}
           - {id: 6, target: "Nos gusta el deporte.", en: ["We like sport.", "We like sports."]}
           - {id: 7, target: "¿Le gusta el té, señora?", en: ["Do you like tea, madam?"]}
   - id: es.a1.u03

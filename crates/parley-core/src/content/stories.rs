@@ -1,5 +1,5 @@
 //! Written stories (docs/modules/19-offline-stories-and-characters.md): `content/<lang>/stories.yaml`,
-//! one story per unit with the course's recurring cast, checked by rules ST01 to ST11, and the
+//! one story per unit with the course's recurring cast, checked by rules ST01 to ST13, and the
 //! reading view that gives every word of a story its English.
 //!
 //! Stories are course content, like the syllabus: written by hand, compiled into the app and read
@@ -38,6 +38,10 @@ pub struct Stories {
     pub lang: Lang,
     /// The recurring people of the course, followed through its stories.
     pub cast: Vec<CastMember>,
+    /// People the dialogues meet in one place each (a shop, a hotel desk), who are not followed
+    /// through the stories (module 24). Absent in a file written before it.
+    #[serde(default)]
+    pub locals: Vec<CastMember>,
     /// The English of the function words (and number words) the stories use, by word.
     pub glosses: BTreeMap<String, Vec<String>>,
     pub stories: Vec<WrittenStory>,
@@ -201,7 +205,7 @@ pub(super) fn language_name(lang: Lang) -> &'static str {
     crate::api::language_name(lang)
 }
 
-/// Rules ST02 to ST11 over parsed stories (ST01 is [`parse_stories`]). Errors are in rule order,
+/// Rules ST02 to ST13 over parsed stories (ST01 is [`parse_stories`]). Errors are in rule order,
 /// then in file order.
 pub fn validate_stories(stories: &Stories, syllabus: &Syllabus, ctx: &StoryContext) -> Report {
     let mut errors = Vec::new();
@@ -244,10 +248,21 @@ pub fn validate_stories(stories: &Stories, syllabus: &Syllabus, ctx: &StoryConte
 
     // ST05
     let names: HashSet<String> = syllabus.names.iter().map(|n| nfc(n)).collect();
-    for member in &stories.cast {
+    for member in stories.cast.iter().chain(&stories.locals) {
         if !names.contains(&nfc(&member.name)) {
             errors.push(format!(
                 "{file}: {} is not in the syllabus's names",
+                member.name
+            ));
+        }
+    }
+
+    // ST12
+    let mut listed = HashSet::new();
+    for member in stories.cast.iter().chain(&stories.locals) {
+        if !listed.insert(nfc(&member.name)) {
+            errors.push(format!(
+                "{file}: {} is listed twice in the cast",
                 member.name
             ));
         }
@@ -463,6 +478,23 @@ pub fn validate_stories(stories: &Stories, syllabus: &Syllabus, ctx: &StoryConte
         if banner > BANNER_WORDS {
             errors.push(format!(
                 "{}: banner_en has {banner} words; the limit is {BANNER_WORDS}",
+                story.unit
+            ));
+        }
+    }
+
+    // ST13: a unit's banner is how the path says where the cast is, so it names one of them.
+    for (story, _, _) in &placed {
+        let named = story.banner_en.unicode_words().any(|word| {
+            let word = word.trim_end_matches("'s").trim_end_matches("’s");
+            stories
+                .cast
+                .iter()
+                .any(|member| nfc(&member.name) == nfc(word))
+        });
+        if !named {
+            errors.push(format!(
+                "{}: banner_en does not name anyone of the cast",
                 story.unit
             ));
         }

@@ -11,7 +11,7 @@ function_words: [der, die, das, den, dem, des, ein, eine, einen, einem, einer, k
   diese, dieses, diesen, diesem, ans, ihn, ihre, ihren, ihrem, ihrer, meinem, meiner, deinem,
   deiner, unserem, unseren, unserer, euer, eure, keinem, keiner, eines, wem, wen, ohne, durch,
   gegen]
-names: [Anna, Paul, Lukas, Tom, Maria, Berlin, Hamburg, München, Köln, Deutschland]
+names: [Anna, Paul, Lukas, Tom, Maria, Sabine, Klaus, Berlin, Hamburg, München, Köln, Deutschland]
 units:
   - id: de.a1.u01
     title: Hello
@@ -46,7 +46,7 @@ units:
           - {id: 2, target: "Guten Morgen, Anna!", en: ["Good morning, Anna!"]}
           - {id: 3, target: "Guten Tag! Wie geht es Ihnen?", en: ["Hello! How are you?", "Good day! How are you?"]}
           - {id: 4, target: "Gut, danke. Und dir?", en: ["Fine, thanks. And you?", "Good, thank you. And you?"]}
-          - {id: 5, target: "Guten Abend, Paul.", en: ["Good evening, Paul."]}
+          - {id: 5, target: "Guten Abend, Tom.", en: ["Good evening, Tom."]}
           - {id: 6, target: "Gute Nacht und tschüss!", en: ["Good night and bye!"]}
           - {id: 7, target: "Mir geht es gut, danke.", en: ["I am fine, thank you.", "I am well, thanks."]}
           - {id: 8, target: "Auf Wiedersehen und danke!", en: ["Goodbye and thank you!"]}
@@ -114,7 +114,7 @@ units:
           - {id: 5, target: "Wo wohnen Sie?", en: ["Where do you live?"]}
           - {id: 6, target: "Ich spreche Deutsch und ein bisschen Englisch.", en: ["I speak German and a little English."]}
           - {id: 7, target: "Sprechen Sie Englisch?", en: ["Do you speak English?"]}
-          - {id: 8, target: "Paul spricht auch Spanisch.", en: ["Paul also speaks Spanish.", "Paul speaks Spanish too."]}
+          - {id: 8, target: "Tom spricht auch Spanisch.", en: ["Tom also speaks Spanish.", "Tom speaks Spanish too."]}
           - {id: 9, target: "Sie spricht Französisch.", en: ["She speaks French."]}
       - id: de.a1.u01.s04
         kind: grammar
@@ -153,7 +153,7 @@ units:
           - {id: 6, target: "Sechs, sieben, acht, neun und zehn.", en: ["Six, seven, eight, nine and ten."]}
           - {id: 7, target: "Wie ist deine Telefonnummer?", en: ["What is your phone number?"]}
           - {id: 8, target: "Hast du meine Nummer?", en: ["Do you have my number?"]}
-          - {id: 9, target: "Paul hat meine Telefonnummer.", en: ["Paul has my phone number."]}
+          - {id: 9, target: "Tom hat meine Telefonnummer.", en: ["Tom has my phone number."]}
   - id: de.a1.u02
     title: Day to day
     cefr: A1

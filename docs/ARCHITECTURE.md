@@ -77,7 +77,7 @@ Every licence is checked again at the module that adds the dependency ("verify a
     content/
       LICENSE                the course-content licence (ADR-0003)
       ATTRIBUTION.md         Tatoeba and Wiktionary credits
-      es/ fr/ de/            syllabus.yaml, ids.lock, forms.tsv, numbers.yaml, exclude.txt, checklist.yaml, review.yaml, stories.yaml (module 19), dialogues.yaml (module 23)
+      es/ fr/ de/            syllabus.yaml, ids.lock, forms.tsv, numbers.yaml, exclude.txt, checklist.yaml, review.yaml, stories.yaml (module 19; its cast and locals, module 24), dialogues.yaml (module 23)
       scenarios/             cafe.yaml, directions.yaml, shop.yaml, hotel.yaml, doctor.yaml, job_interview.yaml
       packs.lock.toml        release-asset packs: URL, SHA-256, size per language
       voices.toml            natural-voice model and default voice per language (module 09)

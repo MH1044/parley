@@ -120,7 +120,7 @@ pub(super) struct CourseCheck {
 
 /// One language folder: the syllabus rules (V01 to V22), then CL01 to CL04 when
 /// `checklist.yaml` is beside the syllabus, then RV01 to RV04 when `review.yaml` is, then the
-/// written stories' ST01 to ST11 when `stories.yaml` is (module 19), then the dialogues' DL01 to DL09
+/// written stories' ST01 to ST13 when `stories.yaml` is (modules 19 and 24), then the dialogues' DL01 to DL12
 /// when `dialogues.yaml` is (module 23). A syllabus that does not
 /// load leaves only the rules that need no syllabus (CL01, CL02, RV01, RV02, ST01).
 pub(super) fn check_course(target: &Target, forms: Option<&Forms>) -> CourseCheck {
@@ -162,7 +162,7 @@ pub(super) fn check_course(target: &Target, forms: Option<&Forms>) -> CourseChec
     let mut dialogues = None;
     let path = target.sibling("dialogues.yaml");
     if path.is_file() {
-        let (checked, parsed) = check_dialogues(&path, loaded.as_ref());
+        let (checked, parsed) = check_dialogues(&path, loaded.as_ref(), stories.as_ref());
         report.extend(checked);
         dialogues = parsed;
     }
@@ -214,9 +214,14 @@ fn check_stories(path: &Path, loaded: Option<&Loaded>) -> (Report, Option<Storie
     (report, Some(stories))
 }
 
-/// DL01 for `dialogues.yaml`, then DL02 to DL09 against the syllabus when it loaded (module 23);
+/// DL01 for `dialogues.yaml`, then DL02 to DL12 against the syllabus and the stories' cast when they loaded (modules 23
+/// and 24);
 /// and the dialogues when the file parses.
-fn check_dialogues(path: &Path, loaded: Option<&Loaded>) -> (Report, Option<Dialogues>) {
+fn check_dialogues(
+    path: &Path,
+    loaded: Option<&Loaded>,
+    stories: Option<&Stories>,
+) -> (Report, Option<Dialogues>) {
     let file = display_path(path);
     let text = match fs::read_to_string(path) {
         Ok(text) => text,
@@ -245,6 +250,7 @@ fn check_dialogues(path: &Path, loaded: Option<&Loaded>) -> (Report, Option<Dial
         file: &file,
         forms: &loaded.siblings.forms,
         numbers: &loaded.siblings.numbers,
+        stories,
     };
     let report = parley_core::content::validate_dialogues(&dialogues, &loaded.syllabus, &ctx);
     (report, Some(dialogues))

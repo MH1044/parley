@@ -1,5 +1,5 @@
 //! Two-voice dialogues (docs/modules/23-two-voice-dialogues.md): `content/<lang>/dialogues.yaml`,
-//! one four-line dialogue for each A1 unit, checked by rules DL01 to DL09.
+//! one four-line dialogue for each A1 unit, checked by rules DL01 to DL12.
 //!
 //! A dialogue is course content, like a written story: written by hand, compiled into the app and
 //! played with no AI, no consent and no cost. The partner (a person of the course's cast) speaks
@@ -14,7 +14,7 @@ use jsonschema::Validator;
 use serde::{Deserialize, Serialize};
 
 use super::review::ReviewStatus;
-use super::stories::{Vocabulary, language_name, word_count};
+use super::stories::{Stories, Vocabulary, language_name, word_count};
 use super::syllabus::{Cefr, Syllabus};
 use super::tokenise::tokenise;
 use super::validate::Report;
@@ -97,9 +97,12 @@ pub struct DialogueContext<'a> {
     pub forms: &'a Forms,
     /// Number words (`numbers.yaml`).
     pub numbers: &'a [String],
+    /// The course's cast (module 24), when `stories.yaml` sits beside the dialogues; the cast
+    /// rules DL10 to DL12 run only then.
+    pub stories: Option<&'a Stories>,
 }
 
-/// Rules DL02 to DL09 over parsed dialogues (DL01 is [`parse_dialogues`]). Errors are in rule
+/// Rules DL02 to DL12 over parsed dialogues (DL01 is [`parse_dialogues`]). Errors are in rule
 /// order, then in file order.
 pub fn validate_dialogues(
     dialogues: &Dialogues,
@@ -298,9 +301,100 @@ pub fn validate_dialogues(
         }
     }
 
+    if let Some(stories) = ctx.stories {
+        check_cast(
+            dialogues,
+            stories,
+            ctx,
+            &placed_dialogues(&placed),
+            &mut errors,
+        );
+    }
+
     Report {
         errors,
         warnings: Vec::new(),
+    }
+}
+
+fn placed_dialogues<'a>(placed: &[(&'a Dialogue, usize)]) -> Vec<&'a Dialogue> {
+    placed.iter().map(|(dialogue, _)| *dialogue).collect()
+}
+
+/// DL10 to DL12 (module 24): the dialogues keep to the course's cast, so a name means one person
+/// from a story to a dialogue to an exercise.
+fn check_cast(
+    dialogues: &Dialogues,
+    stories: &Stories,
+    ctx: &DialogueContext,
+    placed: &[&Dialogue],
+    errors: &mut Vec<String>,
+) {
+    let file = ctx.file;
+    let lang = dialogues.lang;
+    let known: HashSet<String> = stories
+        .cast
+        .iter()
+        .chain(&stories.locals)
+        .map(|member| nfc(&member.name))
+        .collect();
+
+    // DL10: the partner is someone the course has introduced.
+    let mut reported = HashSet::new();
+    for dialogue in &dialogues.dialogues {
+        if !known.contains(&nfc(&dialogue.partner)) && reported.insert(dialogue.partner.clone()) {
+            errors.push(format!(
+                "{file}: {} is not in the cast of the stories",
+                dialogue.partner
+            ));
+        }
+    }
+
+    // DL11: the learner is not called by a name of the cast, since that name is somebody else in
+    // the stories; the partner may be addressed by name.
+    for dialogue in placed {
+        let partner = nfc(&dialogue.partner);
+        for (i, line) in dialogue.lines.iter().enumerate() {
+            if !is_learner_line(i) {
+                continue;
+            }
+            let texts = std::iter::once(line.target.as_str())
+                .chain(line.wrong.iter().map(|w| w.target.as_str()));
+            let mut said = HashSet::new();
+            for text in texts {
+                for token in tokenise(lang, text, ctx.forms) {
+                    // A name at the start of a sentence is not told from a word by the
+                    // tokeniser, so every token is compared with the cast.
+                    let name = nfc(&token.surface);
+                    if known.contains(&name) && name != partner && said.insert(name) {
+                        errors.push(format!(
+                            "{}: line {} names {}, a person of the cast who is not the partner",
+                            dialogue.unit,
+                            i + 1,
+                            token.surface
+                        ));
+                    }
+                }
+            }
+        }
+    }
+
+    // DL12: a local person is met in one place only.
+    let locals: HashSet<String> = stories.locals.iter().map(|m| nfc(&m.name)).collect();
+    let mut first: Vec<(String, &str)> = Vec::new();
+    for dialogue in placed {
+        let name = nfc(&dialogue.partner);
+        if !locals.contains(&name) {
+            continue;
+        }
+        if let Some((_, unit)) = first.iter().find(|(seen, _)| *seen == name) {
+            errors.push(format!(
+                "{}: {} is already the partner of {unit}; a local person has one place",
+                dialogue.unit, dialogue.partner
+            ));
+        } else {
+            first.push((name, dialogue.unit.as_str()));
+        }
     }
 }
 

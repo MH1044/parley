@@ -6,6 +6,9 @@ lang: fr
 cast:
   - {name: Camille, about_en: runs a small café in Lyon}
   - {name: Hugo, about_en: "her brother, a student"}
+locals:
+  - {name: Marie, about_en: works in a clothes shop in Lyon}
+  - {name: Julie, about_en: works at the desk of a small hotel by the sea}
 glosses:
   le: [the, it]
   la: [the, it]

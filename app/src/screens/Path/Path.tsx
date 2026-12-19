@@ -483,9 +483,18 @@ export default function Path({
         const collapsed = locked && !opened.includes(unit.id)
         const listId = `skills-${unit.id}`
         return (
-          <section key={unit.id} className={locked ? 'unit locked' : 'unit'}>
-            <h2>{t('path.unit', { n: unit.n, title: unit.title, cefr: unit.cefr })}</h2>
-            {unit.banner && <p className="unit-banner">{unit.banner}</p>}
+          <section
+            key={unit.id}
+            className={locked ? 'unit locked' : 'unit'}
+            aria-labelledby={`unit-title-${unit.id}`}
+            aria-describedby={unit.banner ? `unit-banner-${unit.id}` : undefined}
+          >
+            <h2 id={`unit-title-${unit.id}`}>{t('path.unit', { n: unit.n, title: unit.title, cefr: unit.cefr })}</h2>
+            {unit.banner && (
+              <p className="unit-banner" id={`unit-banner-${unit.id}`}>
+                {unit.banner}
+              </p>
+            )}
             {locked && (
               <p className="locked-unit">
                 {unit.skills.length === 1

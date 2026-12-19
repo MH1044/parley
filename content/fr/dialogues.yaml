@@ -68,10 +68,10 @@ dialogues:
   - unit: fr.a1.u04
     status: unreviewed
     date: "2026-12-19"
-    partner: Marie
+    partner: Camille
     title: "Dans la rue"
     title_en: "In the street"
-    setting_en: "You are lost in the middle of town. Marie stops to talk to you."
+    setting_en: "You are lost in the middle of Lyon. Camille steps out of her café to help."
     lines:
       - {target: "Bonjour ! Je peux vous aider ?", en: "Hello! Can I help you?"}
       - target: "Pardon, où est la gare, s'il vous plaît ?"
@@ -84,14 +84,14 @@ dialogues:
         en: "Is it far on foot?"
         wrong:
           - {target: "Il y a un bon restaurant ici.", en: "There is a good restaurant here."}
-          - {target: "Je m'appelle Hugo, enchanté.", en: "My name is Hugo, pleased to meet you."}
+          - {target: "Je m'appelle Paul, enchanté.", en: "My name is Paul, pleased to meet you."}
   - unit: fr.a1.u05
     status: unreviewed
     date: "2026-12-19"
     partner: Marie
     title: "Dans un magasin"
     title_en: "In a shop"
-    setting_en: "You are in a clothes shop. Marie works there."
+    setting_en: "You are in a clothes shop in Lyon. Marie works there."
     lines:
       - {target: "Bonjour ! Vous cherchez quelque chose ?", en: "Hello! Are you looking for something?"}
       - target: "Oui, je cherche une veste noire."
@@ -131,7 +131,7 @@ dialogues:
     partner: Camille
     title: "Le matin"
     title_en: "In the morning"
-    setting_en: "Camille asks about your mornings."
+    setting_en: "Camille, who opens her café early, asks about your mornings."
     lines:
       - {target: "Salut ! Tu te lèves tôt le matin ?", en: "Hi! Do you get up early in the morning?"}
       - target: "Oui, je me lève à sept heures."
@@ -148,10 +148,10 @@ dialogues:
   - unit: fr.a1.u08
     status: unreviewed
     date: "2026-12-19"
-    partner: Marie
+    partner: Julie
     title: "À l'hôtel"
     title_en: "At the hotel"
-    setting_en: "You arrive at a hotel in the evening. Marie is at the desk."
+    setting_en: "You arrive at a hotel by the sea in the evening. Julie is at the desk."
     lines:
       - {target: "Bonsoir ! Vous avez une réservation ?", en: "Good evening! Do you have a reservation?"}
       - target: "Oui, une chambre pour deux nuits."

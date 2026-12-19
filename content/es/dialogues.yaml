@@ -14,8 +14,8 @@ dialogues:
     setting_en: "You meet Lucía, who runs a small bakery-café in Sevilla."
     lines:
       - {target: "¡Hola! Me llamo Lucía. ¿Y usted?", en: "Hello! My name is Lucía. And you?"}
-      - target: "Hola, Lucía. Me llamo Pablo."
-        en: "Hello, Lucía. My name is Pablo."
+      - target: "Hola, Lucía. Me llamo Luis."
+        en: "Hello, Lucía. My name is Luis."
         wrong:
           - {target: "Adiós, Lucía, gracias.", en: "Goodbye, Lucía, thank you."}
           - {target: "Hablo inglés y español.", en: "I speak English and Spanish."}
@@ -64,14 +64,14 @@ dialogues:
         en: "Yes, thank you, I am very hungry."
         wrong:
           - {target: "El pescado es muy bueno.", en: "The fish is very good."}
-          - {target: "Me llamo Pablo, mucho gusto.", en: "My name is Pablo, pleased to meet you."}
+          - {target: "Me llamo Luis, mucho gusto.", en: "My name is Luis, pleased to meet you."}
   - unit: es.a1.u04
     status: unreviewed
     date: "2026-12-19"
-    partner: Ana
+    partner: Lucía
     title: "En la calle"
     title_en: "In the street"
-    setting_en: "You are lost in the centre of town. Ana stops to talk to you."
+    setting_en: "You are lost in the centre of Sevilla. Lucía steps out of her bakery-café to help."
     lines:
       - {target: "Hola. ¿Puedo ayudarle?", en: "Hello. Can I help you?"}
       - target: "Perdón, ¿dónde está la estación?"
@@ -88,10 +88,10 @@ dialogues:
   - unit: es.a1.u05
     status: unreviewed
     date: "2026-12-19"
-    partner: Carmen
+    partner: Laura
     title: "En la tienda"
     title_en: "In a shop"
-    setting_en: "You are in a clothes shop. Carmen works there."
+    setting_en: "You are in a clothes shop in Sevilla. Laura works there."
     lines:
       - {target: "Buenas tardes. ¿Qué busca?", en: "Good afternoon. What are you looking for?"}
       - target: "Busco una chaqueta negra."
@@ -128,10 +128,10 @@ dialogues:
   - unit: es.a1.u07
     status: unreviewed
     date: "2026-12-19"
-    partner: Ana
+    partner: Lucía
     title: "Por la mañana"
     title_en: "In the morning"
-    setting_en: "Ana asks about your mornings."
+    setting_en: "Lucía, who opens her bakery-café very early, asks about your mornings."
     lines:
       - {target: "Hola. ¿A qué hora te levantas?", en: "Hello. What time do you get up?"}
       - target: "Me levanto a las siete."
@@ -151,7 +151,7 @@ dialogues:
     partner: Carmen
     title: "En el hotel"
     title_en: "At the hotel"
-    setting_en: "You arrive at a hotel in the evening. Carmen is at the desk."
+    setting_en: "You arrive at a hotel in Valencia in the evening. Carmen is at the desk."
     lines:
       - {target: "Buenas noches. ¿Tiene una reserva?", en: "Good evening. Do you have a reservation?"}
       - target: "Sí, una habitación doble para dos noches."
@@ -163,5 +163,5 @@ dialogues:
       - target: "Gracias. ¿A qué hora es el desayuno?"
         en: "Thank you. What time is breakfast?"
         wrong:
-          - {target: "Me llamo Pablo y tengo dos hermanas.", en: "My name is Pablo and I have two sisters."}
+          - {target: "Me llamo Luis y tengo dos hermanas.", en: "My name is Luis and I have two sisters."}
           - {target: "Mi pasaporte está en la maleta, adiós.", en: "My passport is in the suitcase, goodbye."}

@@ -11,11 +11,11 @@ dialogues:
     partner: Anna
     title: "Wie heißen Sie?"
     title_en: "What is your name?"
-    setting_en: "You meet Anna, who works in a small café in Hamburg."
+    setting_en: "You meet Anna, who runs a bicycle shop in Hamburg."
     lines:
       - {target: "Hallo! Ich heiße Anna. Und wie heißen Sie?", en: "Hello! My name is Anna. And what is your name?"}
-      - target: "Hallo Anna, ich heiße Tom."
-        en: "Hello Anna, my name is Tom."
+      - target: "Hallo Anna, ich heiße Lukas."
+        en: "Hello Anna, my name is Lukas."
         wrong:
           - {target: "Auf Wiedersehen, Anna, danke.", en: "Goodbye, Anna, thank you."}
           - {target: "Ich spreche ein bisschen Englisch.", en: "I speak a little English."}
@@ -43,22 +43,22 @@ dialogues:
       - target: "Nein, ich höre gern Musik."
         en: "No, I like listening to music."
         wrong:
-          - {target: "Ja, ich heiße Anna.", en: "Yes, my name is Anna."}
+          - {target: "Ja, ich heiße Lukas.", en: "Yes, my name is Lukas."}
           - {target: "Mein Auto ist neu und sehr klein.", en: "My car is new and very small."}
   - unit: de.a1.u03
     status: unreviewed
     date: "2026-12-19"
-    partner: Anna
+    partner: Maria
     title: "Im Café"
     title_en: "At the café"
-    setting_en: "You are at the counter of Anna's café in Hamburg."
+    setting_en: "You are at the counter of a small café in Hamburg. Maria works there."
     lines:
       - {target: "Guten Tag! Was möchten Sie trinken?", en: "Good day! What would you like to drink?"}
       - target: "Einen Kaffee, bitte."
         en: "A coffee, please."
         wrong:
           - {target: "Die Rechnung, bitte.", en: "The bill, please."}
-          - {target: "Ich heiße Tom und komme aus Hamburg.", en: "My name is Tom and I come from Hamburg."}
+          - {target: "Ich heiße Lukas und komme aus Hamburg.", en: "My name is Lukas and I come from Hamburg."}
       - {target: "Gern. Möchten Sie auch ein Stück Kuchen?", en: "Certainly. Would you also like a piece of cake?"}
       - target: "Ja, ein Stück Kuchen, bitte."
         en: "Yes, a piece of cake, please."
@@ -71,7 +71,7 @@ dialogues:
     partner: Anna
     title: "Auf der Straße"
     title_en: "In the street"
-    setting_en: "You are lost in the middle of town. Anna stops to talk to you."
+    setting_en: "You are lost in the middle of Hamburg. Anna, who runs a bicycle shop, stops to help."
     lines:
       - {target: "Hallo! Kann ich Ihnen helfen?", en: "Hello! Can I help you?"}
       - target: "Ja, bitte. Wo ist der Bahnhof?"
@@ -88,10 +88,10 @@ dialogues:
   - unit: de.a1.u05
     status: unreviewed
     date: "2026-12-19"
-    partner: Anna
+    partner: Sabine
     title: "Im Geschäft"
     title_en: "In a shop"
-    setting_en: "You are in a clothes shop. Anna works there."
+    setting_en: "You are in a clothes shop in Hamburg. Sabine works there."
     lines:
       - {target: "Guten Tag! Suchen Sie etwas?", en: "Good day! Are you looking for something?"}
       - target: "Ja, ich suche eine Jacke."
@@ -131,7 +131,7 @@ dialogues:
     partner: Anna
     title: "Am Morgen"
     title_en: "In the morning"
-    setting_en: "Anna asks about your mornings."
+    setting_en: "Anna, who opens her bicycle shop early, asks about your mornings."
     lines:
       - {target: "Hallo! Wann stehst du auf?", en: "Hello! When do you get up?"}
       - target: "Ich stehe um sieben Uhr auf."
@@ -148,10 +148,10 @@ dialogues:
   - unit: de.a1.u08
     status: unreviewed
     date: "2026-12-19"
-    partner: Anna
+    partner: Klaus
     title: "Im Hotel"
     title_en: "At the hotel"
-    setting_en: "You arrive at a hotel in the evening. Anna is at the desk."
+    setting_en: "You arrive at a hotel by the sea in the evening. Klaus is at the desk."
     lines:
       - {target: "Guten Abend! Wie kann ich helfen?", en: "Good evening! How can I help?"}
       - target: "Ich möchte ein Zimmer für zwei Nächte."

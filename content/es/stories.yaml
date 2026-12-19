@@ -7,6 +7,9 @@ lang: es
 cast:
   - {name: Lucía, about_en: runs a small bakery-café in Seville}
   - {name: Pablo, about_en: her neighbour}
+locals:
+  - {name: Laura, about_en: works in a clothes shop in Seville}
+  - {name: Carmen, about_en: works at the desk of a small hotel in Valencia}
 glosses:
   a: [to, at]
   al: [to the, at the]

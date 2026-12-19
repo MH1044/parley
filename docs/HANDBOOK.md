@@ -635,7 +635,14 @@ es.a1.u01: "perro" is not taught by this unit and is not a new word
 ```
 
 The English fields must read as English, the paragraphs as the course language, and a banner has
-at most 30 words.
+at most 30 words and names one of the cast. The file may also list `locals`: people the
+dialogues meet in one place each, who are not part of the stories (module 24). A person is listed
+once, and every cast and local name is among the syllabus's `names`. A banner that names nobody
+gives, for instance:
+
+```
+es.a1.u01: banner_en does not name anyone of the cast
+```
 
 ### Checking dialogues
 
@@ -649,6 +656,14 @@ line with a word no skill has taught yet gives, for instance:
 
 ```
 es.a1.u01: "perro" is not taught by this unit
+```
+
+When `stories.yaml` is beside it, the partner must be a person of its cast or one of its locals,
+a local person is the partner of one dialogue only, and your own lines never use the name of a
+person of the cast other than the partner (you are not Pablo when Pablo is Lucía's neighbour):
+
+```
+es.a1.u01: line 2 names Pablo, a person of the cast who is not the partner
 ```
 
 ### A course report: `parley content report`

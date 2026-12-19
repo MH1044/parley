@@ -3,6 +3,10 @@ lang: de
 cast:
   - {name: Anna, about_en: runs a bicycle shop in Hamburg}
   - {name: Tom, about_en: her friend}
+locals:
+  - {name: Maria, about_en: works in a small café in Hamburg}
+  - {name: Sabine, about_en: works in a clothes shop in Hamburg}
+  - {name: Klaus, about_en: works at the desk of a small hotel by the sea}
 glosses:
   der: [the, who]
   die: [the, who]
