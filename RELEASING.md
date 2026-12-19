@@ -16,7 +16,8 @@ About line both report it.
 1. Write the notes: `docs/releases/<version>.md`, with what is new, what is known to be broken, and
    the result of the manual checklist in `docs/TESTING.md` §9 on every platform the release ships
    on. `scripts/check-release-notes <version>` confirms the file exists; the workflow runs it first.
-2. Bump the version in the three places above.
+2. Bump the version in the three places above (and `app/package-lock.json`), and regenerate the
+   one golden that names it: `PARLEY_BLESS=00-scaffold cargo test -p parley-cli --test golden -- 00-scaffold`.
 3. `scripts/verify` green, then commit: `chore(release): v<version>`.
 4. Tag and push: `git tag v<version>`, `git push origin main`, `git push origin v<version>`.
 5. Watch the Release run to completion. A red run is fixed by the next commit and a new tag; a tag
