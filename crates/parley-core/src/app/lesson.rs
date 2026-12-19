@@ -44,6 +44,9 @@ use crate::store::{Store, StoreError};
 pub type AiAccess = Result<Arc<dyn AiClient>, AiError>;
 
 /// The first step of a lesson start: a started lesson, or a call to make first.
+// Made once per lesson start and returned at once, so its size is never copied around; the
+// started lesson is the larger variant on 64-bit Linux and macOS.
+#[allow(clippy::large_enum_variant)]
 pub enum LessonBegin {
     Started(LessonStarted),
     Pending(LessonJob),
