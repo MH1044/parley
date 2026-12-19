@@ -366,6 +366,17 @@ keychain. A settings file that cannot be read gives the default settings and
 says so once. A data file that cannot be opened shows "Parley could not open its data file." with
 **Restore a backup** and **Show details**.
 
+### The quick round
+
+Every fifth lesson of a course (the fifth, tenth and so on, counting finished lessons) ends with a
+Quick round, once you have met at least eight words. Press **Start**: eight words and eight
+meanings show, and a clock counts down 30 seconds. Choose a word and a meaning, in either order;
+a right pair locks, a wrong choice is let go. Keys 1 to 8 choose words and A to H meanings. The
+round ends when all eight are made, when time is up or when you press **Skip**, and **Continue**
+goes on to the lesson end, which says "Quick round: 6 of 8 pairs". A screen reader is told the
+time at the start and at 10 seconds left; with reduced motion asked for, no bar is drawn. The round
+reviews no card, adds no XP and does not count against a perfect lesson.
+
 ### Parley on Android
 
 The phone build is the same app with a touch layout. It is in progress: the code, the narrow layout

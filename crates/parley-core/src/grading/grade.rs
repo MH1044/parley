@@ -1296,6 +1296,7 @@ mod tests {
         let pairs = exercise(Body::MatchPairs {
             pairs: (0..4).map(|i| [format!("t{i}"), format!("e{i}")]).collect(),
             english_order: None,
+            timed_seconds: None,
         });
         let right = Answer::Pairs(vec![[2, 2], [0, 0], [3, 3], [1, 1]]);
         assert_eq!(grade(&c, &pairs, &right).verdict, Verdict::Correct);

@@ -1671,6 +1671,7 @@ fn an_imported_english_order_is_not_kept() {
     let Body::MatchPairs {
         pairs,
         english_order,
+        ..
     } = &played.exercises[4].body
     else {
         panic!("exercise 5 is match_pairs")

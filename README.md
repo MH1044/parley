@@ -256,7 +256,10 @@ cards and built offline from the syllabus with a seeded generator, so the same s
 same lesson on every machine. The lesson header names the skill and your place in it ("Greetings
 · 4 of 12") with **Notes**, which opens the skill's page over the lesson. Fill the gap shows what
 the whole sentence means in English and gives the gap's first letter on request, so it asks for
-recall, not copying. Answers are graded in a fixed order: exact (case, punctuation and
+recall, not copying. One lesson in five ends with a **Quick round**: eight pairs of words you have
+already met to match in 30 seconds, started when you press **Start** and skippable. Running out
+of time never fails the lesson; the round touches no card and earns no XP, and the lesson end
+says how many pairs you made. Answers are graded in a fixed order: exact (case, punctuation and
 spacing never count), a missing or wrong article, an accent slip (almost by default; strict or
 ignore in the settings), one wrong letter in a few long words, then a stored judgement; a free
 translation nothing matches is checked by the AI judge when AI is set up, and otherwise left

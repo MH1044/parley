@@ -162,6 +162,10 @@ pub enum Body {
         pairs: Vec<[String; 2]>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         english_order: Option<Vec<u32>>,
+        /// A quick round (module 22): the seconds it lasts, with eight pairs. Made when a lesson
+        /// starts and never stored, so none on every exercise a lesson or a course pack holds.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        timed_seconds: Option<u32>,
     },
 }
 
@@ -182,6 +186,17 @@ impl Body {
 impl Exercise {
     pub fn kind(&self) -> ExerciseType {
         self.body.kind()
+    }
+
+    /// A quick round (module 22): a timed `match_pairs`, made when a lesson starts.
+    pub fn is_quick_round(&self) -> bool {
+        matches!(
+            self.body,
+            Body::MatchPairs {
+                timed_seconds: Some(_),
+                ..
+            }
+        )
     }
 
     /// The direction of the answer (see [`ExerciseType::direction`]).
@@ -286,6 +301,7 @@ mod tests {
         let pairs = exercise(Body::MatchPairs {
             pairs: vec![["el agua".into(), "water".into()]],
             english_order: None,
+            timed_seconds: None,
         });
         let value = serde_json::to_value(&pairs).unwrap();
         assert_eq!(value["type"], "match_pairs");
@@ -298,6 +314,7 @@ mod tests {
                 ["el té".into(), "tea".into()],
             ],
             english_order: Some(vec![1, 0]),
+            timed_seconds: None,
         });
         let value = serde_json::to_value(&ordered).unwrap();
         assert_eq!(value["english_order"], serde_json::json!([1, 0]));
@@ -357,6 +374,7 @@ mod tests {
         let pairs = exercise(Body::MatchPairs {
             pairs: vec![["a".into(), "x".into()], ["b".into(), "y".into()]],
             english_order: None,
+            timed_seconds: None,
         });
         assert_eq!(pairs.targets(), ["a", "b"]);
         assert_eq!(pairs.prompt(), None);

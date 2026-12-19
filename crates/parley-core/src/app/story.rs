@@ -343,6 +343,7 @@ impl Parley {
             goal_reached_now: goal_crossed(done.daily_xp, xp, goal_xp),
             skill: None,
             unit_complete: None,
+            quick_round: None,
         })
     }
 

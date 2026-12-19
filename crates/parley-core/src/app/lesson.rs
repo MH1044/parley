@@ -312,6 +312,36 @@ struct Shown {
     cost_micros: Option<i64>,
 }
 
+/// The quick round of a lesson that is the fifth, tenth, ... of the language: eight pairs of
+/// vocabulary the learner has met or has just seen in the lesson (module 22); none otherwise, and
+/// none with fewer than eight such words.
+fn quick_round_for(
+    store: &Store,
+    lang: Lang,
+    lesson: &Lesson,
+    rng: &mut dyn Rng,
+) -> Result<Option<crate::exercise::Exercise>, StoreError> {
+    if store.finished_lessons(lang)? % QUICK_ROUND_EVERY != QUICK_ROUND_EVERY - 1 {
+        return Ok(None);
+    }
+    let mut words = store.met_vocabulary(lang)?;
+    for ex in &lesson.exercises {
+        if words.iter().any(|word| word.id == ex.item_id) {
+            continue;
+        }
+        if let Ok(item) = store.item(&ex.item_id)
+            && item.kind == ItemKind::Vocab
+            && !item.retired
+        {
+            words.push(item);
+        }
+    }
+    Ok(crate::exercise::quick_round(&words, rng))
+}
+
+/// One lesson in this many ends with a quick round.
+const QUICK_ROUND_EVERY: u32 = 5;
+
 impl Parley {
     /// Stores `lesson`, starts its run and says what to show. Every `match_pairs` without a usable
     /// English order (an AI or course-pack exercise, or a lesson stored before exercises carried
@@ -341,7 +371,12 @@ impl Parley {
                 .find(|(_, skill)| skill.id == lesson.skill_id)
                 .map(|(_, skill)| skill.title.clone())
         });
-        let run = LessonRun::start_lesson(store, &lesson, &id, clock)?;
+        let mut run = LessonRun::start_lesson(store, &lesson, &id, clock)?;
+        // Every fifth lesson ends with a quick round (module 22), made now and never stored.
+        if learn && let Some(round) = quick_round_for(store, lang, &lesson, rng)? {
+            run.add_quick_round(round.clone());
+            lesson.exercises.push(round);
+        }
         if let Some(micros) = shown.cost_micros {
             store.add_session_cost(&id, micros)?;
         }
@@ -1290,6 +1325,7 @@ mod tests {
             body: Body::MatchPairs {
                 pairs: pairs.clone(),
                 english_order,
+                timed_seconds: None,
             },
         };
         // As a course pack or an earlier version stored them: no order, the pairs' own order, an

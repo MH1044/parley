@@ -278,7 +278,15 @@ fn check_answers(ex: &Exercise, lang: Lang) -> Result<(), CheckFailure> {
             }
             Ok(())
         }
-        Body::MatchPairs { pairs, .. } => {
+        Body::MatchPairs {
+            pairs,
+            timed_seconds,
+            ..
+        } => {
+            // A quick round is made when a lesson starts (module 22), never written or stored.
+            if timed_seconds.is_some() {
+                return Err(answers("a lesson holds no timed match_pairs"));
+            }
             if !(4..=5).contains(&pairs.len()) {
                 return Err(answers("match_pairs needs 4 or 5 pairs"));
             }
@@ -567,12 +575,19 @@ mod tests {
                     .map(|(t, e)| [t.to_string(), e.to_string()])
                     .collect(),
                 english_order: None,
+                timed_seconds: None,
             })
         };
         assert_eq!(check(&pairs(4), &[], &[]), Ok(()));
         assert_eq!(check(&pairs(5), &[], &[]), Ok(()));
         assert_eq!(check(&pairs(3), &[], &[]).unwrap_err().rule(), "L6");
         assert_eq!(check(&pairs(6), &[], &[]).unwrap_err().rule(), "L6");
+        // A quick round is made when a lesson starts and never written (module 22).
+        let mut timed = pairs(4);
+        if let Body::MatchPairs { timed_seconds, .. } = &mut timed.body {
+            *timed_seconds = Some(30);
+        }
+        assert_eq!(check(&timed, &[], &[]).unwrap_err().rule(), "L6");
     }
 
     #[test]

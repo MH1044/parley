@@ -80,6 +80,16 @@ export default function Summary({
           {t('summary.perfect_bonus', { n: summary.perfect_bonus ?? 0 })}
         </p>
       )}
+      {summary.quick_round && (
+        <p className="quick-result">
+          {summary.quick_round.matched === summary.quick_round.pairs
+            ? t('summary.quick_all', { pairs: summary.quick_round.pairs })
+            : t('summary.quick_some', {
+                matched: summary.quick_round.matched,
+                pairs: summary.quick_round.pairs,
+              })}
+        </p>
+      )}
       <p>
         {perfect
           ? t('summary.perfect', { correct: summary.correct, checked: summary.checked })

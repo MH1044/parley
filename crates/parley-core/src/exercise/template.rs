@@ -12,6 +12,7 @@ use crate::content::{
 use crate::env::{Rng, below, shuffle};
 use crate::grading::normalise;
 use crate::grading::normalise::words;
+use crate::store::ItemRow;
 
 /// What the generator draws on.
 #[derive(Clone, Copy, Debug)]
@@ -255,6 +256,60 @@ fn match_pairs(item: &Item, ctx: &TemplateCtx, rng: &mut dyn Rng) -> Option<Body
     Some(Body::MatchPairs {
         pairs,
         english_order,
+        timed_seconds: None,
+    })
+}
+
+/// How many pairs a quick round shows, and how long it lasts (module 22).
+pub const QUICK_ROUND_PAIRS: usize = 8;
+pub const QUICK_ROUND_SECONDS: u32 = 30;
+
+/// A quick round (module 22): a timed `match_pairs` of eight pairs drawn from `words`, the
+/// vocabulary the learner has met, with distinct targets and glosses on each side, and the order
+/// the English sides are shown in. Its id is `q1`, its item the first pair's. Fewer than eight
+/// usable words: none.
+pub fn quick_round(words: &[ItemRow], rng: &mut dyn Rng) -> Option<Exercise> {
+    let mut candidates: Vec<&ItemRow> = words
+        .iter()
+        .filter(|word| word.kind == ItemKind::Vocab && !word.retired)
+        .collect();
+    shuffle(&mut candidates, rng);
+    let mut pairs: Vec<[String; 2]> = Vec::new();
+    let mut item_ids: Vec<&str> = Vec::new();
+    let mut seen: Vec<(String, String)> = Vec::new();
+    for word in candidates {
+        let Some(gloss) = word.en.first() else {
+            continue;
+        };
+        let target = normalise(word.lang, &word.target);
+        let english = normalise(word.lang, gloss);
+        if target.is_empty()
+            || english.is_empty()
+            || seen.iter().any(|(t, e)| *t == target || *e == english)
+        {
+            continue;
+        }
+        seen.push((target, english));
+        pairs.push([word.target.clone(), gloss.clone()]);
+        item_ids.push(&word.id);
+        if pairs.len() == QUICK_ROUND_PAIRS {
+            break;
+        }
+    }
+    if pairs.len() < QUICK_ROUND_PAIRS {
+        return None;
+    }
+    let english_order = Some(english_order(pairs.len(), rng));
+    Some(Exercise {
+        id: "q1".to_string(),
+        item_id: item_ids[0].to_string(),
+        facet: ExerciseType::MatchPairs.facet(),
+        origin: Origin::Template,
+        body: Body::MatchPairs {
+            pairs,
+            english_order,
+            timed_seconds: Some(QUICK_ROUND_SECONDS),
+        },
     })
 }
 
@@ -314,6 +369,7 @@ pub fn give_english_order(ex: &mut Exercise, rng: &mut dyn Rng) {
     if let Body::MatchPairs {
         pairs,
         english_order: order,
+        ..
     } = &mut ex.body
         && !order
             .as_deref()
@@ -689,6 +745,7 @@ mod tests {
         let Body::MatchPairs {
             pairs,
             english_order,
+            ..
         } = &ex.body
         else {
             panic!()
@@ -781,6 +838,7 @@ mod tests {
             body: Body::MatchPairs {
                 pairs: pairs.clone(),
                 english_order,
+                timed_seconds: None,
             },
         };
         for given in [

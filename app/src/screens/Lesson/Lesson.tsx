@@ -42,6 +42,7 @@ import { VoiceContext } from '../../components/voice'
 import { playSamples } from '../../sound/play'
 import { chime, goalChime, tick, tone } from '../../sound/tones'
 import ResultSheet, { type ExplainView } from '../../components/ResultSheet'
+import QuickRound from '../../components/QuickRound'
 import { languageName, t } from '../../strings'
 import ExerciseView from './ExerciseView'
 import Summary from './Summary'
@@ -197,6 +198,8 @@ export default function Lesson({
   const quitTitle = useId()
 
   const exercise = exercises[index]
+  // The lesson's quick round, a timed match the pairs with its own screen (module 22).
+  const quick = exercise?.type === 'match_pairs' && exercise.timed_seconds !== undefined
   // A new verb's forms, above its first exercise of the lesson (added after testing).
   const formCard = exercise
     ? (started.form_cards ?? []).find(
@@ -679,6 +682,31 @@ export default function Lesson({
     }
   }
 
+  /**
+   * The quick round is over: the pairs made are sent (none made, nothing is sent) and the lesson
+   * goes on to its end (module 22).
+   */
+  async function finishQuickRound(made: number[]) {
+    if (busy || !exercise) return
+    if (made.length > 0) {
+      setBusy(true)
+      try {
+        await exerciseSubmit(
+          started.session_id,
+          exercise.id,
+          { pairs: made.map((word): [number, number] => [word, word]) },
+          Math.max(0, Date.now() - shownAt.current),
+          false,
+        )
+      } catch {
+        // The round is a game: a pair count that could not be kept changes nothing.
+      } finally {
+        setBusy(false)
+      }
+    }
+    goTo(after(index, listenOff, speakOff))
+  }
+
   async function finish() {
     setBusy(true)
     setError(null)
@@ -777,7 +805,8 @@ export default function Lesson({
         }
         return
       }
-      if (busy || !exercise) return
+      // The quick round reads its own keys.
+      if (busy || !exercise || quick) return
       const target = event.target
       const typing =
         target instanceof HTMLTextAreaElement ||
@@ -915,7 +944,16 @@ export default function Lesson({
         </aside>
       )}
       {index === 0 && started.ai_error && <AiBanner error={started.ai_error} />}
-      {exercise ? (
+      {exercise && quick && exercise.type === 'match_pairs' ? (
+        <QuickRound
+          key={exercise.id}
+          pairs={exercise.pairs}
+          order={exercise.english_order}
+          seconds={exercise.timed_seconds ?? 30}
+          paused={quitting || notes !== null || setup}
+          onDone={(made) => void finishQuickRound(made)}
+        />
+      ) : exercise ? (
         <ExerciseView
           key={exercise.id}
           exercise={exercise}
@@ -973,7 +1011,7 @@ export default function Lesson({
           {error}
         </p>
       )}
-      {checking || grade ? (
+      {!quick && (checking || grade) ? (
         // One sheet throughout: "Checking…" turns into the verdict in place.
         <ResultSheet
           grade={grade}
@@ -1011,6 +1049,7 @@ export default function Lesson({
           line naming the keys, then the answer's main button, Check until the answer is graded
           and Continue after, always in the same place. The two are separate elements (keyed), so
           a Check pressed with the mouse never leaves Continue focused. */}
+      {!quick && (
       <div className="action-bar">
         <p className="keys">
           {exercise?.type === 'match_pairs'
@@ -1047,6 +1086,7 @@ export default function Lesson({
           </button>
         )}
       </div>
+      )}
       {panel && (
         <AiPanel
           feature={panel}

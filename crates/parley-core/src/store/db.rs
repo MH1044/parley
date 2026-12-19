@@ -1231,6 +1231,33 @@ impl Store {
         Ok(rows.collect::<Result<Vec<_>, _>>()?)
     }
 
+    /// How many lesson sessions of `lang` were finished (module 22: every fifth lesson has a
+    /// quick round).
+    pub fn finished_lessons(&self, lang: Lang) -> Result<u32, StoreError> {
+        let count: i64 = self.conn.query_row(
+            "SELECT COUNT(*) FROM sessions
+             WHERE lang = ?1 AND kind = 'lesson' AND ended_at IS NOT NULL",
+            [lang.as_str()],
+            |row| row.get(0),
+        )?;
+        Ok(u32::try_from(count).unwrap_or(u32::MAX))
+    }
+
+    /// The vocabulary the learner has met in `lang`: items of kind vocabulary, not retired, that
+    /// have a card, in item id order (module 22: the quick round's pairs).
+    pub fn met_vocabulary(&self, lang: Lang) -> Result<Vec<ItemRow>, StoreError> {
+        let mut statement = self.conn.prepare(
+            "SELECT i.id FROM items i
+             WHERE i.lang = ?1 AND i.kind = 'vocab' AND i.retired = 0
+               AND EXISTS (SELECT 1 FROM cards c WHERE c.item_id = i.id)
+             ORDER BY i.id",
+        )?;
+        let ids = statement
+            .query_map([lang.as_str()], |row| row.get::<_, String>(0))?
+            .collect::<Result<Vec<_>, _>>()?;
+        ids.iter().map(|id| self.item(id)).collect()
+    }
+
     /// The AI summaries of the newest lessons a provider wrote, newest first, at most `limit`.
     pub fn recent_ai_lessons(
         &self,

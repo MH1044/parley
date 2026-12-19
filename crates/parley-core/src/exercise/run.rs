@@ -132,6 +132,28 @@ pub struct LessonSummary {
     /// The XP a finished lesson with no wrong answer earns on top (already in `xp`): "+5 perfect
     /// bonus" at the lesson end (Top 25 #18 of the test report); 0 otherwise.
     pub perfect_bonus: u32,
+    /// The quick round of this lesson, when it was played (module 22); left out of the JSON
+    /// otherwise.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub quick_round: Option<QuickRoundResult>,
+}
+
+/// How a quick round went: the pairs made out of the pairs it showed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct QuickRoundResult {
+    pub matched: u32,
+    pub pairs: u32,
+}
+
+/// The pairs of `given` that are right (`[i, i]`, each once, `i` below `pairs`).
+fn right_pairs(pairs: usize, given: &[[u32; 2]]) -> u32 {
+    let mut seen = vec![false; pairs];
+    for [word, meaning] in given {
+        if word == meaning && (*word as usize) < pairs {
+            seen[*word as usize] = true;
+        }
+    }
+    seen.into_iter().filter(|made| *made).count() as u32
 }
 
 /// One line of a lesson end's word lists: "la veste: jacket". The runner gives the item id; the
@@ -358,6 +380,9 @@ impl LessonRun {
         if self.answered[index].is_some() {
             return Err(RunError::AlreadyChecked);
         }
+        if self.exercises[index].is_quick_round() {
+            return self.quick_round_answer(index, sub);
+        }
         let empty = match &sub.answer {
             Answer::Text(text) => normalise(self.lang, text).is_empty(),
             Answer::Pairs(pairs) => pairs.is_empty(),
@@ -387,7 +412,9 @@ impl LessonRun {
         if self.answered[index].is_some() {
             return Err(RunError::AlreadyChecked);
         }
-        if matches!(self.exercises[index].body, Body::Speak { .. }) {
+        if matches!(self.exercises[index].body, Body::Speak { .. })
+            || self.exercises[index].is_quick_round()
+        {
             return Err(RunError::NotAvailable);
         }
         let sub = Submission {
@@ -397,6 +424,63 @@ impl LessonRun {
             used_hint: false,
         };
         self.record(store, forms, settings, index, &sub, clock)
+    }
+
+    /// Adds the lesson's quick round (module 22) after its last exercise. It reviews no card and is
+    /// left out of every count a run keeps.
+    pub fn add_quick_round(&mut self, round: Exercise) {
+        self.exercises.push(round);
+        self.answered.push(None);
+    }
+
+    /// The answers that count: a quick round is never one of them.
+    fn counted(&self) -> impl Iterator<Item = &Answered> {
+        self.exercises
+            .iter()
+            .zip(&self.answered)
+            .filter(|(ex, _)| !ex.is_quick_round())
+            .filter_map(|(_, answered)| answered.as_ref())
+    }
+
+    /// A quick round's answer: the right pairs made, counted. All of them is `correct`, fewer
+    /// `almost` with "{n} of {pairs} pairs"; no card is introduced or reviewed and no XP is
+    /// earned, so a round that ran out of time costs the lesson nothing.
+    fn quick_round_answer(&mut self, index: usize, sub: &Submission) -> Result<Grade, RunError> {
+        let Body::MatchPairs { pairs, .. } = &self.exercises[index].body else {
+            return Err(RunError::NotAvailable);
+        };
+        let Answer::Pairs(given) = &sub.answer else {
+            return Err(RunError::NotAvailable);
+        };
+        if given.is_empty() {
+            return Err(RunError::EmptyAnswer);
+        }
+        let matched = right_pairs(pairs.len(), given) as usize;
+        let all = matched == pairs.len();
+        let graded = Grade {
+            verdict: if all {
+                Verdict::Correct
+            } else {
+                Verdict::Almost
+            },
+            tags: Vec::new(),
+            message: Some(format!("{matched} of {} pairs", pairs.len())),
+            corrected: None,
+            words: Vec::new(),
+            rating: None,
+            explanation: None,
+            expected: None,
+            judge_error: None,
+            feedback: None,
+        };
+        self.answered[index] = Some(Answered {
+            answer: sub.answer.clone(),
+            response_ms: sub.response_ms,
+            used_hint: false,
+            grade: graded.clone(),
+            judge_tags: Vec::new(),
+        });
+        Ok(graded)
     }
 
     /// Grades `sub` against exercise `index` and reviews its card with the verdict's rating.
@@ -838,9 +922,7 @@ impl LessonRun {
     /// the skill's lesson count.
     pub fn quit(self, store: &mut Store, settings: &RunSettings) -> Result<LessonPaused, RunError> {
         let verdicts: Vec<Verdict> = self
-            .answered
-            .iter()
-            .flatten()
+            .counted()
             .map(|answered| answered.grade.verdict)
             .collect();
         let correct = verdicts.iter().filter(|v| **v == Verdict::Correct).count() as u32;
@@ -882,9 +964,7 @@ impl LessonRun {
         clock: &dyn Clock,
     ) -> Result<LessonSummary, RunError> {
         let verdicts: Vec<Verdict> = self
-            .answered
-            .iter()
-            .flatten()
+            .counted()
             .map(|answered| answered.grade.verdict)
             .collect();
         let correct = verdicts.iter().filter(|v| **v == Verdict::Correct).count() as u32;
@@ -908,6 +988,22 @@ impl LessonRun {
             verdicts,
             finished: true,
         });
+        let quick_round = self
+            .exercises
+            .iter()
+            .zip(&self.answered)
+            .find_map(|(ex, answered)| {
+                let (Body::MatchPairs { pairs, .. }, Some(answered)) = (&ex.body, answered) else {
+                    return None;
+                };
+                let Answer::Pairs(given) = &answered.answer else {
+                    return None;
+                };
+                ex.is_quick_round().then(|| QuickRoundResult {
+                    matched: right_pairs(pairs.len(), given),
+                    pairs: pairs.len() as u32,
+                })
+            });
         let learned: Vec<WordLine> = self.introduced.iter().map(|id| WordLine::of(id)).collect();
         let mut to_watch: Vec<WordLine> = Vec::new();
         for (ex, answered) in self.exercises.iter().zip(&self.answered) {
@@ -935,7 +1031,11 @@ impl LessonRun {
             correct: right,
             checked: exercises - unchecked,
             unchecked,
-            total: self.exercises.len() as u32,
+            total: self
+                .exercises
+                .iter()
+                .filter(|ex| !ex.is_quick_round())
+                .count() as u32,
             streak: done.streak.length,
             freezes: done.streak.freezes,
             record_week: done.record_week,
@@ -950,6 +1050,7 @@ impl LessonRun {
             practice_minutes,
             freeze_earned: done.freeze_earned,
             perfect_bonus,
+            quick_round,
         })
     }
 }
@@ -1764,6 +1865,7 @@ mod tests {
                 freeze_earned: false,
                 // "Buenos dias" was almost, not wrong, so the lesson had no wrong answer.
                 perfect_bonus: 5,
+                quick_round: None,
             }
         );
         let mut run = LessonRun::start_lesson(&mut store, &lesson(1), "s2", &clock).unwrap();

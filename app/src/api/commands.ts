@@ -400,6 +400,8 @@ export type Exercise = ExerciseBase &
         pairs: [string, string][]
         /** The order the English sides are shown in: pair indexes, never 0, 1, 2, … */
         english_order?: number[]
+        /** A quick round (module 22): the seconds it lasts, with eight pairs. */
+        timed_seconds?: number
       }
   )
 
@@ -602,6 +604,8 @@ export interface LessonSummary {
   freeze_earned?: boolean
   /** The XP a lesson with no wrong answer earned on top (already in xp): "+5 perfect bonus". */
   perfect_bonus?: number
+  /** The quick round of this lesson, when it was played (module 22). */
+  quick_round?: { matched: number; pairs: number }
 }
 
 /** A lesson's skill at its end (module 15). */

@@ -177,6 +177,7 @@ fn build(
                     .map(|item| [item.target.clone(), item.en[0].clone()])
                     .collect(),
                 english_order: Some(english_order(PAIRS, rng)),
+                timed_seconds: None,
             };
             Some(Built {
                 exercise: exercise(n, &chosen[0].id, kind, body),

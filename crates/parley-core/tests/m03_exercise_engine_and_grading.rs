@@ -277,6 +277,7 @@ fn pairs(id: &str, item_id: &str, pairs: &[(&str, &str)]) -> Exercise {
                 .map(|(target, en)| [target.to_string(), en.to_string()])
                 .collect(),
             english_order: None,
+            timed_seconds: None,
         },
     )
 }
@@ -3188,6 +3189,7 @@ fn match_pairs_never_shows_the_english_in_the_order_of_the_words() {
                     let Body::MatchPairs {
                         pairs,
                         english_order,
+                        ..
                     } = &ex.body
                     else {
                         continue;

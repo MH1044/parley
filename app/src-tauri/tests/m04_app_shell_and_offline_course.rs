@@ -426,7 +426,10 @@ fn answer_all(app: &mut Parley, run: &LessonStarted, one_wrong: bool) -> Vec<Ver
         };
         let grade = ok(app.exercise_submit(&run.session_id, &ex.id, &answer, Some(4_000), false));
         assert_eq!(grade.verdict, expected, "{}", show(ex));
-        verdicts.push(grade.verdict);
+        // A quick round (module 22, every fifth lesson) counts in no total and earns no XP.
+        if !ex.is_quick_round() {
+            verdicts.push(grade.verdict);
+        }
     }
     verdicts
 }
