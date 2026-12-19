@@ -21,6 +21,7 @@ use serde::{Deserialize, Serialize};
 use unicode_normalization::UnicodeNormalization;
 
 pub mod checklist;
+pub mod dialogues;
 pub mod forms;
 pub mod items;
 pub mod lock;
@@ -36,6 +37,10 @@ pub mod validate;
 pub mod wiktextract;
 
 pub use checklist::{Checklist, ChecklistEntry, EntryKind, check_checklist, load_checklist};
+pub use dialogues::{
+    Dialogue, DialogueContext, DialogueLine, DialogueView, Dialogues, Line, Spoken,
+    parse_dialogues, validate_dialogues,
+};
 pub use forms::{FormRow, Forms};
 pub use items::{Accepted, Item, ItemKind, TaughtForms, derive_items};
 pub use lock::{IdsLock, LockReport, lock_items};

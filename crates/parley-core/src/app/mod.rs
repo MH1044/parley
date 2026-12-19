@@ -18,8 +18,8 @@ use crate::api::{self, AppInfo, CacheCleared, ExportSummary, ImportReport, Launc
 use crate::audio::{Audio, MediaOpener, NoMedia, Platform, Speaking};
 use crate::backup::{Backup, BackupError, parse_backup};
 use crate::content::{
-    Forms, Item, Lang, Numbers, Stories, Syllabus, derive_items, load_number_words, load_numbers,
-    parse_stories, parse_syllabus,
+    Dialogues, Forms, Item, Lang, Numbers, Stories, Syllabus, derive_items, load_number_words,
+    load_numbers, parse_dialogues, parse_stories, parse_syllabus,
 };
 use crate::env::{Clock, Fs, FsError, Net, Rng};
 use crate::error::{AppError, ErrorCode};
@@ -34,6 +34,7 @@ use crate::store::{Store, StoreError};
 mod audio;
 mod conversation;
 mod course;
+mod dialogue;
 mod judge;
 mod lesson;
 mod media;
@@ -82,6 +83,9 @@ pub struct CourseFiles {
     pub numbers_yaml: Option<String>,
     /// `content/<lang>/stories.yaml`, the course's written stories (module 19), when it has them.
     pub stories_yaml: Option<String>,
+    /// `content/<lang>/dialogues.yaml`, the course's two-voice dialogues (module 23), when it has
+    /// them.
+    pub dialogues_yaml: Option<String>,
 }
 
 /// Where the app keeps its data and what it ships with.
@@ -117,6 +121,9 @@ pub(crate) struct Course {
     /// The written stories (module 19); none for a course without the file, or whose file does
     /// not parse (`parley content validate` keeps the shipped ones valid).
     pub stories: Option<Stories>,
+    /// The two-voice dialogues (module 23); none for a course without the file, or whose file
+    /// does not parse.
+    pub dialogues: Option<Dialogues>,
 }
 
 impl Course {
@@ -133,6 +140,11 @@ impl Course {
             .as_deref()
             .and_then(|text| parse_stories("stories.yaml", text).ok())
             .filter(|stories| stories.lang == syllabus.lang);
+        let dialogues = files
+            .dialogues_yaml
+            .as_deref()
+            .and_then(|text| parse_dialogues("dialogues.yaml", text).ok())
+            .filter(|dialogues| dialogues.lang == syllabus.lang);
         Some(Course {
             syllabus,
             forms,
@@ -140,6 +152,7 @@ impl Course {
             number_words,
             items,
             stories,
+            dialogues,
         })
     }
 }
@@ -786,6 +799,7 @@ pub(crate) mod test_support {
                 forms_tsv: example_forms_tsv(),
                 numbers_yaml: None,
                 stories_yaml: None,
+                dialogues_yaml: None,
             },
         );
         Config {

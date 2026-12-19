@@ -135,7 +135,7 @@ fn shape(cefr: Cefr, a1_index: Option<usize>) -> Shape {
 }
 
 /// Words as module 07's check S4 counts them.
-fn word_count(lang: Lang, text: &str) -> usize {
+pub(super) fn word_count(lang: Lang, text: &str) -> usize {
     normalise(lang, text).unicode_words().count()
 }
 
@@ -144,13 +144,17 @@ const BANNER_WORDS: usize = 30;
 
 /// What a story may use: the taught forms of every skill up to and including its unit, the known
 /// words of the syllabus, and the story's own new words.
-struct Vocabulary<'a> {
-    known: Known,
+pub(super) struct Vocabulary<'a> {
+    pub(super) known: Known,
     taught: Vec<(TaughtForms, &'a super::syllabus::Lemma)>,
 }
 
 impl<'a> Vocabulary<'a> {
-    fn up_to(syllabus: &'a Syllabus, numbers: &[String], unit_index: usize) -> Vocabulary<'a> {
+    pub(super) fn up_to(
+        syllabus: &'a Syllabus,
+        numbers: &[String],
+        unit_index: usize,
+    ) -> Vocabulary<'a> {
         let taught = syllabus.units[..=unit_index]
             .iter()
             .flat_map(|unit| unit.skills.iter())
@@ -170,7 +174,7 @@ impl<'a> Vocabulary<'a> {
             .map(|(_, lemma)| *lemma)
     }
 
-    fn is_taught(&self, token: &Token) -> bool {
+    pub(super) fn is_taught(&self, token: &Token) -> bool {
         self.lemma_of(token).is_some()
     }
 }
@@ -193,7 +197,7 @@ fn gloss_of<'g>(glosses: &'g BTreeMap<String, Vec<String>>, token: &Token) -> Op
         .or_else(|| token.lemma_keys.iter().find_map(|key| lookup(key)))
 }
 
-fn language_name(lang: Lang) -> &'static str {
+pub(super) fn language_name(lang: Lang) -> &'static str {
     crate::api::language_name(lang)
 }
 

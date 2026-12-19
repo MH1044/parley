@@ -197,6 +197,19 @@ impl Parley {
                     unit_title: unit.title.clone(),
                 });
             }
+            // The unit's two-voice dialogue opens under the written story's rule (module 23).
+            let has_dialogue = course
+                .dialogues
+                .as_ref()
+                .is_some_and(|all| all.dialogues.iter().any(|d| d.unit == unit.id));
+            let dialogue = skills
+                .last()
+                .filter(|_| has_dialogue)
+                .map(|last| PathStory {
+                    skill_id: last.id.clone(),
+                    available: last.tested_out
+                        || matches!(last.state, SkillState::Practised | SkillState::Mastered),
+                });
             units.push(PathUnit {
                 id: unit.id.clone(),
                 n: index + 1,
@@ -206,6 +219,7 @@ impl Parley {
                 story,
                 banner: written.map(|story| story.banner_en.clone()),
                 written_story,
+                dialogue,
             });
         }
         let today = local_date(clock);

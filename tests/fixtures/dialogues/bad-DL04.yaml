@@ -1,0 +1,26 @@
+# Two dialogues over tests/fixtures/seed-course/es/ (module 23): hand-written for the tests,
+# dedicated to the public domain (CC0).
+# Intended outcome: see tests/fixtures/dialogues/README.md.
+schema: parley.dialogues/1
+lang: es
+dialogues:
+  - unit: es.a1.u01
+    status: unreviewed
+    date: "2026-12-19"
+    partner: Ana
+    title: "Mucho gusto"
+    title_en: "Pleased to meet you"
+    setting_en: "You meet Ana, who runs a small café in Sevilla."
+    lines:
+      - {target: "¡Hola! Me llamo Ana. ¿Y usted?", en: "Hello! My name is Ana. And you?"}
+      - target: "Hola, Ana. Me llamo Pablo."
+        en: "Hello, Ana. My name is Pablo."
+        wrong:
+          - {target: "Adiós, Ana, gracias.", en: "Goodbye, Ana, thank you."}
+          - {target: "Hablo inglés y español.", en: "I speak English and Spanish."}
+      - {target: "Mucho gusto. ¿Habla usted español?", en: "Pleased to meet you. Do you speak Spanish?"}
+      - target: "Sí, hablo español y también inglés."
+        en: "Yes, I speak Spanish and also English."
+        wrong:
+          - {target: "Muy bien, gracias. ¿Y usted?", en: "Very well, thank you. And you?"}
+          - {target: "Mi número de teléfono es el cinco, dos, tres.", en: "My phone number is five, two, three."}

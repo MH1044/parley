@@ -174,7 +174,7 @@ pub(super) fn cannot_play() -> AppError {
     )
 }
 
-fn no_voice(lang: Lang) -> AppError {
+pub(super) fn no_voice(lang: Lang) -> AppError {
     AppError::new(
         ErrorCode::NoVoice,
         no_voice_message(lang, Platform::current()),
@@ -186,7 +186,7 @@ fn not_in_progress() -> AppError {
 }
 
 /// The text to read, trimmed: neither empty nor longer than 500 characters.
-fn checked_text(text: &str) -> Result<&str, AppError> {
+pub(super) fn checked_text(text: &str) -> Result<&str, AppError> {
     let text = text.trim();
     if text.is_empty() {
         return Err(no_text());
@@ -198,7 +198,7 @@ fn checked_text(text: &str) -> Result<&str, AppError> {
 }
 
 /// The OS voice spoke.
-fn spoken_by_os() -> TtsPlayed {
+pub(super) fn spoken_by_os() -> TtsPlayed {
     TtsPlayed {
         source: VoiceSource::Os,
         cached: false,

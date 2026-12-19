@@ -1,0 +1,167 @@
+# The two-voice dialogues of the French course (module 23): one four-line dialogue for each A1
+# unit. The partner speaks, the learner picks their reply from three, twice. Every word is taught by
+# its unit or an earlier one, a function word, a name or a number; the wrong lines are correct
+# sentences that do not fit here. Original text under the course content's licence (CC BY-SA 4.0).
+schema: parley.dialogues/1
+lang: fr
+dialogues:
+  - unit: fr.a1.u01
+    status: unreviewed
+    date: "2026-12-19"
+    partner: Camille
+    title: "Première rencontre"
+    title_en: "Meeting for the first time"
+    setting_en: "You meet Camille, who runs a small café in Lyon."
+    lines:
+      - {target: "Bonjour ! Je m'appelle Camille. Et vous ?", en: "Hello! My name is Camille. And you?"}
+      - target: "Bonjour Camille, je m'appelle Paul."
+        en: "Hello Camille, my name is Paul."
+        wrong:
+          - {target: "Au revoir Camille, merci.", en: "Goodbye Camille, thank you."}
+          - {target: "Je parle un peu français.", en: "I speak a little French."}
+      - {target: "Paul, vous parlez français ?", en: "Paul, do you speak French?"}
+      - target: "Oui, je parle un peu français."
+        en: "Yes, I speak a little French."
+        wrong:
+          - {target: "Ça va très bien, merci.", en: "I am very well, thank you."}
+          - {target: "J'habite à Lyon, et vous ?", en: "I live in Lyon, and you?"}
+  - unit: fr.a1.u02
+    status: unreviewed
+    date: "2026-12-19"
+    partner: Hugo
+    title: "Une journée libre"
+    title_en: "A free day"
+    setting_en: "Hugo, Camille's brother, calls you in the morning."
+    lines:
+      - {target: "Salut ! Tu travailles aujourd'hui ?", en: "Hi! Are you working today?"}
+      - target: "Non, aujourd'hui je regarde un film."
+        en: "No, today I am watching a film."
+        wrong:
+          - {target: "Oui, j'adore le football.", en: "Yes, I love football."}
+          - {target: "Mon chat aime la musique.", en: "My cat likes music."}
+      - {target: "Moi, je préfère le football. Et toi ?", en: "I prefer football. And you?"}
+      - target: "Moi, j'aime la musique."
+        en: "I like music."
+        wrong:
+          - {target: "Non, je n'aime pas le sport.", en: "No, I do not like sport."}
+          - {target: "Je m'appelle Paul, enchanté.", en: "My name is Paul, pleased to meet you."}
+  - unit: fr.a1.u03
+    status: unreviewed
+    date: "2026-12-19"
+    partner: Camille
+    title: "Au café"
+    title_en: "At the café"
+    setting_en: "You are at the counter of Camille's café in Lyon."
+    lines:
+      - {target: "Bonjour ! Vous voulez un café ou un thé ?", en: "Hello! Would you like a coffee or a tea?"}
+      - target: "Un café, s'il vous plaît."
+        en: "A coffee, please."
+        wrong:
+          - {target: "L'addition, s'il vous plaît.", en: "The bill, please."}
+          - {target: "Je m'appelle Paul, enchanté.", en: "My name is Paul, pleased to meet you."}
+      - {target: "Voilà ! Vous voulez aussi du gâteau ?", en: "Here you go! Would you like some cake too?"}
+      - target: "Oui, un gâteau au chocolat, s'il vous plaît."
+        en: "Yes, a chocolate cake, please."
+        wrong:
+          - {target: "Le café est très chaud, merci.", en: "The coffee is very hot, thank you."}
+          - {target: "Un thé, s'il vous plaît.", en: "A tea, please."}
+  - unit: fr.a1.u04
+    status: unreviewed
+    date: "2026-12-19"
+    partner: Marie
+    title: "Dans la rue"
+    title_en: "In the street"
+    setting_en: "You are lost in the middle of town. Marie stops to talk to you."
+    lines:
+      - {target: "Bonjour ! Je peux vous aider ?", en: "Hello! Can I help you?"}
+      - target: "Pardon, où est la gare, s'il vous plaît ?"
+        en: "Excuse me, where is the station, please?"
+        wrong:
+          - {target: "Oui, j'aime beaucoup le musée.", en: "Yes, I like the museum a lot."}
+          - {target: "Je travaille dans une banque, merci.", en: "I work in a bank, thank you."}
+      - {target: "Vous tournez à gauche et vous continuez tout droit.", en: "You turn left and you carry straight on."}
+      - target: "C'est loin à pied ?"
+        en: "Is it far on foot?"
+        wrong:
+          - {target: "Il y a un bon restaurant ici.", en: "There is a good restaurant here."}
+          - {target: "Je m'appelle Hugo, enchanté.", en: "My name is Hugo, pleased to meet you."}
+  - unit: fr.a1.u05
+    status: unreviewed
+    date: "2026-12-19"
+    partner: Marie
+    title: "Dans un magasin"
+    title_en: "In a shop"
+    setting_en: "You are in a clothes shop. Marie works there."
+    lines:
+      - {target: "Bonjour ! Vous cherchez quelque chose ?", en: "Hello! Are you looking for something?"}
+      - target: "Oui, je cherche une veste noire."
+        en: "Yes, I am looking for a black jacket."
+        wrong:
+          - {target: "Je prends un café, s'il vous plaît.", en: "I will have a coffee, please."}
+          - {target: "Le train est très loin d'ici.", en: "The train is very far from here."}
+      - {target: "Voilà ! Elle coûte trente euros.", en: "Here you are! It costs thirty euros."}
+      - target: "Je peux l'essayer ?"
+        en: "Can I try it on?"
+        wrong:
+          - {target: "Il y a du fromage et du pain ici.", en: "There is cheese and bread here."}
+          - {target: "J'adore le football et la musique.", en: "I love football and music."}
+  - unit: fr.a1.u06
+    status: unreviewed
+    date: "2026-12-19"
+    partner: Hugo
+    title: "Ta famille"
+    title_en: "Your family"
+    setting_en: "Hugo asks you about your family."
+    lines:
+      - {target: "Salut ! Tu as des frères et des sœurs ?", en: "Hi! Do you have brothers and sisters?"}
+      - target: "J'ai un frère et une sœur."
+        en: "I have a brother and a sister."
+        wrong:
+          - {target: "Ma maison a un grand jardin.", en: "My house has a big garden."}
+          - {target: "Ma mère habite à Paris.", en: "My mother lives in Paris."}
+      - {target: "Ils habitent avec toi ?", en: "Do they live with you?"}
+      - target: "Non, ma sœur habite à Paris."
+        en: "No, my sister lives in Paris."
+        wrong:
+          - {target: "Oui, j'ai deux chiens et un chat.", en: "Yes, I have two dogs and a cat."}
+          - {target: "Mon père travaille dans une école.", en: "My father works in a school."}
+  - unit: fr.a1.u07
+    status: unreviewed
+    date: "2026-12-19"
+    partner: Camille
+    title: "Le matin"
+    title_en: "In the morning"
+    setting_en: "Camille asks about your mornings."
+    lines:
+      - {target: "Salut ! Tu te lèves tôt le matin ?", en: "Hi! Do you get up early in the morning?"}
+      - target: "Oui, je me lève à sept heures."
+        en: "Yes, I get up at seven."
+        wrong:
+          - {target: "Mon appartement est près de la gare.", en: "My flat is near the station."}
+          - {target: "Il est midi, au revoir !", en: "It is noon, goodbye!"}
+      - {target: "Moi, je me lève tard le samedi. Et toi ?", en: "I get up late on Saturdays. And you?"}
+      - target: "Le dimanche, je dors beaucoup."
+        en: "On Sundays I sleep a lot."
+        wrong:
+          - {target: "Je finis à cinq heures et je rentre.", en: "I finish at five and go home."}
+          - {target: "Il est huit heures et quart.", en: "It is a quarter past eight."}
+  - unit: fr.a1.u08
+    status: unreviewed
+    date: "2026-12-19"
+    partner: Marie
+    title: "À l'hôtel"
+    title_en: "At the hotel"
+    setting_en: "You arrive at a hotel in the evening. Marie is at the desk."
+    lines:
+      - {target: "Bonsoir ! Vous avez une réservation ?", en: "Good evening! Do you have a reservation?"}
+      - target: "Oui, une chambre pour deux nuits."
+        en: "Yes, a room for two nights."
+        wrong:
+          - {target: "Je voyage en avion avec mon chien.", en: "I travel by plane with my dog."}
+          - {target: "Je préfère le thé au lait, merci.", en: "I prefer tea with milk, thank you."}
+      - {target: "Très bien. Voici votre clé. L'ascenseur est à droite.", en: "Very good. Here is your key. The lift is on the right."}
+      - target: "Merci. Le petit déjeuner est à quelle heure ?"
+        en: "Thank you. What time is breakfast?"
+        wrong:
+          - {target: "Je voudrais un billet de train, merci.", en: "I would like a train ticket, thank you."}
+          - {target: "Non, je n'ai pas de valise, au revoir.", en: "No, I do not have a suitcase, goodbye."}

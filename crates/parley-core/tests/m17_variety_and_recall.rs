@@ -137,6 +137,7 @@ fn seed_course() -> BTreeMap<Lang, CourseFiles> {
             forms_tsv: read_file("forms.tsv"),
             numbers_yaml: Some(read_file("numbers.yaml")),
             stories_yaml: None,
+            dialogues_yaml: None,
         },
     )])
 }
@@ -776,6 +777,7 @@ fn started_real(dir: &Path, clock: &TestClock, lang: Lang, seed: u64) -> Parley 
             forms_tsv: read_file("forms.tsv"),
             numbers_yaml: Some(read_file("numbers.yaml")),
             stories_yaml: None,
+            dialogues_yaml: None,
         },
     )]);
     let mut app = Parley::new(

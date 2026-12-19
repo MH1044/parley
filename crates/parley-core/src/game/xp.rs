@@ -52,11 +52,17 @@ pub const XP_NO_WRONG: u32 = 5;
 /// XP for finishing a story, and per correct answer to its questions
 /// (docs/PUBLIK-INTEGRATION.md §6.4).
 const XP_STORY: u32 = 10;
+const XP_DIALOGUE: u32 = 5;
 const XP_PER_STORY_ANSWER: u32 = 2;
 
 /// XP of a finished story: 10 plus 2 per correct answer.
 pub fn story_xp(correct: u32) -> u32 {
     XP_STORY + XP_PER_STORY_ANSWER * correct
+}
+
+/// XP of a finished two-voice dialogue (module 23): 5 plus 2 per right reply.
+pub fn dialogue_xp(correct: u32) -> u32 {
+    XP_DIALOGUE + XP_PER_STORY_ANSWER * correct
 }
 
 /// The session's XP: 1 per correct, typo or almost answer (unchecked earns nothing and is not

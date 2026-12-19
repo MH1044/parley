@@ -56,7 +56,8 @@ pub fn run(args: &[String], out: &mut dyn Write, err: &mut dyn Write) -> u8 {
         check.review.as_ref(),
         stats.as_ref(),
         check.stories.as_ref(),
-    );
+    )
+    .with_dialogues(check.dialogues.as_ref(), &loaded.syllabus);
     print_json(out, &report);
     0
 }

@@ -1,0 +1,167 @@
+# The two-voice dialogues of the German course (module 23): one four-line dialogue for each A1
+# unit. The partner speaks, the learner picks their reply from three, twice. Every word is taught by
+# its unit or an earlier one, a function word, a name or a number; the wrong lines are correct
+# sentences that do not fit here. Original text under the course content's licence (CC BY-SA 4.0).
+schema: parley.dialogues/1
+lang: de
+dialogues:
+  - unit: de.a1.u01
+    status: unreviewed
+    date: "2026-12-19"
+    partner: Anna
+    title: "Wie heißen Sie?"
+    title_en: "What is your name?"
+    setting_en: "You meet Anna, who works in a small café in Hamburg."
+    lines:
+      - {target: "Hallo! Ich heiße Anna. Und wie heißen Sie?", en: "Hello! My name is Anna. And what is your name?"}
+      - target: "Hallo Anna, ich heiße Tom."
+        en: "Hello Anna, my name is Tom."
+        wrong:
+          - {target: "Auf Wiedersehen, Anna, danke.", en: "Goodbye, Anna, thank you."}
+          - {target: "Ich spreche ein bisschen Englisch.", en: "I speak a little English."}
+      - {target: "Freut mich. Sprechen Sie Deutsch?", en: "Pleased to meet you. Do you speak German?"}
+      - target: "Ja, ich spreche ein bisschen Deutsch."
+        en: "Yes, I speak a little German."
+        wrong:
+          - {target: "Mir geht es gut, danke. Und Ihnen?", en: "I am well, thank you. And you?"}
+          - {target: "Meine Telefonnummer ist drei, vier, fünf.", en: "My phone number is three, four, five."}
+  - unit: de.a1.u02
+    status: unreviewed
+    date: "2026-12-19"
+    partner: Tom
+    title: "Ein freier Tag"
+    title_en: "A free day"
+    setting_en: "Tom, a friend of Anna's, calls you in the morning."
+    lines:
+      - {target: "Hallo! Was machst du heute?", en: "Hello! What are you doing today?"}
+      - target: "Heute lerne ich Deutsch."
+        en: "Today I am learning German."
+        wrong:
+          - {target: "Ich bin zehn Jahre alt.", en: "I am ten years old."}
+          - {target: "Das Buch ist auf dem Tisch.", en: "The book is on the table."}
+      - {target: "Gut! Ich spiele jetzt Fußball. Spielst du auch gern?", en: "Good! I am playing football now. Do you like playing too?"}
+      - target: "Nein, ich höre gern Musik."
+        en: "No, I like listening to music."
+        wrong:
+          - {target: "Ja, ich heiße Anna.", en: "Yes, my name is Anna."}
+          - {target: "Mein Auto ist neu und sehr klein.", en: "My car is new and very small."}
+  - unit: de.a1.u03
+    status: unreviewed
+    date: "2026-12-19"
+    partner: Anna
+    title: "Im Café"
+    title_en: "At the café"
+    setting_en: "You are at the counter of Anna's café in Hamburg."
+    lines:
+      - {target: "Guten Tag! Was möchten Sie trinken?", en: "Good day! What would you like to drink?"}
+      - target: "Einen Kaffee, bitte."
+        en: "A coffee, please."
+        wrong:
+          - {target: "Die Rechnung, bitte.", en: "The bill, please."}
+          - {target: "Ich heiße Tom und komme aus Hamburg.", en: "My name is Tom and I come from Hamburg."}
+      - {target: "Gern. Möchten Sie auch ein Stück Kuchen?", en: "Certainly. Would you also like a piece of cake?"}
+      - target: "Ja, ein Stück Kuchen, bitte."
+        en: "Yes, a piece of cake, please."
+        wrong:
+          - {target: "Der Kaffee kostet drei Euro.", en: "The coffee costs three euros."}
+          - {target: "Das Brot ist sehr gut.", en: "The bread is very good."}
+  - unit: de.a1.u04
+    status: unreviewed
+    date: "2026-12-19"
+    partner: Anna
+    title: "Auf der Straße"
+    title_en: "In the street"
+    setting_en: "You are lost in the middle of town. Anna stops to talk to you."
+    lines:
+      - {target: "Hallo! Kann ich Ihnen helfen?", en: "Hello! Can I help you?"}
+      - target: "Ja, bitte. Wo ist der Bahnhof?"
+        en: "Yes, please. Where is the station?"
+        wrong:
+          - {target: "Das Kino ist sehr groß, danke.", en: "The cinema is very big, thank you."}
+          - {target: "Das Auto ist neu und sehr schnell.", en: "The car is new and very fast."}
+      - {target: "Der Bahnhof ist nicht weit. Gehen Sie geradeaus und dann links.", en: "The station is not far. Go straight on and then left."}
+      - target: "Danke. Ist es weit zu Fuß?"
+        en: "Thank you. Is it far on foot?"
+        wrong:
+          - {target: "Wir sehen heute einen Film.", en: "We are watching a film today."}
+          - {target: "Ich möchte bitte einen Kaffee.", en: "I would like a coffee, please."}
+  - unit: de.a1.u05
+    status: unreviewed
+    date: "2026-12-19"
+    partner: Anna
+    title: "Im Geschäft"
+    title_en: "In a shop"
+    setting_en: "You are in a clothes shop. Anna works there."
+    lines:
+      - {target: "Guten Tag! Suchen Sie etwas?", en: "Good day! Are you looking for something?"}
+      - target: "Ja, ich suche eine Jacke."
+        en: "Yes, I am looking for a jacket."
+        wrong:
+          - {target: "Ich trinke gern Tee und Wasser.", en: "I like drinking tea and water."}
+          - {target: "Der Bahnhof ist links, danke.", en: "The station is on the left, thank you."}
+      - {target: "Hier ist eine schöne Jacke. Sie kostet vierzig Euro.", en: "Here is a nice jacket. It costs forty euros."}
+      - target: "Sie ist schön, aber ein bisschen teuer."
+        en: "It is nice, but a little expensive."
+        wrong:
+          - {target: "Ich lerne heute Deutsch, danke.", en: "I am learning German today, thank you."}
+          - {target: "Das Kino ist in der Nähe.", en: "The cinema is nearby."}
+  - unit: de.a1.u06
+    status: unreviewed
+    date: "2026-12-19"
+    partner: Tom
+    title: "Deine Familie"
+    title_en: "Your family"
+    setting_en: "Tom asks you about your family."
+    lines:
+      - {target: "Hallo! Hast du einen Bruder oder eine Schwester?", en: "Hello! Do you have a brother or a sister?"}
+      - target: "Ja, ich habe einen Bruder und eine Schwester."
+        en: "Yes, I have a brother and a sister."
+        wrong:
+          - {target: "Nein, ich möchte einen Kaffee, bitte.", en: "No, I would like a coffee, please."}
+          - {target: "Das Haus hat einen Garten.", en: "The house has a garden."}
+      - {target: "Toll! Wohnen sie auch in Hamburg?", en: "Great! Do they live in Hamburg too?"}
+      - target: "Nein, meine Schwester wohnt in München."
+        en: "No, my sister lives in Munich."
+        wrong:
+          - {target: "Mein Hund und meine Katze sind sehr lustig.", en: "My dog and my cat are very funny."}
+          - {target: "Ja, ich spiele gern Fußball.", en: "Yes, I like playing football."}
+  - unit: de.a1.u07
+    status: unreviewed
+    date: "2026-12-19"
+    partner: Anna
+    title: "Am Morgen"
+    title_en: "In the morning"
+    setting_en: "Anna asks about your mornings."
+    lines:
+      - {target: "Hallo! Wann stehst du auf?", en: "Hello! When do you get up?"}
+      - target: "Ich stehe um sieben Uhr auf."
+        en: "I get up at seven o'clock."
+        wrong:
+          - {target: "Montag und Dienstag arbeite ich.", en: "I work on Monday and Tuesday."}
+          - {target: "Ich habe einen Bruder und eine Katze.", en: "I have a brother and a cat."}
+      - {target: "Ich stehe früh auf. Und du?", en: "I get up early. And you?"}
+      - target: "Ich stehe spät auf, vielleicht um zehn."
+        en: "I get up late, perhaps at ten."
+        wrong:
+          - {target: "Das Frühstück ist um neun Uhr.", en: "Breakfast is at nine o'clock."}
+          - {target: "Ich möchte einen Tee, bitte.", en: "I would like a tea, please."}
+  - unit: de.a1.u08
+    status: unreviewed
+    date: "2026-12-19"
+    partner: Anna
+    title: "Im Hotel"
+    title_en: "At the hotel"
+    setting_en: "You arrive at a hotel in the evening. Anna is at the desk."
+    lines:
+      - {target: "Guten Abend! Wie kann ich helfen?", en: "Good evening! How can I help?"}
+      - target: "Ich möchte ein Zimmer für zwei Nächte."
+        en: "I would like a room for two nights."
+        wrong:
+          - {target: "Ich trinke gern Kaffee und Milch.", en: "I like drinking coffee and milk."}
+          - {target: "Wir spielen heute Fußball.", en: "We are playing football today."}
+      - {target: "Gern. Hier ist Ihr Schlüssel. Das Zimmer ist im ersten Stock.", en: "Certainly. Here is your key. The room is on the first floor."}
+      - target: "Danke. Gibt es hier Frühstück?"
+        en: "Thank you. Is there breakfast here?"
+        wrong:
+          - {target: "Das Meer ist sehr schön, tschüss.", en: "The sea is very nice, bye."}
+          - {target: "Ja, ich spreche ein bisschen Deutsch.", en: "Yes, I speak a little German."}

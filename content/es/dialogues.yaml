@@ -1,0 +1,167 @@
+# The two-voice dialogues of the Spanish course (module 23): one four-line dialogue for each A1
+# unit. The partner speaks, the learner picks their reply from three, twice. Every word is taught by
+# its unit or an earlier one, a function word, a name or a number; the wrong lines are correct
+# sentences that do not fit here. Original text under the course content's licence (CC BY-SA 4.0).
+schema: parley.dialogues/1
+lang: es
+dialogues:
+  - unit: es.a1.u01
+    status: unreviewed
+    date: "2026-12-19"
+    partner: Lucía
+    title: "Mucho gusto"
+    title_en: "Pleased to meet you"
+    setting_en: "You meet Lucía, who runs a small bakery-café in Sevilla."
+    lines:
+      - {target: "¡Hola! Me llamo Lucía. ¿Y usted?", en: "Hello! My name is Lucía. And you?"}
+      - target: "Hola, Lucía. Me llamo Pablo."
+        en: "Hello, Lucía. My name is Pablo."
+        wrong:
+          - {target: "Adiós, Lucía, gracias.", en: "Goodbye, Lucía, thank you."}
+          - {target: "Hablo inglés y español.", en: "I speak English and Spanish."}
+      - {target: "Mucho gusto. ¿Habla usted español?", en: "Pleased to meet you. Do you speak Spanish?"}
+      - target: "Sí, hablo español y también inglés."
+        en: "Yes, I speak Spanish and also English."
+        wrong:
+          - {target: "Muy bien, gracias. ¿Y usted?", en: "Very well, thank you. And you?"}
+          - {target: "Mi número de teléfono es el cinco, dos, tres.", en: "My phone number is five, two, three."}
+  - unit: es.a1.u02
+    status: unreviewed
+    date: "2026-12-19"
+    partner: Pablo
+    title: "Un café con un amigo"
+    title_en: "Coffee with a friend"
+    setting_en: "Pablo, Lucía's neighbour, meets you for a drink."
+    lines:
+      - {target: "¡Hola! ¿Qué quieres, un café o un té?", en: "Hello! What do you want, a coffee or a tea?"}
+      - target: "Un café, por favor."
+        en: "A coffee, please."
+        wrong:
+          - {target: "La cuenta, por favor.", en: "The bill, please."}
+          - {target: "Me gusta mucho el fútbol.", en: "I like football a lot."}
+      - {target: "Aquí tienes. ¿Quieres también un bocadillo?", en: "Here you are. Do you also want a sandwich?"}
+      - target: "Sí, un bocadillo, por favor."
+        en: "Yes, a sandwich, please."
+        wrong:
+          - {target: "Hoy es lunes y mañana es martes.", en: "Today is Monday and tomorrow is Tuesday."}
+          - {target: "De nada, Pablo, adiós.", en: "You are welcome, Pablo, goodbye."}
+  - unit: es.a1.u03
+    status: unreviewed
+    date: "2026-12-19"
+    partner: Lucía
+    title: "En la cafetería"
+    title_en: "At the café"
+    setting_en: "You are at the counter of Lucía's café in Sevilla."
+    lines:
+      - {target: "Buenos días. ¿Quiere un zumo o un café?", en: "Good morning. Would you like a juice or a coffee?"}
+      - target: "Un zumo, por favor."
+        en: "A juice, please."
+        wrong:
+          - {target: "La cuenta, por favor.", en: "The bill, please."}
+          - {target: "Mi hermana no come carne.", en: "My sister does not eat meat."}
+      - {target: "Aquí tiene. ¿Quiere también pan con queso?", en: "Here you are. Would you also like bread with cheese?"}
+      - target: "Sí, gracias, tengo mucha hambre."
+        en: "Yes, thank you, I am very hungry."
+        wrong:
+          - {target: "El pescado es muy bueno.", en: "The fish is very good."}
+          - {target: "Me llamo Pablo, mucho gusto.", en: "My name is Pablo, pleased to meet you."}
+  - unit: es.a1.u04
+    status: unreviewed
+    date: "2026-12-19"
+    partner: Ana
+    title: "En la calle"
+    title_en: "In the street"
+    setting_en: "You are lost in the centre of town. Ana stops to talk to you."
+    lines:
+      - {target: "Hola. ¿Puedo ayudarle?", en: "Hello. Can I help you?"}
+      - target: "Perdón, ¿dónde está la estación?"
+        en: "Excuse me, where is the station?"
+        wrong:
+          - {target: "Sí, voy a pie al museo.", en: "Yes, I am walking to the museum."}
+          - {target: "Mi hermano está en el parque.", en: "My brother is in the park."}
+      - {target: "Sigue todo recto y gira a la izquierda.", en: "Carry straight on and turn left."}
+      - target: "¿Está lejos de aquí?"
+        en: "Is it far from here?"
+        wrong:
+          - {target: "Hay un hotel muy bueno en la calle.", en: "There is a very good hotel in the street."}
+          - {target: "Me gusta el café con leche.", en: "I like coffee with milk."}
+  - unit: es.a1.u05
+    status: unreviewed
+    date: "2026-12-19"
+    partner: Carmen
+    title: "En la tienda"
+    title_en: "In a shop"
+    setting_en: "You are in a clothes shop. Carmen works there."
+    lines:
+      - {target: "Buenas tardes. ¿Qué busca?", en: "Good afternoon. What are you looking for?"}
+      - target: "Busco una chaqueta negra."
+        en: "I am looking for a black jacket."
+        wrong:
+          - {target: "Quiero un café con leche, por favor.", en: "I want a coffee with milk, please."}
+          - {target: "Mi hermana está en Madrid.", en: "My sister is in Madrid."}
+      - {target: "Aquí tiene. Cuesta cuarenta euros.", en: "Here you are. It costs forty euros."}
+      - target: "¿Puedo probar esta chaqueta?"
+        en: "Can I try on this jacket?"
+        wrong:
+          - {target: "El zumo cuesta dos euros.", en: "The juice costs two euros."}
+          - {target: "Hoy es sábado y estoy en la estación.", en: "Today is Saturday and I am at the station."}
+  - unit: es.a1.u06
+    status: unreviewed
+    date: "2026-12-19"
+    partner: Pablo
+    title: "Tu casa y tu familia"
+    title_en: "Your home and your family"
+    setting_en: "Pablo asks you where you live."
+    lines:
+      - {target: "Hola. ¿Vives en un piso o en una casa?", en: "Hello. Do you live in a flat or in a house?"}
+      - target: "Vivo en un piso pequeño con mi familia."
+        en: "I live in a small flat with my family."
+        wrong:
+          - {target: "Sí, quiero un bocadillo, por favor.", en: "Yes, I want a sandwich, please."}
+          - {target: "Mi madre se llama Ana.", en: "My mother is called Ana."}
+      - {target: "¡Qué bien! ¿Tienes hermanos?", en: "How nice! Do you have brothers or sisters?"}
+      - target: "Sí, tengo una hermana y un hermano."
+        en: "Yes, I have a sister and a brother."
+        wrong:
+          - {target: "No, no tengo hambre, gracias.", en: "No, I am not hungry, thank you."}
+          - {target: "Mi casa tiene un jardín muy grande.", en: "My house has a very big garden."}
+  - unit: es.a1.u07
+    status: unreviewed
+    date: "2026-12-19"
+    partner: Ana
+    title: "Por la mañana"
+    title_en: "In the morning"
+    setting_en: "Ana asks about your mornings."
+    lines:
+      - {target: "Hola. ¿A qué hora te levantas?", en: "Hello. What time do you get up?"}
+      - target: "Me levanto a las siete."
+        en: "I get up at seven."
+        wrong:
+          - {target: "Los lunes voy a la oficina.", en: "On Mondays I go to the office."}
+          - {target: "Tengo una hermana y un perro.", en: "I have a sister and a dog."}
+      - {target: "Yo siempre me levanto temprano. ¿Y tú?", en: "I always get up early. And you?"}
+      - target: "Yo, a veces, me levanto tarde."
+        en: "Sometimes I get up late."
+        wrong:
+          - {target: "Me gusta mucho la música y el cine.", en: "I like music and the cinema a lot."}
+          - {target: "El museo está cerca de la estación.", en: "The museum is near the station."}
+  - unit: es.a1.u08
+    status: unreviewed
+    date: "2026-12-19"
+    partner: Carmen
+    title: "En el hotel"
+    title_en: "At the hotel"
+    setting_en: "You arrive at a hotel in the evening. Carmen is at the desk."
+    lines:
+      - {target: "Buenas noches. ¿Tiene una reserva?", en: "Good evening. Do you have a reservation?"}
+      - target: "Sí, una habitación doble para dos noches."
+        en: "Yes, a double room for two nights."
+        wrong:
+          - {target: "Quiero un zumo y un bocadillo, por favor.", en: "I want a juice and a sandwich, please."}
+          - {target: "Mi hermano viaja a Madrid en avión.", en: "My brother is travelling to Madrid by plane."}
+      - {target: "Muy bien. Aquí tiene la llave. El ascensor está a la derecha.", en: "Very good. Here is the key. The lift is on the right."}
+      - target: "Gracias. ¿A qué hora es el desayuno?"
+        en: "Thank you. What time is breakfast?"
+        wrong:
+          - {target: "Me llamo Pablo y tengo dos hermanas.", en: "My name is Pablo and I have two sisters."}
+          - {target: "Mi pasaporte está en la maleta, adiós.", en: "My passport is in the suitcase, goodbye."}

@@ -26,6 +26,7 @@ use crate::coursepack::{
 use crate::env::{LocalDate, local_date};
 use crate::error::{AppError, ErrorCode};
 use crate::exercise::{LessonSummary, Origin};
+use crate::game::dialogue_xp;
 use crate::game::{SessionKind, WEEKLY_RECORD, goal_crossed};
 use crate::grading::{Answer, Grade, Verdict};
 use crate::store::{SessionEnd, SessionStart};
@@ -64,10 +65,12 @@ impl StoryJob {
 
 /// A story being read.
 pub(crate) struct StoryRun {
-    local_date: LocalDate,
-    questions: Vec<StoryQuestion>,
+    pub(super) local_date: LocalDate,
+    pub(super) questions: Vec<StoryQuestion>,
     /// Whether each question was answered right, once answered.
-    answered: Vec<Option<bool>>,
+    pub(super) answered: Vec<Option<bool>>,
+    /// A two-voice dialogue (module 23), whose questions are its choices and whose XP is its own.
+    pub(super) dialogue: bool,
 }
 
 impl Parley {
@@ -223,6 +226,7 @@ impl Parley {
                 local_date: date,
                 questions: story.questions.clone(),
                 answered: vec![None; story.questions.len()],
+                dialogue: false,
             },
         );
         Ok(LessonStarted {
@@ -236,6 +240,7 @@ impl Parley {
             ai_error: None,
             story: Some(story),
             reading: None,
+            dialogue: None,
             form_cards: Vec::new(),
             voice: has_voice(&self.audio, &self.settings, lang),
             skill_title: None,
@@ -308,7 +313,11 @@ impl Parley {
             .ok_or_else(not_available)?;
         let correct = run.answered.iter().filter(|a| **a == Some(true)).count() as u32;
         let answered = run.answered.iter().flatten().count() as u32;
-        let xp = story_xp(correct);
+        let xp = if run.dialogue {
+            dialogue_xp(correct)
+        } else {
+            story_xp(correct)
+        };
         let goal_xp = self.settings.daily_goal_xp;
         let clock = &*self.env.clock;
         let store = open_store(&mut self.store)?;

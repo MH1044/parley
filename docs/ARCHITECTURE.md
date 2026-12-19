@@ -77,7 +77,7 @@ Every licence is checked again at the module that adds the dependency ("verify a
     content/
       LICENSE                the course-content licence (ADR-0003)
       ATTRIBUTION.md         Tatoeba and Wiktionary credits
-      es/ fr/ de/            syllabus.yaml, ids.lock, forms.tsv, numbers.yaml, exclude.txt, checklist.yaml, review.yaml, stories.yaml (module 19)
+      es/ fr/ de/            syllabus.yaml, ids.lock, forms.tsv, numbers.yaml, exclude.txt, checklist.yaml, review.yaml, stories.yaml (module 19), dialogues.yaml (module 23)
       scenarios/             cafe.yaml, directions.yaml, shop.yaml, hotel.yaml, doctor.yaml, job_interview.yaml
       packs.lock.toml        release-asset packs: URL, SHA-256, size per language
       voices.toml            natural-voice model and default voice per language (module 09)
@@ -286,7 +286,7 @@ Every command returns `Result<T, AppError>`; `AppError` serialises as
 | `placement_start` | `lang` | `PlacementQuestion` | 04 |
 | `placement_answer` | `session_id, answer` | `{next?: PlacementQuestion, result?: PlacementOutcome}` (nothing recorded; module 18) | 04, 18 |
 | `placement_choose` | `session_id, from_unit_one` | `CourseSummary` (applies the test: the units before the start tested out, or none from Unit 1) | 18 |
-| `lesson_start` | `skill_id, mode: learn/review/story/written_story` | `LessonStarted {session_id, origin, exercises, notice?, ai_error?, story?, reading?}` (`written_story`: the unit's written story with its reading view, no AI; module 19) | 04, 07, 19 |
+| `lesson_start` | `skill_id, mode: learn/review/story/written_story/dialogue` | `LessonStarted {session_id, origin, exercises, notice?, ai_error?, story?, reading?, dialogue?}` (`written_story`: the unit's written story with its reading view, no AI; module 19; `dialogue`: the unit's two-voice dialogue, no AI, its choices answered as `q1` and `q2`; module 23) | 04, 07, 19, 23 |
 | `lesson_use_course_pack` | `skill_id` | `LessonStarted` (the template lesson while a fresh one is being written) | 07 |
 | `review_start` | `lang, limit` | `LessonStarted` | 04 |
 | `exercise_submit` | `session_id, exercise_id, answer, response_ms, used_hint` | `Grade` | 04, 08 |
@@ -308,6 +308,7 @@ Every command returns `Result<T, AppError>`; `AppError` serialises as
 | `ai_open_link` | `kind: claim/top_up/add_credit` | `()` | 06 |
 | `voices_list` | `lang` | `[Voice {id, name, source, installed}]` | 09 |
 | `tts_play` / `tts_stop` | `text, lang, slow, session_id?` / – | `TtsPlayed {source, cached, notice?, ai_error?}` / `()` (+ `audio://ended`) | 09 |
+| `dialogue_say` | `text, lang, speaker: 0/1` | `TtsPlayed` (an OS voice only: the partner's or the learner's; no natural voice, no request; module 23) | 23 |
 | `tts_prefetch` | `session_id, exercise_id` | `Prefetched {prefetched}` (the next exercise's sentence into the audio cache) | 09 |
 | `audio_status` | | `AudioStatus {cost_line, listen_off_until?}` | 09 |
 | `session_skip` | `kind: listen/speak` (60 minutes) | `()` | 09, 10 |

@@ -141,6 +141,20 @@ used." with **Try again**, and with no provider set up it opens the short "Uses 
 (below). A course without written stories offers only the AI story, as **Read a story**, marked
 "AI" while AI is not set up.
 
+**Dialogues.** Each A1 unit of a course that ships dialogues also has **Try a dialogue** beside
+**Read a story**, open under the same rule. It is a four-line exchange with one of the course's
+people ("You are at the counter of Camille's café in Lyon."): the person speaks, you pick your
+reply from three, the person answers, and you pick again. Every line is text with the speaker's
+name, with **Show in English** under it; your replies are a group of three radio buttons and
+**Check** says "Correct" or "Not quite: this reply fits better.", shows the reply that fits and goes
+on. With a system voice for the language, **Play** reads a line, the person with one voice and you
+with another (with one voice installed, yours is read a little slower), and with **Play prompts aloud** on in
+Settings > Audio a check reads your line and then the person's answer; without a voice there is no
+Play and the dialogue is read as text. A dialogue never uses a natural voice or any AI, so it costs
+nothing and works offline. A dialogue no native speaker has checked says "Beta: This dialogue has
+not been checked by a native speaker yet." **Finish** gives 5 XP plus 2 per reply that fit, and the
+day counts for your streak; a dialogue never changes your reviews or cards.
+
 **Answer checks.** With a provider set up, a free translation that matches no accepted answer,
 accent slip or typo is sent to the AI judge, and the result sheet says "Checking…" for a few
 seconds: then Correct, Almost or Wrong with a short reason, "Correct answer: …" with your answer
@@ -623,6 +637,20 @@ es.a1.u01: "perro" is not taught by this unit and is not a new word
 The English fields must read as English, the paragraphs as the course language, and a banner has
 at most 30 words.
 
+### Checking dialogues
+
+`parley content validate content` also checks each language's `dialogues.yaml`, when there is one
+beside the syllabus (format in `schemas/dialogues.schema.json` and
+`docs/modules/23-two-voice-dialogues.md`): one dialogue for each A1 unit, its partner among the
+syllabus's `names`, four lines of 2 to 14 words (the partner, you, the partner, you), and two wrong
+lines beside each of your two replies, all different. Every word, in the wrong lines too, must be
+a function word, a name, a number or a form of a lemma of the unit's skills or earlier ones. A
+line with a word no skill has taught yet gives, for instance:
+
+```
+es.a1.u01: "perro" is not taught by this unit
+```
+
 ### A course report: `parley content report`
 
 ```
@@ -637,7 +665,8 @@ for word, sentences of the pack, and `a1_rank_le_2000_share` the share of single
 among the pack's 2,000 most frequent. Both are null without `--pack`. `checklist_uncovered`
 lists the checklist entries no skill teaches yet, and `unreviewed_units` the units awaiting
 native-speaker review; `stories` counts the written stories of `stories.yaml` (0 without one) and
-`unreviewed_stories` lists the units whose story still shows as Beta. A course with errors gives the validate report instead, with exit code 1.
+`unreviewed_stories` lists the units whose story still shows as Beta; with a `dialogues.yaml`, `dialogues`
+and `unreviewed_dialogues` do the same for the dialogues (both are left out without one). A course with errors gives the validate report instead, with exit code 1.
 
 ### Frequency ranks: `parley freq check`
 

@@ -203,6 +203,7 @@ fn seed_course() -> BTreeMap<Lang, CourseFiles> {
             forms_tsv: read_file("forms.tsv"),
             numbers_yaml: Some(read_file("numbers.yaml")),
             stories_yaml: None,
+            dialogues_yaml: None,
         },
     )])
 }

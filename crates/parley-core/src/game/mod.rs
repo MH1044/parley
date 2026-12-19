@@ -12,4 +12,4 @@ pub use reminder::{REMINDER_WINDOW_MINUTES, reminder_due};
 pub use streak::{
     DayRow, FreezeEvent, FreezeKind, StreakState, WEEKLY_RECORD, streak, weekly_record,
 };
-pub use xp::{SessionKind, SessionResult, XP_NO_WRONG, story_xp, xp_for};
+pub use xp::{SessionKind, SessionResult, XP_NO_WRONG, dialogue_xp, story_xp, xp_for};

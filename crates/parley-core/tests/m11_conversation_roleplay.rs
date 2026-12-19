@@ -69,6 +69,7 @@ fn spanish() -> CourseFiles {
             forms_tsv: read("content/es/forms.tsv"),
             numbers_yaml: Some(read("content/es/numbers.yaml")),
             stories_yaml: None,
+            dialogues_yaml: None,
         })
         .clone()
 }

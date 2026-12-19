@@ -23,6 +23,7 @@
 | 11 | conversation-roleplay | Scenarios, streamed turns, corrections, goals, turn cap, cost line, summary to reviews | load-bearing (money path) | 06, 09, 10, 16 | Done (2026-12-15) |
 | 12 | photo-vocabulary-and-your-media | Photo to vocabulary; media import, chunked transcription, transcript, translate, save | load-bearing (privacy, batch cost) | 06, 10, 16 | Done (2026-12-15) |
 | 22 | quick-round | One lesson in five ends with a 30-second Quick round of eight pairs of words already met, skippable, with no effect on cards or XP; the count shows at the lesson end | interface (lesson player; the runner grades it by count) | 03, 04, 15, 17, 20 | Done (2026-12-18) |
+| 23 | two-voice-dialogues | A four-line exchange for each A1 unit, read by two system voices, where the learner picks their reply from three; offline, no cards, validated against the taught words | load-bearing (what learners are taught) | 05, 07, 09, 16, 19 | Done (2026-12-19) |
 | 13 | android | Tauri mobile build, reqwest transport, Android voices and microphone, word bank default | load-bearing (credential storage) | 12 | In progress |
 | 14 | packaging-and-release | Installers, tagged releases, update check, macOS job, listing prepared, packs published | process | 13 | In progress (2026-12-15): installers, release and packs workflows, macOS job, update check, listing and About list done; smaller packs and signing remain |
 

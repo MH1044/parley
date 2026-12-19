@@ -68,6 +68,18 @@ pub async fn tts_play(
     .map_err(|_| unfinished())?
 }
 
+/// Reads one line of a two-voice dialogue (module 23) with the OS voice of its speaker, 0 for the
+/// partner and 1 for the learner. Offline: no natural voice, no request.
+#[tauri::command(rename_all = "snake_case")]
+pub fn dialogue_say(
+    state: State<'_, AppState>,
+    text: String,
+    lang: String,
+    speaker: u8,
+) -> Result<TtsPlayed, AppError> {
+    state.with(|p| p.dialogue_say(&text, &lang, speaker))
+}
+
 #[tauri::command(rename_all = "snake_case")]
 pub fn tts_stop(state: State<'_, AppState>) -> Result<(), AppError> {
     state.with(|p| p.tts_stop());

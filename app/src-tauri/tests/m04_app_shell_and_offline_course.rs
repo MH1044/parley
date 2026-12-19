@@ -341,6 +341,7 @@ fn seed_courses() -> BTreeMap<Lang, CourseFiles> {
                 forms_tsv: read(lang, "forms.tsv"),
                 numbers_yaml: Some(read(lang, "numbers.yaml")),
                 stories_yaml: None,
+                dialogues_yaml: None,
             };
             (lang, files)
         })

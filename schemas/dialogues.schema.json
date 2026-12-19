@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/MH1044/parley/schemas/dialogues.schema.json",
+  "title": "Parley two-voice dialogues (content/<lang>/dialogues.yaml)",
+  "description": "One four-line dialogue for each A1 unit of a course: the partner speaks, the learner picks a reply from three, twice (docs/modules/23-two-voice-dialogues.md).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "lang", "dialogues"],
+  "$defs": {
+    "text": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["target", "en"],
+      "properties": {
+        "target": { "type": "string", "minLength": 1 },
+        "en": { "type": "string", "minLength": 1 }
+      }
+    }
+  },
+  "properties": {
+    "schema": { "const": "parley.dialogues/1" },
+    "lang": { "enum": ["es", "fr", "de"] },
+    "dialogues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["unit", "status", "date", "partner", "title", "title_en", "setting_en", "lines"],
+        "properties": {
+          "unit": { "type": "string", "minLength": 1 },
+          "status": { "enum": ["unreviewed", "reviewed"] },
+          "date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+          "partner": { "type": "string", "minLength": 1 },
+          "title": { "type": "string", "minLength": 1 },
+          "title_en": { "type": "string", "minLength": 1 },
+          "setting_en": { "type": "string", "minLength": 1 },
+          "lines": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["target", "en"],
+              "properties": {
+                "target": { "type": "string", "minLength": 1 },
+                "en": { "type": "string", "minLength": 1 },
+                "wrong": {
+                  "type": "array",
+                  "items": { "$ref": "#/$defs/text" }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

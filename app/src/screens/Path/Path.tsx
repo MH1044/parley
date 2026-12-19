@@ -281,6 +281,20 @@ export default function Path({
   }
 
   /** A unit's written story (module 19): course content, read with no AI and no request. */
+  /** A unit's two-voice dialogue (module 23): course content, played with no AI and no request. */
+  async function startDialogue(skillId: string) {
+    setBusy(true)
+    setError(null)
+    try {
+      const started = await lessonStart(skillId, 'dialogue')
+      if (started) onStart(started)
+    } catch (reason) {
+      setError(errorMessage(reason))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function startWrittenStory(skillId: string) {
     setBusy(true)
     setError(null)
@@ -520,7 +534,7 @@ export default function Path({
               ))}
             </ul>
             )}
-            {(unit.written_story || unit.story) && (
+            {(unit.written_story || unit.story || unit.dialogue) && (
               <div className="story-node">
                 {unit.written_story && (
                   <button
@@ -529,6 +543,15 @@ export default function Path({
                     onClick={() => unit.written_story && void startWrittenStory(unit.written_story.skill_id)}
                   >
                     {t('path.story')}
+                  </button>
+                )}
+                {unit.dialogue && (
+                  <button
+                    type="button"
+                    disabled={!unit.dialogue.available || busy}
+                    onClick={() => unit.dialogue && void startDialogue(unit.dialogue.skill_id)}
+                  >
+                    {t('path.dialogue')}
                   </button>
                 )}
                 {unit.story && (
@@ -544,7 +567,7 @@ export default function Path({
                     {!aiReady && <AiMark />}
                   </button>
                 )}
-                {!(unit.written_story ?? unit.story)?.available && (
+                {!(unit.written_story ?? unit.story ?? unit.dialogue)?.available && (
                   <span className="hint">{t('path.story_locked')}</span>
                 )}
               </div>

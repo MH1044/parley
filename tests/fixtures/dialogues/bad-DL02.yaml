@@ -1,0 +1,46 @@
+# Two dialogues over tests/fixtures/seed-course/es/ (module 23): hand-written for the tests,
+# dedicated to the public domain (CC0).
+# Intended outcome: see tests/fixtures/dialogues/README.md.
+schema: parley.dialogues/1
+lang: fr
+dialogues:
+  - unit: es.a1.u01
+    status: unreviewed
+    date: "2026-12-19"
+    partner: Ana
+    title: "Mucho gusto"
+    title_en: "Pleased to meet you"
+    setting_en: "You meet Ana, who runs a small café in Sevilla."
+    lines:
+      - {target: "¡Hola! Me llamo Ana. ¿Y usted?", en: "Hello! My name is Ana. And you?"}
+      - target: "Hola, Ana. Me llamo Pablo."
+        en: "Hello, Ana. My name is Pablo."
+        wrong:
+          - {target: "Adiós, Ana, gracias.", en: "Goodbye, Ana, thank you."}
+          - {target: "Hablo inglés y español.", en: "I speak English and Spanish."}
+      - {target: "Mucho gusto. ¿Habla usted español?", en: "Pleased to meet you. Do you speak Spanish?"}
+      - target: "Sí, hablo español y también inglés."
+        en: "Yes, I speak Spanish and also English."
+        wrong:
+          - {target: "Muy bien, gracias. ¿Y usted?", en: "Very well, thank you. And you?"}
+          - {target: "Mi número de teléfono es el cinco, dos, tres.", en: "My phone number is five, two, three."}
+  - unit: es.a1.u02
+    status: reviewed
+    date: "2026-12-19"
+    partner: Pablo
+    title: "Un café con un amigo"
+    title_en: "Coffee with a friend"
+    setting_en: "Pablo, a friend, meets you for a drink."
+    lines:
+      - {target: "¡Hola! ¿Qué quieres, un café o un té?", en: "Hello! What do you want, a coffee or a tea?"}
+      - target: "Un café, por favor."
+        en: "A coffee, please."
+        wrong:
+          - {target: "La cuenta, por favor.", en: "The bill, please."}
+          - {target: "Me gusta mucho el fútbol.", en: "I like football a lot."}
+      - {target: "Aquí tienes. ¿Quieres también un bocadillo?", en: "Here you are. Do you also want a sandwich?"}
+      - target: "Sí, un bocadillo, por favor."
+        en: "Yes, a sandwich, please."
+        wrong:
+          - {target: "Hoy es lunes y mañana es martes.", en: "Today is Monday and tomorrow is Tuesday."}
+          - {target: "De nada, Pablo, adiós.", en: "You are welcome, Pablo, goodbye."}

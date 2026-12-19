@@ -105,6 +105,8 @@ export const COMMANDS = [
   'media_save_sentence',
   'media_play',
   'update_check',
+  // Module 23: two-voice dialogues.
+  'dialogue_say',
 ] as const
 
 export type Command = (typeof COMMANDS)[number]
@@ -293,6 +295,8 @@ export interface PathUnit {
   banner?: string | null
   /** The unit's written story, read with no AI (module 19). */
   written_story?: PathStory | null
+  /** The unit's two-voice dialogue (module 23). */
+  dialogue?: PathStory | null
 }
 
 export interface PathStory {
@@ -488,7 +492,7 @@ export interface Attribution {
 
 export interface LessonStarted {
   session_id: string
-  kind: 'lesson' | 'review' | 'story'
+  kind: 'lesson' | 'review' | 'story' | 'dialogue'
   skill_id: string | null
   origin: Origin
   exercises: Exercise[]
@@ -500,6 +504,8 @@ export interface LessonStarted {
   story?: Story | null
   /** A written story's reading view (module 19); none for an AI or imported story. */
   reading?: Reading | null
+  /** A two-voice dialogue (module 23); its choices are answered as q1 and q2. */
+  dialogue?: DialogueView | null
   /** New verbs with their present forms, shown above each verb's first exercise. */
   form_cards?: FormCard[]
   /** The course language has a voice; without one there is no Play, Slow or autoplay (module 16). */
@@ -514,6 +520,27 @@ export interface FormCard {
   lemma: string
   meaning: string
   forms: string[]
+}
+
+/** One line a person says in a dialogue, with its English (module 23). */
+export interface Spoken {
+  target: string
+  en: string
+}
+
+/** A dialogue line: the partner's, or the learner's turn as three options in a drawn order. */
+export type DialogueLine =
+  | { speaker: 'partner'; target: string; en: string }
+  | { speaker: 'you'; options: Spoken[] }
+
+/** A two-voice dialogue as `lesson_start` gives it (module 23). */
+export interface DialogueView {
+  title: string
+  title_en: string
+  setting_en: string
+  partner: string
+  beta: boolean
+  lines: DialogueLine[]
 }
 
 /** One piece of a written story's paragraph (module 19). */
@@ -939,7 +966,7 @@ export function placementChoose(sessionId: string, fromUnitOne: boolean): Promis
 
 export function lessonStart(
   skillId: string,
-  mode: 'learn' | 'review' | 'story' | 'written_story',
+  mode: 'learn' | 'review' | 'story' | 'written_story' | 'dialogue',
 ): Promise<LessonStarted> {
   return call<LessonStarted>('lesson_start', { skill_id: skillId, mode })
 }
@@ -1144,6 +1171,14 @@ export function ttsPlay(
   sessionId: string | null,
 ): Promise<TtsPlayed> {
   return call<TtsPlayed>('tts_play', { text, lang, slow, session_id: sessionId })
+}
+
+/**
+ * Reads one line of a dialogue with the voice of its speaker, 0 for the partner and 1 for the
+ * learner (module 23). System voices only: nothing is requested and nothing costs.
+ */
+export function dialogueSay(text: string, lang: string, speaker: 0 | 1): Promise<TtsPlayed> {
+  return call<TtsPlayed>('dialogue_say', { text, lang, speaker })
 }
 
 export function ttsStop(): Promise<null> {

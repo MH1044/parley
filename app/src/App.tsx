@@ -25,6 +25,7 @@ import Review from './screens/Review/Review'
 import Settings from './screens/Settings/Settings'
 import SignIn from './screens/SignIn/SignIn'
 import Stats from './screens/Stats/Stats'
+import Dialogue from './screens/Dialogue/Dialogue'
 import Story from './screens/Story/Story'
 import { t } from './strings'
 
@@ -179,7 +180,7 @@ export default function App() {
             setNavigation((current) =>
               begin(
                 current,
-                started.kind === 'story'
+                started.kind === 'story' || started.kind === 'dialogue'
                   ? { name: 'story', lang, started }
                   : { name: 'lesson', lang, started },
               ),
@@ -223,7 +224,12 @@ export default function App() {
       )
       break
     case 'story':
-      body = <Story key={screen.started.session_id} started={screen.started} onExit={endActivity(screen.lang)} />
+      body =
+        screen.started.kind === 'dialogue' ? (
+          <Dialogue key={screen.started.session_id} started={screen.started} onExit={endActivity(screen.lang)} />
+        ) : (
+          <Story key={screen.started.session_id} started={screen.started} onExit={endActivity(screen.lang)} />
+        )
       break
     case 'conversations': {
       const lang = screen.lang

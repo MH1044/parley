@@ -378,7 +378,9 @@ lesson**). Each unit ends with **Read a story**, a short written story in the co
 that follows the course's own people (Lucía and Pablo in Sevilla, Camille and Hugo in Lyon, Anna
 and Tom in Hamburg), with every word's English a tap away and questions in English, once the
 unit's last skill is practised; it needs no AI. With AI, **Fresh story (AI)** writes a new one
-for your words. Stories earn XP and never change your reviews. At $0.00, or offline, lessons simply come from the course pack. Settings > Data
+for your words. Stories earn XP and never change your reviews. Each A1 unit also ends with **Try a
+dialogue**: four lines between one of the course's people and you, read aloud by two different
+system voices, where you pick your reply from three, twice; it needs no AI and no connection. At $0.00, or offline, lessons simply come from the course pack. Settings > Data
 exports the lessons you have as a course pack and imports one from someone else, checked the same
 way.
 

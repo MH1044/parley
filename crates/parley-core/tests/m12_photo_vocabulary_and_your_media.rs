@@ -74,6 +74,7 @@ fn course(lang: &str) -> CourseFiles {
         forms_tsv: read(&format!("content/{lang}/forms.tsv")),
         numbers_yaml: Some(read(&format!("content/{lang}/numbers.yaml"))),
         stories_yaml: None,
+        dialogues_yaml: None,
     }
 }
 

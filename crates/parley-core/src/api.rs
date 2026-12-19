@@ -10,7 +10,7 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 
 use crate::ai::{Story, VoiceSource};
-use crate::content::{Cefr, Lang, Reading};
+use crate::content::{Cefr, DialogueView, Lang, Reading};
 use crate::env::{LocalDate, local_date_at};
 use crate::error::AppError;
 use crate::exercise::{Exercise, Origin};
@@ -118,6 +118,8 @@ pub const COMMANDS: &[&str] = &[
     "media_play",
     // Module 14: the update check.
     "update_check",
+    // Module 23: two-voice dialogues.
+    "dialogue_say",
 ];
 
 /// The event every AI command that changes the status emits it on, with the [`crate::ai::AiStatus`].
@@ -438,6 +440,9 @@ pub struct PathUnit {
     /// The unit's written story (module 19): open once its last skill is practised, mastered or
     /// tested out; read with no AI.
     pub written_story: Option<PathStory>,
+    /// The unit's two-voice dialogue (module 23), open under the written story's rule.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dialogue: Option<PathStory>,
 }
 
 /// A unit's Story node: the skill whose story it is (the unit's last), and whether that skill is
@@ -548,6 +553,10 @@ pub struct LessonStarted {
     /// A written story's reading view (module 19): every word with its English, each paragraph's
     /// English, and whether it is still Beta. None for an AI or imported story.
     pub reading: Option<Reading>,
+    /// A two-voice dialogue (module 23): the lines, the learner's turns as three options each.
+    /// Its choices are answered as `q1` and `q2`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dialogue: Option<DialogueView>,
     /// The verbs this lesson asks for the first time, each with its present forms, shown above
     /// the verb's first exercise (added after testing, 2026-12-03): "Pouvoir – to be able to:
     /// je peux, tu peux, nous pouvons." Left out of the JSON when empty.
@@ -809,7 +818,7 @@ mod tests {
             serde_json::to_string(&status).unwrap(),
             r#"{"lang":"es","state":"not_published","version":null,"bytes":null,"size":null}"#
         );
-        assert_eq!(COMMANDS.len(), 81);
+        assert_eq!(COMMANDS.len(), 82);
         assert_eq!(COMMANDS[0], "app_start");
         assert_eq!(COMMANDS[22], "backup_import");
         assert_eq!(COMMANDS[23], "ai_status");
@@ -875,7 +884,8 @@ mod tests {
                 "media_translate_all",
                 "media_save_sentence",
                 "media_play",
-                "update_check"
+                "update_check",
+                "dialogue_say"
             ]
         );
         assert_eq!(

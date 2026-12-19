@@ -13,6 +13,7 @@ use rusqlite::{Connection, OpenFlags};
 use serde::Serialize;
 
 use super::checklist::Checklist;
+use super::dialogues::Dialogues;
 use super::forms::Forms;
 use super::pack::PackError;
 use super::review::{ReviewFile, ReviewStatus};
@@ -115,6 +116,35 @@ pub struct CourseReport {
     pub stories: usize,
     /// The units whose written story is `unreviewed`, shown as Beta, in syllabus order.
     pub unreviewed_stories: Vec<String>,
+    /// The two-voice dialogues of `dialogues.yaml` (module 23); left out without one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dialogues: Option<usize>,
+    /// The units whose dialogue is `unreviewed`, shown as Beta, in syllabus order.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub unreviewed_dialogues: Vec<String>,
+}
+
+impl CourseReport {
+    /// The report with the two-voice dialogues of `dialogues.yaml` counted and the unreviewed
+    /// ones listed by unit in syllabus order (module 23).
+    pub fn with_dialogues(mut self, dialogues: Option<&Dialogues>, s: &Syllabus) -> CourseReport {
+        let Some(dialogues) = dialogues else {
+            return self;
+        };
+        self.dialogues = Some(dialogues.dialogues.len());
+        self.unreviewed_dialogues = s
+            .units
+            .iter()
+            .filter(|unit| {
+                dialogues
+                    .dialogues
+                    .iter()
+                    .any(|d| d.unit == unit.id && d.status == ReviewStatus::Unreviewed)
+            })
+            .map(|unit| unit.id.clone())
+            .collect();
+        self
+    }
 }
 
 /// `part / whole` rounded half up to 4 decimal places, in integer arithmetic so the result is the
@@ -244,6 +274,8 @@ pub fn course_report(
             })
             .map(|unit| unit.id.clone())
             .collect(),
+        dialogues: None,
+        unreviewed_dialogues: Vec::new(),
     }
 }
 

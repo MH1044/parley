@@ -303,6 +303,38 @@ pub fn os_rate(range: RateRange, slow: bool, slow_speed: f64) -> f32 {
     rate.max(range.min).min(range.max)
 }
 
+/// How much slower than the normal rate the learner's voice speaks when a dialogue has only one
+/// voice to read both people.
+pub const DIALOGUE_SECOND_RATE: f64 = 0.8;
+
+/// The voice and rate that read one person of a dialogue (module 23): `speaker` 0 is the partner,
+/// 1 the learner. The partner has `chosen` (the learner's voice for the language) when it is
+/// installed, else the first voice of the language; the learner has the first other voice of the
+/// language, or, with only one, the same voice at [`DIALOGUE_SECOND_RATE`] of the normal rate
+/// within the range. None when the language has no voice.
+pub fn dialogue_voice(
+    voices: &[OsVoice],
+    lang: Lang,
+    chosen: Option<&str>,
+    range: RateRange,
+    speaker: u8,
+) -> Option<(String, f32)> {
+    let ours = voices_for(voices, lang);
+    let first = chosen
+        .and_then(|id| ours.iter().find(|voice| voice.id == id))
+        .or_else(|| ours.first())?;
+    if speaker == 0 {
+        return Some((first.id.clone(), range.normal));
+    }
+    match ours.iter().find(|voice| voice.id != first.id) {
+        Some(other) => Some((other.id.clone(), range.normal)),
+        None => {
+            let slower = (f64::from(range.normal) * DIALOGUE_SECOND_RATE) as f32;
+            Some((first.id.clone(), slower.max(range.min).min(range.max)))
+        }
+    }
+}
+
 /// The platforms a voice can be missing on; each has its own way to add one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Platform {

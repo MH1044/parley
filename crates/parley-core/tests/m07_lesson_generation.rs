@@ -389,6 +389,7 @@ fn course_app(dir: &Path) -> Parley {
             forms_tsv: read("tests/fixtures/course07/es/forms.tsv"),
             numbers_yaml: None,
             stories_yaml: None,
+            dialogues_yaml: None,
         },
     );
     let mut app = Parley::new(

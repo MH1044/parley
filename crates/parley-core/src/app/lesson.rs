@@ -408,6 +408,7 @@ impl Parley {
             ai_error: shown.ai_error,
             story: None,
             reading: None,
+            dialogue: None,
             form_cards,
             voice: has_voice(&self.audio, &self.settings, lang),
             skill_title,
@@ -480,6 +481,7 @@ impl Parley {
             "written_story" => {
                 return self.written_story_start(skill_id).map(LessonBegin::Started);
             }
+            "dialogue" => return self.dialogue_start(skill_id).map(LessonBegin::Started),
             other => return Err(unknown_value(other, "mode")),
         };
         let (lang, course) = self.skill_course(skill_id)?;
@@ -776,6 +778,7 @@ impl Parley {
                 ai_error: None,
                 story: None,
                 reading: None,
+                dialogue: None,
                 form_cards: Vec::new(),
                 voice: has_voice(&self.audio, &self.settings, lang),
                 skill_title: None,
@@ -837,6 +840,7 @@ impl Parley {
             ai_error: None,
             story: None,
             reading: None,
+            dialogue: None,
             form_cards: Vec::new(),
             voice: has_voice(&self.audio, &self.settings, lang),
             skill_title: None,
@@ -934,6 +938,7 @@ impl Parley {
             ai_error: None,
             story: None,
             reading: None,
+            dialogue: None,
             form_cards: Vec::new(),
             voice: has_voice(&self.audio, &self.settings, lang),
             skill_title: None,

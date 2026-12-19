@@ -7,9 +7,10 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use parley_core::content::{
-    Checklist, Context, Forms, Lang, Report, ReviewFile, ScenarioCourse, Stories, StoryContext,
-    Syllabus, check_checklist, check_ranks, check_review, display_path, load_checklist,
-    load_review, load_syllabus, lock_items, parse_stories, validate, validate_scenario_file,
+    Checklist, Context, DialogueContext, Dialogues, Forms, Lang, Report, ReviewFile,
+    ScenarioCourse, Stories, StoryContext, Syllabus, check_checklist, check_ranks, check_review,
+    display_path, load_checklist, load_review, load_syllabus, lock_items, parse_dialogues,
+    parse_stories, validate, validate_scenario_file,
 };
 
 use super::{
@@ -113,11 +114,14 @@ pub(super) struct CourseCheck {
     pub review: Option<ReviewFile>,
     /// The written stories, when `stories.yaml` parses (module 19), for the report.
     pub stories: Option<Stories>,
+    /// The two-voice dialogues, when `dialogues.yaml` parses (module 23), for the report.
+    pub dialogues: Option<Dialogues>,
 }
 
 /// One language folder: the syllabus rules (V01 to V22), then CL01 to CL04 when
 /// `checklist.yaml` is beside the syllabus, then RV01 to RV04 when `review.yaml` is, then the
-/// written stories' ST01 to ST11 when `stories.yaml` is (module 19). A syllabus that does not
+/// written stories' ST01 to ST11 when `stories.yaml` is (module 19), then the dialogues' DL01 to DL09
+/// when `dialogues.yaml` is (module 23). A syllabus that does not
 /// load leaves only the rules that need no syllabus (CL01, CL02, RV01, RV02, ST01).
 pub(super) fn check_course(target: &Target, forms: Option<&Forms>) -> CourseCheck {
     let (mut report, loaded) = syllabus_rules(target, forms);
@@ -155,12 +159,21 @@ pub(super) fn check_course(target: &Target, forms: Option<&Forms>) -> CourseChec
         stories = parsed;
     }
 
+    let mut dialogues = None;
+    let path = target.sibling("dialogues.yaml");
+    if path.is_file() {
+        let (checked, parsed) = check_dialogues(&path, loaded.as_ref());
+        report.extend(checked);
+        dialogues = parsed;
+    }
+
     CourseCheck {
         report,
         loaded,
         checklist,
         review,
         stories,
+        dialogues,
     }
 }
 
@@ -199,6 +212,42 @@ fn check_stories(path: &Path, loaded: Option<&Loaded>) -> (Report, Option<Storie
     };
     let report = parley_core::content::validate_stories(&stories, &loaded.syllabus, &ctx);
     (report, Some(stories))
+}
+
+/// DL01 for `dialogues.yaml`, then DL02 to DL09 against the syllabus when it loaded (module 23);
+/// and the dialogues when the file parses.
+fn check_dialogues(path: &Path, loaded: Option<&Loaded>) -> (Report, Option<Dialogues>) {
+    let file = display_path(path);
+    let text = match fs::read_to_string(path) {
+        Ok(text) => text,
+        Err(e) => {
+            let report = Report {
+                errors: vec![format!("{file}: {e}")],
+                warnings: Vec::new(),
+            };
+            return (report, None);
+        }
+    };
+    let dialogues: Dialogues = match parse_dialogues(&file, &text) {
+        Ok(dialogues) => dialogues,
+        Err(errors) => {
+            let report = Report {
+                errors: errors.into_iter().map(|e| e.0).collect(),
+                warnings: Vec::new(),
+            };
+            return (report, None);
+        }
+    };
+    let Some(loaded) = loaded else {
+        return (Report::default(), Some(dialogues));
+    };
+    let ctx = DialogueContext {
+        file: &file,
+        forms: &loaded.siblings.forms,
+        numbers: &loaded.siblings.numbers,
+    };
+    let report = parley_core::content::validate_dialogues(&dialogues, &loaded.syllabus, &ctx);
+    (report, Some(dialogues))
 }
 
 /// The `*.yaml` files of a directory, in byte order of file name.
