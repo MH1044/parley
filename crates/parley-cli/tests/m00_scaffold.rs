@@ -305,7 +305,6 @@ fn t08_check_release_notes() {
 fn t09_app_info_returns_the_version() {
     let info = parley_core::api::app_info(Path::new("data"));
     assert_eq!(info.version, workspace_version());
-    assert_eq!(info.version, "0.2.0");
     assert_eq!(info.data_dir, "data");
 }
 

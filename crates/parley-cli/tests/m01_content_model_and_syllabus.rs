@@ -241,7 +241,7 @@ fn t08_pack_build_writes_the_pack() {
     assert_eq!(meta("schema"), "parley.pack/1");
     assert_eq!(meta("lang"), "es");
     assert_eq!(meta("built_at"), "2026-10-01");
-    assert_eq!(meta("tool_version"), "0.2.0");
+    assert_eq!(meta("tool_version"), env!("CARGO_PKG_VERSION"));
     assert_eq!(meta("licence"), "CC BY 2.0 FR");
     let attribution = meta("attribution");
     assert!(attribution.contains("Tatoeba"), "{attribution}");
@@ -294,7 +294,7 @@ fn t09_pack_info_end_to_end() {
     }
     assert_eq!(a["schema"], "parley.pack/1");
     assert_eq!(a["lang"], "es");
-    assert_eq!(a["tool_version"], "0.2.0");
+    assert_eq!(a["tool_version"], env!("CARGO_PKG_VERSION"));
     assert_eq!(a["licence"], "CC BY 2.0 FR");
     assert_eq!(a["sentences"], 22);
     assert_eq!(a["translations"], 22);
