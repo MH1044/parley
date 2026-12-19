@@ -155,7 +155,11 @@ navigation, the back-button question, the mobile capability and the manifest pat
 bundled root store (unit tests in `gate.rs`, `files.rs` and `parley-publik`'s `http.rs`).
 Acceptance 1 passes in CI: the `android` job builds a universal debug APK (aarch64 and x86_64) and
 runs the launch smoke on an emulator (`scripts/android/smoke.sh`: the manifest asks for the
-microphone and the network, the first screen appears, no crash).
+microphone and the network, the first screen appears, no crash), green since 7710cd7. Its first
+runs found two launch faults, both fixed: the `tts` crate looks up the class `rs.tts.Bridge` when the
+library loads, so the app's Android library carries it (kept by name in minified builds); and the
+web view starts with the activity, not after `setup`, so on a phone each command first waits for
+the app state (at most 30 seconds).
 
 Left, and why:
 

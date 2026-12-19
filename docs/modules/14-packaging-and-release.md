@@ -169,6 +169,13 @@ CI job; the update check, its setting and About page; the About list of unreview
 `docs/LISTING.md`; `RELEASING.md`; `THIRD_PARTY.md`; tests 1, 2, 4 to 7, 9, 10, 11 and 15 in
 `crates/parley-core/tests/m14_packaging_and_release.rs`.
 
+First run of the workflows (2026-12-18): a manual Release run with version 0.2.0 built every
+installer with local Whisper (`Parley_0.2.0_x64-setup.exe`, `Parley_0.2.0_aarch64.dmg`,
+`Parley_0.2.0_x64.dmg`, `Parley_0.2.0_amd64.AppImage`, `Parley_0.2.0_amd64.deb`), so the
+Windows and macOS builds of local Whisper compile, and skipped the draft, uploads and publish as
+designed (tests 3 and 8 evidenced; the macOS CI job is green on every push). The next version's
+notes are `docs/releases/0.3.0.md`.
+
 Left:
 
 - **Smaller packs (test 12 is written and ignored).** Each pack must come to at most 60 MB:
@@ -178,11 +185,6 @@ Left:
   consistent, then rebuilt packs published on a new `packs-<date>` tag and `content/packs.lock.toml`
   re-pinned. It needs the 3 GB of Wiktionary extracts, much more memory than this machine has, and
   a published release. The pinned `packs-2026-11-05` packs still work.
-- **First run of the workflows.** The installers (test 3) and the macOS job (test 8) are evidenced
-  only by a tagged run (or a manual Release run with a version), which needs the maintainer; the
-  Windows and macOS builds of local Whisper have never been built before and may need a fix on
-  that first run.
-- **`docs/releases/0.9.0.md`** is replaced by the notes of whichever version is tagged next.
 - Maintainer only: a Windows code-signing certificate, an Apple developer account for signing and
   notarisation (ADR-0010), the Android upload key as repository secrets, pushing the release
   tag, publishing the packs release, and the publik setup run (`docs/PUBLIK-INTEGRATION.md` §2).
